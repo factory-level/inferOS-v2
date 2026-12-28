@@ -11,8 +11,10 @@ sets the read boundary (a whole account or one Worker).
   validates every response (no blind casts); `observability-session.ts` is the agent-facing session,
   where every read funnels through one `#observe` so no path returns data unaudited;
   `observability-discovery.ts` derives field names/values from a sampled events query.
-- Scopes fail closed to `BILLING_SCOPES`, and an omitted `resourceUrlPatterns` ("all resource types")
-  is distinct from `[]` ("none"). Billing-only connections request neither observability scope.
+- Scopes fail closed to `BILLING_SCOPES`, and an omitted `resourceUrlPatterns` (nothing picked yet, as
+  in onboarding) is distinct from `[]` ("none"). Omitted asks for observability but never for
+  `workers-scripts.edit`, which waits until someone picks a Workers resource. Billing-only
+  connections request neither observability scope.
   Legacy `workers-observability.read`-only grants still cover account observability;
   `ensureResources` prompts for fresh consent for Worker observability.
 - Three provider behaviours return wrong-but-plausible data with no error, so none is trusted (all
@@ -68,3 +70,12 @@ sets the read boundary (a whole account or one Worker).
   drives `render` against a mocked runtime — the runtime's `clearFields` only drops an
   autocomplete's typed query, so a dependent field must *also* be nulled through `setValues` or the
   stale value silently survives into the resource URL.
+
+- `pnpm dev-server` bundles the shell once, at startup: restart it after editing `src/workers/isolate.ts` or what it imports.
+
+## Updating `cf`
+
+Run `pnpm generate:routes`, which compiles `src/workers/policy.ts` against the OpenAPI schema
+that this `cf` was built from (a test fails until you do, and so does the compiler if a route is gone
+or shows a new field that looks like a credential). Read the diff of `src/workers/routes/routes.json`
+before committing: check every new route, `query` and `body`.
