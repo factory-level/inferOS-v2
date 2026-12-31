@@ -29,6 +29,11 @@ A layer may import anything further in, never further out. Only `infra/` and
 - [Syncing with upstream](docs/upstream-sync.md): review, merge and back out updates
 - [Extension points](docs/extension-points.md): where fork changes may touch upstream
 
+## Working here
+
+Start with [AGENTS.md](AGENTS.md), then the [development guide](docs/development.md).
+Both are for people and coding clients.
+
 ## The 12 laws
 
 AI writes much of the code here, so the repo has to catch its mistakes. Each law
@@ -67,7 +72,8 @@ name, so ours are easy to tell apart from upstream's.
    How: [acceptance tests](docs/acceptance-tests.md).
 9. **`inferOS-workflow-09-short-rules`**
    **Short rules files.** Keep agent instructions brief and close to the code
-   they cover. If a check can enforce a rule, use a check. (FAC-503)
+   they cover. If a check can enforce a rule, use a check.
+   [How to change them](docs/development.md#change-the-instructions). (FAC-503)
 10. **`inferOS-workflow-10-strict-types`**
     **Strict types.** Wrong signatures fail the build. External data, including
     model output, is validated before use. (FAC-504)
