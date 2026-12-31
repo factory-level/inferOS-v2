@@ -1,4 +1,5 @@
 import { stripVTControlCharacters } from 'node:util'
+import { readCount, readList, readOneOf, readRecord, readString } from './read-json.ts'
 
 /** A test task as the launcher labels it, with the number of commands it has to run. */
 export type TestTask = { name: string; steps: number }
@@ -87,6 +88,38 @@ function readTask(output: string[], exits: number[], steps: number): TaskResult 
   }
   result.failures = [...failures].toSorted()
   return result
+}
+
+/** Reads a saved inventory. Throws if any part is missing or malformed. */
+export function parseInventory(text: string): Inventory {
+  const value: unknown = JSON.parse(text)
+  const root = readRecord(value, 'inventory')
+  const tools = readRecord(root['tools'], 'tools')
+  return {
+    revision: readString(root['revision'], 'revision'),
+    tools: { node: readString(tools['node'], 'tools.node'), pnpm: readString(tools['pnpm'], 'tools.pnpm') },
+    stages: readList(root['stages'], 'stages').map((item) => {
+      const stage = readRecord(item, 'stage')
+      const name = readString(stage['name'], 'stage name')
+      return {
+        name,
+        command: readString(stage['command'], `${name} command`),
+        status: readOneOf(stage['status'], ['passed', 'failed', 'not-run'], `${name} status`),
+        seconds: readCount(stage['seconds'], `${name} seconds`),
+      }
+    }),
+    tests: Object.fromEntries(Object.entries(readRecord(root['tests'], 'tests')).map(([name, item]) => {
+      const task = readRecord(item, name)
+      return [name, {
+        status: readOneOf(task['status'], ['passed', 'failed', 'incomplete'], `${name} status`),
+        passed: readCount(task['passed'], `${name} passed`),
+        failed: readCount(task['failed'], `${name} failed`),
+        skipped: readCount(task['skipped'], `${name} skipped`),
+        todo: readCount(task['todo'], `${name} todo`),
+        failures: readList(task['failures'], `${name} failures`).map((failure) => readString(failure, `${name} failure`)),
+      }]
+    })),
+  }
 }
 
 /** Compares a run with the reviewed baseline. Durations never count as a difference. */

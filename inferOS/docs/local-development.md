@@ -44,11 +44,16 @@ pnpm cf-os api --username dev new-workspace set-title "Smoke test"   # prints th
 pnpm cf-os api --username dev open-workspace <id> get-metadata
 ```
 
-Then open <http://localhost:8790>, sign in as `dev` with that password and open
-the workspace. Chatting with an agent needs a model; nothing else here does.
+In a browser, sign in at <http://localhost:8790> as `dev` with that password. The
+first time, click through the setup steps; a model and connected accounts are
+optional. Then open `http://localhost:8790/workspace/<id>`. The Workspaces page
+does not list a workspace that is still empty.
+
+Chatting with an agent needs a model; nothing else here does.
 
 Stop it with Ctrl-C in the first terminal. Local data stays in
-`packages/*/.wrangler/state`; delete those folders to start empty.
+`packages/*/.wrangler/state`; delete those folders to start empty. The build also
+leaves an untracked `.tanstack/` folder in the root. Delete it, do not commit it.
 
 ## Check your work
 
