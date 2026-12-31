@@ -19,7 +19,8 @@ node inferOS/tooling/agent-task/cli.ts run --task fix-dates --client claude \
 It runs the check after `--`. If that fails, it starts the client (`claude` or
 `codex`) with your prompt and the errors, then runs the check again, until it
 passes or a limit is reached. Pass extra client flags with
-`--client-arg=<flag>`, once per flag.
+`--client-arg=<flag>`, once per flag. Codex works under the project's own permission profile,
+which needs a [trusted project](agent-permissions.md); without one it can only read.
 
 It exits with 0 if the check passes, 1 if it stopped with a handoff and 2 if it
 could not run. The check uses the same codes, so a check that exits with 2 stops

@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createFixture, EQUIVALENT_TITLE, type Fixture } from './fixture.ts'
@@ -94,6 +94,13 @@ describe('recorded model output', () => {
 })
 
 describe('files that are not ours to generate', () => {
+  it('ignores the copies that a failed mutation run leaves behind', () => {
+    const copy = join(form.base, 'inferOS/.stryker-tmp/sandbox-1/apps/draft-form')
+    cpSync(form.at(''), copy, { recursive: true })
+    writeFileSync(join(copy, FIELDS), 'changed by Stryker')
+    expectRun(['--check'], 0, '2 generated files, 0 violations')
+  })
+
   it('reports a handwritten file in generated/ and keeps it', () => {
     form.write('generated/notes.ts', 'export {}\n')
     expectRun([], 1, 'generated/notes.ts: no generated.manifest.json lists it')

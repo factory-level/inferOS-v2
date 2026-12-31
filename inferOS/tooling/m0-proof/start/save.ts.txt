@@ -1,0 +1,21 @@
+import type { z } from 'zod'
+import type { DraftStore } from './adapter.ts'
+import type { Drafts, DraftsOptions } from './types.ts'
+
+/** The drafts operations over any store. The order of the steps in a save lives only here. */
+export function createDrafts(store: DraftStore, _options: DraftsOptions): Drafts {
+  return {
+    async saveDraft() {
+      throw new Error('saveDraft is not implemented yet')
+    },
+    async loadDraft(draftId) {
+      return store.transact((tx) => tx.findDraft(draftId))
+    },
+  }
+}
+
+/** The `issues` of an `invalid_payload` error. */
+function listIssues(error: z.ZodError): { path: string; message: string }[] {
+  // Stryker disable next-line StringLiteral: equivalent: every input field is top level, so a path has at most one part and nothing is joined.
+  return error.issues.map(({ path, message }) => ({ path: path.join('.'), message }))
+}

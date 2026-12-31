@@ -6,11 +6,19 @@ import {
   findDuplicates,
   type IndexedFunction,
   lapsedAcceptances,
+  splitAtThreshold,
 } from "./matching.ts";
 import { type Embedder, IncompleteCheckError, type IndexStore } from "./ports.ts";
 
 /** Embeddings are saved in groups of this many, so an interrupted first index resumes near where it stopped. */
 const SAVE_EVERY = 64;
+
+/**
+ * How far below the threshold a pair is still reported, without failing. The model scores slightly
+ * differently on processors with and without AVX-512, and 95% of the pairs we measured moved by no
+ * more than this. It is not in models.ts, because CI builds a new index whenever that file changes.
+ */
+export const NEAR_LIMIT = 0.013;
 
 /** Counts and durations of one indexing pass. */
 export interface IndexStats {
@@ -24,6 +32,8 @@ export interface IndexStats {
 /** The verdict of a completed check. */
 export interface CheckResult {
   readonly findings: readonly Finding[];
+  /** Pairs just below the threshold, which another machine may put above it. They do not fail the check. */
+  readonly nearLimit: readonly Finding[];
   readonly lapsed: readonly Acceptance[];
   readonly index: IndexStats;
   readonly compareMilliseconds: number;
@@ -90,7 +100,7 @@ export async function checkDuplicates(options: {
   const { tree, isChecked, threshold, acceptances } = options;
   const { vectors, stats } = await updateIndex(options);
   const started = performance.now();
-  const findings = findDuplicates({
+  const candidates = findDuplicates({
     checked: tree.filter(isChecked),
     tree,
     vectorOf: (fingerprint) => {
@@ -98,11 +108,13 @@ export async function checkDuplicates(options: {
       if (!vector) throw new IncompleteCheckError(`no embedding for ${fingerprint}`);
       return vector;
     },
-    threshold,
+    threshold: threshold - NEAR_LIMIT,
     acceptances,
   });
+  const { above, below } = splitAtThreshold(candidates, threshold);
   return {
-    findings,
+    findings: above,
+    nearLimit: below,
     lapsed: lapsedAcceptances(acceptances, tree),
     index: stats,
     compareMilliseconds: performance.now() - started,

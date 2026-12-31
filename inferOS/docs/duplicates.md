@@ -30,6 +30,10 @@ that limit and `--json` prints the result for other programs.
 
 An entry stops applying when either function is changed, moved or renamed.
 
+A line that starts with `note: near the limit` does not fail the check. That pair scores
+up to 0.013 below the limit here and may be above it in CI, whose answer counts. Read
+the two functions now and treat a real copy as above.
+
 ## How far to trust it
 
 It catches most copies, not all, and some matches are false. On 20 labelled pairs that
@@ -53,6 +57,25 @@ It does not see:
   short about 3% of them
 - JavaScript files
 
+## Different processors, different scores
+
+The same function gets slightly different numbers on processors with AVX-512 and
+without it. We compared this machine with 14 CI machines on 31 December 2026 (UTC). Every
+machine without AVX-512, this one included, gave identical numbers, and so did every
+machine with it. GitHub hands out both kinds, so CI can also disagree with itself, and
+an index keeps the numbers of the machine that built it.
+
+No ONNX Runtime setting we tried removed the difference: precision mode, one thread,
+less or no graph optimization, no prepacking. The WebAssembly build may give the same
+numbers everywhere, which we did not test. It took about five times as long per
+function here, 164 ms against 33 ms.
+
+So 0.88 stays the only limit that fails, and pairs down to 0.867 are listed as notes.
+Among the 97 pairs in `inferOS/` that score 0.84 or more, 95% moved by at most 0.013
+between the two kinds; the most was 0.022. One pair crossed the limit: `openEditor` and
+`createDraftModel`, 0.878 without AVX-512 and 0.882 with it. A pair that moves
+further than 0.013 can still fail in CI without a note here.
+
 ## Demonstration
 
 Each command uses the real model on copies of real upstream files, and shows a passing
@@ -71,7 +94,7 @@ The model and the index are in `~/.cache/inferos/duplicates`, or in
 overrides both. The folder is outside the repository, so Git never sees it and all
 worktrees share it. Several checks can use and extend it at once.
 
-Expect about 165 MB for the model and 140 MB for the index. To start again, stop any
+Expect about 165 MB for the model and 100 MB for the index. To start again, stop any
 running check and delete the folder: `rm -r ~/.cache/inferos/duplicates`.
 
 The index maps the content of files and functions to parsed functions and vectors.
@@ -85,12 +108,12 @@ same machine. It has not been measured on a quiet one.
 
 | Step | Time |
 |---|---|
-| First index: 21,882 functions | 75 min 49 s |
+| First index: 18,224 functions | 55 min 36 s |
 | Check after editing one function | 3.4 to 4.1 s |
 | `check --all` | 17 to 29 s |
 
-That was before the size limit, which leaves 18,220 functions. The first index also
-skips tests, generated and vendored code, and identical functions. Comparing only the
+The first index skips functions below the size limit, tests, generated and vendored
+code, and identical functions. Comparing only the
 first 256 tokens would take a little over half the time, but would cut short many more
 functions, so it was not done.
 

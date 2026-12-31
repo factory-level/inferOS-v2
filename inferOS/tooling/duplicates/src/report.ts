@@ -10,6 +10,9 @@ const seconds = (milliseconds: number) => `${(milliseconds / 1000).toFixed(1)} s
 const place = ({ file, line, symbol }: IndexedFunction) => ({ file, line, symbol });
 const location = (fn: IndexedFunction) => `${fn.file}:${fn.line} ${fn.symbol}`;
 
+const resemblance = ({ existing, similarity }: Match) =>
+  `resembles ${location(existing)} (similarity ${similarity.toFixed(3)})`;
+
 /** The accepted.json entry that would permit a pair, with the reason left to fill in. */
 function acceptanceFor(checked: IndexedFunction, { existing }: Match) {
   return {
@@ -20,23 +23,26 @@ function acceptanceFor(checked: IndexedFunction, { existing }: Match) {
 }
 
 function describeFinding({ checked, matches }: Finding): string[] {
-  const lines = [location(checked)];
-  for (const match of matches.slice(0, SHOWN_MATCHES)) {
-    lines.push(`  resembles ${location(match.existing)} (similarity ${match.similarity.toFixed(3)})`);
-  }
+  const lines = [location(checked), ...matches.slice(0, SHOWN_MATCHES).map((match) => `  ${resemblance(match)}`)];
   if (matches.length > SHOWN_MATCHES) lines.push(`  and ${matches.length - SHOWN_MATCHES} more`);
   const [first] = matches;
   if (first) lines.push(`  to accept the first: ${JSON.stringify(acceptanceFor(checked, first))}`);
   return lines;
 }
 
+/** One line per pair. The pipeline shows lines that start with `note: ` even when the check passes. */
+function describeNearLimit({ checked, matches }: Finding): string[] {
+  return matches.map((match) => `note: near the limit, CI may flag this: ${location(checked)} ${resemblance(match)}`);
+}
+
 /** Formats a completed check for a terminal. */
 export function formatText(result: CheckResult): string {
-  const { findings, lapsed, index, compareMilliseconds } = result;
+  const { findings, nearLimit, lapsed, index, compareMilliseconds } = result;
   const lines = findings.flatMap(describeFinding);
   if (findings.length > 0) {
     lines.push("Reuse the existing function, or see inferOS/docs/duplicates.md for how to accept a match.");
   }
+  lines.push(...nearLimit.flatMap(describeNearLimit));
   for (const { functions } of lapsed) {
     lines.push(`accepted.json: the entry for ${functions.join(" and ")} no longer applies; delete it`);
   }
@@ -48,15 +54,18 @@ export function formatText(result: CheckResult): string {
   return lines.join("\n");
 }
 
+const summarize = ({ checked, matches }: Finding) => ({
+  ...place(checked),
+  matches: matches.map(({ existing, similarity }) => ({ ...place(existing), similarity })),
+});
+
 /** Formats a completed check for the verification pipeline. */
 export function formatJson(result: CheckResult): string {
   return JSON.stringify({
     rule: RULE_ID,
     status: result.findings.length === 0 ? "passed" : "failed",
-    findings: result.findings.map(({ checked, matches }) => ({
-      ...place(checked),
-      matches: matches.map(({ existing, similarity }) => ({ ...place(existing), similarity })),
-    })),
+    findings: result.findings.map(summarize),
+    nearLimit: result.nearLimit.map(summarize),
     lapsedAcceptances: result.lapsed.map(({ functions }) => functions),
     index: result.index,
     compareMilliseconds: result.compareMilliseconds,

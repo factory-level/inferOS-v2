@@ -52,8 +52,9 @@ export const clients: Record<ClientName, Client> = {
     },
   },
   codex: {
-    // Codex has no cost limit and reports no cost.
-    command: (extraArgs) => ['codex', 'exec', '--json', '--sandbox', 'workspace-write', ...extraArgs, '-'],
+    // Codex has no cost limit and reports no cost. No `--sandbox` here: it would switch off the
+    // project's own permission profile (law 01). Without a profile, Codex only reads.
+    command: (extraArgs) => ['codex', 'exec', '--json', ...extraArgs, '-'],
     read: (stdout) => {
       let tokens: number | undefined
       let failed = false

@@ -27,7 +27,7 @@ folder up like a fresh checkout, then start one client inside it:
 
 - **Claude Code:** `cd <folder> && claude`. Leave out `--worktree`, which would make a
   second worktree with no recorded base.
-- **Codex:** `codex --cd <folder> --sandbox workspace-write`. Its sandbox can edit the
+- **Codex:** `codex --cd <folder>`, without `--sandbox`, which would switch off the repo's own profile. Its sandbox can edit the
   folder but not Git's shared data, so `git add` and `git commit` fail there unless
   you approve them. Commit checkpoints yourself if you would rather not.
 

@@ -89,4 +89,5 @@ name, so ours are easy to tell apart from upstream's.
     **No infinite retries.** Attempts, time and spend are capped. At the limit,
     the agent stops and hands over its diff and errors. (FAC-506)
 
-FAC-507 proves all 12 with both Codex and Claude Code before feature work starts.
+The [M0 exit test](docs/m0/README.md) (FAC-507) proves all 12 with both Codex and
+Claude Code before feature work starts.
