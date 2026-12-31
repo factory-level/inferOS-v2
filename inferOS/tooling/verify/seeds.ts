@@ -168,7 +168,7 @@ export const SEEDS: readonly Seed[] = [
   {
     round: 3, stage: 'regressions', mistake: 'an old bug that came back', expected: 'failed',
     names: 'memory: the case found on bad-ignores-revision',
-    plant: replace('inferOS/domains/drafts/save.ts', 'if (currentRevision !== expectedRevision)', 'if (currentRevision < expectedRevision)'),
+    plant: replace('inferOS/domains/drafts/save.ts', 'if (currentRevision !== expectedRevision)', 'if (currentRevision > expectedRevision)'),
   },
   {
     round: 4, stage: 'mutation', mistake: 'code that no test looks at', expected: 'failed',
