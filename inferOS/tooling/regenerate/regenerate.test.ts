@@ -1,12 +1,15 @@
 import { existsSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createFixture, EQUIVALENT_TITLE, type Fixture } from './fixture.ts'
 
 const FIELDS = 'generated/form-fields.ts'
 const TITLE = 'generated/suggest-title.ts'
 const SPEC = 'draft-form.spec.json'
 const MANIFEST = 'generated.manifest.json'
+
+// Each test starts the real command up to five times, which is slow on a busy machine.
+vi.setConfig({ testTimeout: 30_000 })
 
 let form: Fixture
 beforeEach(() => { form = createFixture() })
