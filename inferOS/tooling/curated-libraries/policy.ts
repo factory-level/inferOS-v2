@@ -41,7 +41,7 @@ function parseCapabilities(value: unknown): string[] {
     return item
   })
   if (new Set(items).size !== items.length) throw new InvalidRecord('duplicate capability')
-  return items.sort()
+  return items.toSorted()
 }
 
 /** A target is one execution environment. A packaged artifact also needs its own digest. */
