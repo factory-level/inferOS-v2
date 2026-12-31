@@ -61,7 +61,7 @@ function split(line: string): Segment[] {
     segment = { words: [], writes: [], quoted: [] }
   }
   for (let i = 0; i < line.length; i++) {
-    const char = line[i]!
+    const char = line.charAt(i)
     if (char === "'" || char === '"') {
       let text = ''
       for (i++; i < line.length && line[i] !== char; i++) {
@@ -97,9 +97,9 @@ function split(line: string): Segment[] {
 
 function unwrap(words: string[], writes: string[], nested: string[]): ShellCommand[] {
   const start = words.findIndex((word) => !/^\w+\+?=/.test(word))
-  if (start < 0) return [{ program: '', args: words, writes }]
-  const program = basename(words[start]!)
-  const args = words.slice(start + 1)
+  const [first, ...args] = start < 0 ? [] : words.slice(start)
+  if (first === undefined) return [{ program: '', args: words, writes }]
+  const program = basename(first)
   if (SHELL.test(program)) {
     const flag = args.findIndex((arg) => /^-\w*c$/.test(arg))
     if (flag >= 0) nested.push(args[flag + 1] ?? '')

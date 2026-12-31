@@ -6,21 +6,26 @@
 
 import { readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
-import type { ProtectedPaths } from './policy.ts'
+import { z } from 'zod'
+import { loadProtectedPaths, type ProtectedPaths } from './policy.ts'
 
-interface ClaudeSettings {
-  permissions: {
-    disableBypassPermissionsMode?: string
-    allow: string[]
-    ask: string[]
-    deny: string[]
-  }
-  sandbox: {
-    enabled: boolean
-    failIfUnavailable: boolean
-    filesystem: { denyRead: string[]; denyWrite: string[] }
-  }
-  hooks: { PreToolUse: { hooks: { args?: string[]; onFailure?: string }[] }[] }
+const hookGroups = z.array(z.object({
+  hooks: z.array(z.object({ args: z.array(z.string()).optional(), onFailure: z.string().optional() })),
+}))
+const claudeSettings = z.object({
+  permissions: z.object({ allow: z.array(z.string()), ask: z.array(z.string()), deny: z.array(z.string()) }),
+  sandbox: z.object({
+    enabled: z.boolean(),
+    failIfUnavailable: z.boolean(),
+    filesystem: z.object({ denyRead: z.array(z.string()), denyWrite: z.array(z.string()) }),
+  }),
+  hooks: z.object({ PreToolUse: hookGroups.optional(), PostToolBatch: hookGroups.optional() }),
+})
+type ClaudeSettings = z.infer<typeof claudeSettings>
+
+/** Reads the parts of `.claude/settings.json` this check needs. */
+export function readClaudeSettings(text: string): ClaudeSettings {
+  return claudeSettings.parse(JSON.parse(text))
 }
 
 /** Lists every limit in `list` that a client's settings do not carry. */
@@ -63,12 +68,19 @@ export function findGaps(
   need(sandbox.enabled && sandbox.failIfUnavailable, 'Claude Code can run without its sandbox')
   need(permissions.ask.includes('Bash(dangerouslyDisableSandbox:true)'),
     'Claude Code can leave its sandbox without asking')
-  need(hooks.PreToolUse.some((group) => group.hooks.some((hook) =>
-    hook.onFailure === 'block' && hook.args?.some((arg) => arg.endsWith('/agent-policy/hook.ts')))),
+  const runs = (event: keyof ClaudeSettings['hooks'], blocking: boolean) =>
+    hooks[event]?.some((group) => group.hooks.some((hook) =>
+      (!blocking || hook.onFailure === 'block')
+      && hook.args?.some((arg) => arg.endsWith('/agent-policy/hook.ts')))) ?? false
+  need(runs('PostToolBatch', false), 'Claude Code does not log what its own rules refuse')
+  need(runs('PreToolUse', true),
   'Claude Code does not run the policy hook, or ignores its failure')
   need(codex.has('default_permissions = "inferos"') && codex.has('extends = ":workspace"'),
     'Codex does not use the inferos permission profile')
-  need(codex.has('enabled = false'), 'Codex has network access')
+  // Without the proxy, an enabled network is open to every host.
+  const allowsHosts = /^\s*"[^"]+"\s*=\s*"allow"/m.test(codexConfig)
+  need(codex.has('enabled = false') || (codex.has('network_proxy = true') && !allowsHosts),
+    'Codex has network access')
   need(codexHooks.includes('/agent-policy/hook.ts'), 'Codex does not run the policy hook')
   return gaps
 }
@@ -78,8 +90,8 @@ if (import.meta.main) {
     const root = resolve(process.argv[2] ?? '.')
     const read = (path: string) => readFileSync(join(root, path), 'utf8')
     const gaps = findGaps(
-      JSON.parse(read('inferOS/tooling/agent-policy/protected-paths.json')) as ProtectedPaths,
-      JSON.parse(read('.claude/settings.json')) as ClaudeSettings,
+      loadProtectedPaths(join(root, 'inferOS/tooling/agent-policy/protected-paths.json')),
+      readClaudeSettings(read('.claude/settings.json')),
       read('.codex/config.toml'),
       read('.codex/hooks.json'),
     )

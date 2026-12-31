@@ -1,3 +1,5 @@
+import { isObject, textOf } from './json.ts'
+
 /** One file change a client proposes. */
 export interface ProposedEdit {
   /** As the client wrote it: absolute, or relative to the session's folder. */
@@ -27,8 +29,8 @@ export function proposedEdits(tool: string, input: Record<string, unknown>): Pro
   const path = text('file_path') ?? text('notebook_path')
   if (!path) throw new Error('edit names no file')
   if (tool === 'MultiEdit' && Array.isArray(input['edits'])) {
-    return (input['edits'] as Record<string, string>[]).map((edit) =>
-      ({ path, before: edit['old_string'], after: edit['new_string'] }))
+    return input['edits'].filter(isObject).map((edit) =>
+      ({ path, before: textOf(edit['old_string']), after: textOf(edit['new_string']) }))
   }
   return [{
     path,
@@ -57,9 +59,9 @@ export function readPatch(text: string): ProposedEdit[] {
     const move = MOVE.exec(line)
     if (file) {
       finish()
-      current = { kind: file[1]!, path: file[2]!.trim(), before: [], after: [] }
+      current = { kind: file[1] ?? '', path: (file[2] ?? '').trim(), before: [], after: [] }
     } else if (move && current) {
-      current.to = move[1]!.trim()
+      current.to = (move[1] ?? '').trim()
     } else if (current && !line.startsWith('***') && !line.startsWith('@@')) {
       if (!line.startsWith('+')) current.before.push(line.slice(1))
       if (!line.startsWith('-')) current.after.push(line.slice(1))

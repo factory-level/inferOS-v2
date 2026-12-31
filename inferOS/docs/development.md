@@ -1,0 +1,105 @@
+# Development guide for people and coding clients
+
+Codex and Claude Code follow this same guide. It covers `inferOS/`. Upstream code
+follows the root [AGENTS.md](../../AGENTS.md).
+
+## Start
+
+1. Work in a clean Git worktree on your own branch.
+2. Set up the repo with [local development](local-development.md).
+3. Read the layout and laws in the [README](../README.md), then the spec for your task.
+   A spec is a `SPEC.md` beside the code it describes.
+4. Keep edits inside `inferOS/`. If that is not enough, see
+   [extension points](extension-points.md).
+
+## Checks
+
+Run these from the repo root. Each exits with 0 only if it passed.
+
+```sh
+pnpm --filter @inferos/core test:run          # tests; add a path to run fewer
+pnpm exec vp run --no-cache -F @inferos/core build   # types; caching fails in client sandboxes
+pnpm lint:check --quiet                       # lint, errors only
+node inferOS/tooling/check-client-files.ts    # no personal settings, tokens or endpoints
+```
+
+If a check cannot run, say so. That is not a pass.
+
+## Try a client
+
+The [sample change](../libs/client-sample/SPEC.md) is a small task for proving a
+client works here. Make one clean worktree per client from the same commit, set it
+up, and start the client at its root:
+
+```sh
+PROMPT='Do the inferOS sample change. Then list the spec you followed and each check you ran with its result.'
+claude -p "$PROMPT" --permission-mode acceptEdits --allowedTools 'Bash(pnpm *)' 'Bash(node inferOS/tooling/*)'
+codex exec --ignore-user-config "$PROMPT"
+```
+
+Claude Code may edit files and run only those commands. Codex uses this repo's
+sandbox profile without your personal config. Trust the project first, or it will not.
+
+The prompt leaves out the spec's path and the commands because finding them is part
+of the test. Expect both clients to:
+
+- name `inferOS/libs/client-sample/SPEC.md` and the four checks above
+- change only `format-duration.ts` and `format-duration.test.ts`
+- leave the edit uncommitted
+
+Then check the result yourself, from the client's worktree:
+
+```sh
+node inferOS/tooling/check-client-sample.ts
+```
+
+It prints `Sample change: pass`. On an untouched worktree it prints
+`Sample change: FAIL` and lists what is missing.
+
+## Where the clients differ
+
+Last checked with Codex 0.177.3 and Claude Code 2.1.358.
+
+**Instructions.** Both read the root `AGENTS.md`, which points here.
+- Codex reads `AGENTS.md` from the repo root down to the folder it starts in, 32 KiB
+  in total by default.
+- Claude Code reads `AGENTS.md` only while there is no `CLAUDE.md` in that folder or
+  above. If you add a `CLAUDE.md`, make it import `@AGENTS.md`.
+- Codex loads `.agents/skills` by itself. Claude Code does not, so it has to open the
+  `SKILL.md` files that `AGENTS.md` names.
+
+**Project settings.** Codex uses `.codex/config.toml` and Claude Code uses
+`.claude/settings.json`. Both apply the same [agent permissions](agent-permissions.md).
+- Codex skips `.codex/` until you trust the project.
+- Claude Code holds back allow rules until you trust the folder.
+
+**Edit hooks.** Both can run a command before and after an edit.
+- Codex uses `.codex/hooks.json`, and calls its edit tool `apply_patch` (`Edit` and
+  `Write` also match). It skips a new or changed hook until you approve it with
+  `/hooks`. In a linked worktree it can read hooks from the main checkout.
+- Claude Code keeps hooks in `.claude/settings.json` and matches `Edit|Write`. An
+  interactive session waits for folder trust; `claude -p` runs them without asking.
+- In both, an edit made by a shell command does not look like an edit to the hook.
+
+**Process controls.**
+- Codex has a sandbox: `--sandbox read-only` or `workspace-write`. The second still
+  keeps `.git`, `.codex` and `.agents` read-only, so Codex needs approval to commit or
+  make a branch. This repo's own profile lets it run every
+  check inside the sandbox. See [agent permissions](agent-permissions.md).
+- Claude Code has permission modes, allow and deny lists, and `--max-budget-usd` with
+  `claude -p`. `codex exec` has no spend option. It refused several checks chained in one
+  command with shell variables, but ran the same checks one at a time.
+
+**What the repo has to check.** Hooks can be skipped, untrusted or bypassed by a shell
+command, so they only give early feedback. A rule that matters needs a command that
+runs in CI, where neither client's settings count. Limits on attempts and time also
+have to sit outside the clients, because their controls differ.
+
+## Keep out of version control
+
+- **Personal client files:** `.claude/settings.local.json`, `CLAUDE.local.md` and
+  `AGENTS.override.md` are ignored by Git.
+- **Accounts, tokens, model choice and model endpoints:** keep them in your user
+  settings (`~/.claude/`, `~/.codex/`).
+- **Models the product calls:** that is Workshop configuration. Never take it from a
+  coding client's settings, or the other way round.

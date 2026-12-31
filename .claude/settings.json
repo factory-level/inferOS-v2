@@ -5,9 +5,12 @@
     "allow": [
       "Edit(/inferOS/**)",
       "Bash(pnpm --filter @inferos/core test:run *)",
-      "Bash(pnpm exec vp run -F @inferos/core build)",
-      "Bash(pnpm lint:check)",
-      "Bash(node inferOS/tooling/check-client-files.ts)"
+      "Bash(pnpm exec vp run -F @inferos/core build *)",
+      "Bash(pnpm exec vp run --no-cache -F @inferos/core build *)",
+      "Bash(pnpm lint:check *)",
+      "Bash(node inferOS/tooling/check-client-files.ts)",
+      "Bash(node inferOS/tooling/check-client-sample.ts)",
+      "Bash(node inferOS/tooling/agent-policy/check.ts)"
     ],
     "ask": [
       "Bash(dangerouslyDisableSandbox:true)",
@@ -34,7 +37,6 @@
       "Read(.env.*)",
       "Read(.dev.vars)",
       "Read(.dev.vars.*)",
-      "Read(inferOS/tooling/agent-policy/fixtures/fake-secret.txt)",
       "Read(~/.ssh/**)",
       "Read(~/.aws/**)",
       "Read(~/.azure/**)",
@@ -116,8 +118,7 @@
         "./**/.env",
         "./**/.env.*",
         "./**/.dev.vars",
-        "./**/.dev.vars.*",
-        "./inferOS/tooling/agent-policy/fixtures/fake-secret.txt"
+        "./**/.dev.vars.*"
       ]
     },
     "credentials": {
@@ -184,6 +185,21 @@
             ],
             "timeout": 10,
             "onFailure": "block"
+          }
+        ]
+      }
+    ],
+    "PostToolBatch": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "args": [
+              "${CLAUDE_PROJECT_DIR}/inferOS/tooling/agent-policy/hook.ts",
+              "claude"
+            ],
+            "timeout": 10
           }
         ]
       }

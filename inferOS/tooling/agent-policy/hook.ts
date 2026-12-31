@@ -7,15 +7,14 @@
 import { appendFileSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { proposedEdits } from './edits.ts'
+import { isObject, parseObject, textOf, type JsonObject } from './json.ts'
 import { decide, REASONS, type Action, type Client, type Verdict } from './policy.ts'
 
-type Input = Record<string, unknown>
-
-const text = (value: unknown) => (typeof value === 'string' ? value : '')
+const inputOf = (call: JsonObject) => (isObject(call['tool_input']) ? call['tool_input'] : {})
 const PATH_KEYS = ['file_path', 'notebook_path', 'path', 'paths', 'uri']
 
 /** Reduces a hook event to the action it asks for. */
-export function toAction(tool: string, input: Input): Action {
+export function toAction(tool: string, input: JsonObject): Action {
   const paths = PATH_KEYS.flatMap((key) => input[key]).filter((path) => typeof path === 'string')
     .map((path) => path.replace(/^file:\/\//, ''))
   const edits = proposedEdits(tool, input)
@@ -23,14 +22,26 @@ export function toAction(tool: string, input: Input): Action {
   if (/^(?:Bash|Monitor)$/.test(tool)) {
     return {
       kind: 'shell',
-      command: text(input['command']),
+      command: textOf(input['command']),
       unsandboxed: input['dangerouslyDisableSandbox'] === true,
     }
   }
   if (tool.startsWith('mcp__')) {
-    return { kind: 'service', tool: tool.split('__').at(-1)!, paths, input: JSON.stringify(input) }
+    return { kind: 'service', tool: tool.slice(tool.lastIndexOf('__') + 2), paths, input: JSON.stringify(input) }
   }
   return { kind: 'read', paths }
+}
+
+/**
+ * Finds file calls that Claude Code's own deny rules refused. It does so before `PreToolUse`, so the
+ * batch event that follows is the only place to see them.
+ */
+export function refusedCalls(batch: unknown): { tool: string; input: JsonObject }[] {
+  if (!Array.isArray(batch)) return []
+  return batch.filter(isObject).flatMap((call) => {
+    const refused = /^<tool_use_error>[^\n]*denied by your permission settings/.test(textOf(call['tool_response']))
+    return refused ? [{ tool: textOf(call['tool_name']), input: inputOf(call) }] : []
+  })
 }
 
 /** What the client expects on stdout. Nothing means the client's own rules decide. */
@@ -53,7 +64,7 @@ export function toLogLine(
   return `${JSON.stringify({
     time: time.toISOString(),
     client,
-    event: known(event, ['PreToolUse', 'PermissionRequest']),
+    event: known(event, ['PreToolUse', 'PermissionRequest', 'PostToolBatch']),
     mode: known(mode, ['default', 'acceptEdits', 'plan', 'auto', 'dontAsk', 'bypassPermissions']),
     decision,
     rule,
@@ -65,21 +76,32 @@ if (import.meta.main) {
   const log = process.env['INFEROS_POLICY_LOG'] ?? join(import.meta.dirname, 'log', 'decisions.jsonl')
   let event = 'PreToolUse'
   let mode = ''
-  let verdict: Verdict
+  let verdict: Verdict | undefined
+  const record = (entry: Verdict) =>
+    appendFileSync(log, toLogLine(new Date(), client, event, mode, entry))
   try {
-    const call = JSON.parse(readFileSync(0, 'utf8')) as Input
-    event = text(call['hook_event_name']) || event
-    mode = text(call['permission_mode'])
-    const input = (call['tool_input'] ?? {}) as Input
-    verdict = decide(toAction(text(call['tool_name']), input), client, text(call['cwd']) || process.cwd())
+    const call = parseObject(readFileSync(0, 'utf8'))
+    event = textOf(call['hook_event_name']) || event
+    mode = textOf(call['permission_mode'])
+    const cwd = textOf(call['cwd']) || process.cwd()
+    if (event === 'PostToolBatch') {
+      for (const { tool, input } of refusedCalls(call['tool_calls'])) {
+        const { decision, rule } = decide(toAction(tool, input), client, cwd)
+        record({ decision: 'deny', rule: decision === 'deny' ? rule : 'client-rule' })
+      }
+    } else {
+      verdict = decide(toAction(textOf(call['tool_name']), inputOf(call)), client, cwd)
+    }
   } catch {
     // The error could quote the command, so it is not printed.
     verdict = { decision: 'deny', rule: 'check-failed' }
   }
-  try {
-    appendFileSync(log, toLogLine(new Date(), client, event, mode, verdict))
-  } catch {
-    verdict = { decision: 'deny', rule: 'log-failed' }
+  if (verdict !== undefined) {
+    try {
+      record(verdict)
+    } catch {
+      verdict = { decision: 'deny', rule: 'log-failed' }
+    }
+    if (event !== 'PostToolBatch') process.stdout.write(toOutput(event, client, verdict))
   }
-  process.stdout.write(toOutput(event, client, verdict))
 }
