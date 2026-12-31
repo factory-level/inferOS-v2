@@ -61,7 +61,7 @@ ${omitted > 0 ? `${omitted} earlier attempts not shown.\n` : ''}${attempts.slice
 ## Last errors
 
 ${lastCheck
-    ? `From the check after attempt ${lastCheck.afterAttempt}${lastCheck.afterAttempt < attempts.length ? ', the last one that finished' : ''}. Exit code ${lastCheck.code ?? 'unknown'}.\n\n${block(tail(lastCheck.output, MAX_ERROR_CHARACTERS))}`
+    ? `From the check after attempt ${lastCheck.afterAttempt}${lastCheck.afterAttempt < attempts.length ? ', the last one that finished' : ''}. Exit code ${lastCheck.code ?? 'unknown'}.\n\n${block(tail(lastCheck.output.trimEnd(), MAX_ERROR_CHARACTERS))}`
     : 'No check finished.'}
 
 ## Last change
@@ -96,7 +96,7 @@ function describeDiff(ledger: Ledger, task: TaskRecord): string {
   }
 }
 
-function describeSpend(task: TaskRecord, measure: keyof Usage): string {
+export function describeSpend(task: TaskRecord, measure: keyof Usage): string {
   const limit = task.limits[measure]
   const { known, unknownAttempts } = spend(task.attempts, measure)
   const total = task.attempts.length > 0 && unknownAttempts === task.attempts.length

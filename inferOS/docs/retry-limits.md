@@ -56,6 +56,11 @@ accidents; it is not a security boundary.
   cannot stop it.
 - **Neither** reports anything when it is killed.
 
+Token counts include cached input, so they are high even for small tasks. In a live
+run on 2026-12-30, a one-word edit counted about 245,000 tokens with Claude Code
+2.1.358 and 31,000 with Codex 0.177.3. Neither figure shows how much of a
+subscription's allowance was used.
+
 Token limits are checked between attempts, so one attempt can go over. Missing
 usage is recorded as unknown, never as zero, and does not count towards a limit.
 Attempts and time do not depend on the client, so they always apply.
@@ -85,7 +90,7 @@ node inferOS/tooling/agent-task/demo.ts transient-failure
 node inferOS/tooling/agent-task/demo.ts restart
 node inferOS/tooling/agent-task/demo.ts cancel
 node inferOS/tooling/agent-task/demo.ts handoff
-node inferOS/tooling/agent-task/demo.ts live claude   # starts the real client
+node inferOS/tooling/agent-task/demo.ts live claude   # starts the real client twice
 ```
 
 Works on Linux and macOS.

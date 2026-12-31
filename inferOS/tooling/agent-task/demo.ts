@@ -3,7 +3,7 @@
 // expectation held. All scenarios but `live` use fake clients and call no model.
 
 import { isAlive } from './process.ts'
-import { createProject, runArgs, waitFor, type Project } from './fixtures/project.ts'
+import { CHECK, createProject, runArgs, waitFor, type Project } from './fixtures/project.ts'
 
 const project = createProject()
 let failed = false
@@ -55,13 +55,29 @@ const scenarios: Record<string, () => Promise<void>> = {
   live: async () => {
     const client = process.argv[3]
     if (client !== 'claude' && client !== 'codex') throw new Error('Use: demo.ts live <claude|codex>')
+    const ownSettings = client === 'claude' ? ['--no-session-persistence'] : ['--ephemeral', '--ignore-user-config']
+    const clientArgs = ownSettings.map((arg) => `--client-arg=${arg}`)
+    const print = true
+
+    const repaired = createProject()
+    try {
+      const args = [
+        'run', '--task', 'demo', '--client', client, '--attempts', '2', '--minutes', '5', ...clientArgs,
+        '--prompt', 'Replace the whole content of answer.txt with the word: right', '--', ...CHECK,
+      ]
+      await show(`The real ${client} repairs the fixture`, repaired.start(args, { print }).result, 0)
+      await show('What it reported', repaired.start(['status', '--task', 'demo'], { print }).result, 0)
+    } finally {
+      repaired.remove()
+    }
+
     // Killed before it can report usage, which is the hardest case for a handoff.
     const args = [
-      'run', '--task', 'demo', '--client', client, '--attempts', '1', '--minutes', '0.75',
-      '--prompt', 'First write "started" to answer.txt with your file editing tool. Then keep writing and rewriting a 3000-word story about a lighthouse in story.txt until you are stopped.',
+      'run', '--task', 'demo', '--client', client, '--attempts', '1', '--minutes', '0.75', ...clientArgs,
+      '--prompt', 'First replace the content of answer.txt with the word "started". Then write a new 1500-word story about a lighthouse to story.txt, and keep replacing it with a longer version until you are stopped.',
       '--', 'node', '-e', 'console.error("this check always fails"); process.exit(1)',
     ]
-    await show(`The real ${client}, killed at its time limit`, project.start(args, { print: true }).result, 1)
+    await show(`The real ${client}, killed at its time limit`, project.start(args, { print }).result, 1)
     checkHandoff(project)
   },
 }

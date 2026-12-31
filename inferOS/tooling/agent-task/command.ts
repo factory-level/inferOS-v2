@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs'
 import { parseArgs } from 'node:util'
 import { clientNames } from './clients.ts'
 import { CannotRun } from './errors.ts'
+import { describeSpend } from './handoff.ts'
 import { openLedger, withLock } from './ledger.ts'
 import { INSIDE_AGENT_TASK, runTask } from './run-task.ts'
 import { findGitDirectory } from './worktree.ts'
@@ -66,6 +67,8 @@ function status(args: string[], cwd: string, say: Say): number {
   if (!task) throw new CannotRun('There is no such task.')
   say(`Attempts: ${task.attempts.length} of ${task.limits.attempts}`)
   say(`Minutes: ${(task.activeMs / 60_000).toFixed(2)} of ${(task.limits.activeMs / 60_000).toFixed(2)}`)
+  say(`Tokens: ${describeSpend(task, 'tokens')}`)
+  say(`Cost in USD, as estimated by the client: ${describeSpend(task, 'costUsd')}`)
   say(`State: ${task.stopped ? `stopped (${task.stopped})` : 'not stopped'}`)
   say(`Record: ${ledger.directory}`)
   return 0
