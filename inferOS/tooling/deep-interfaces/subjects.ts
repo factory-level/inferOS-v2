@@ -1,7 +1,9 @@
 import type { ContractSession } from './contract.ts'
+import { allowAll, type SaveDraftResult } from '../../domains/drafts/index.ts'
 import {
   createDrafts,
   type Drafts,
+  type DraftsOptions,
   type DraftStore,
   type DraftTransaction,
 } from '../../domains/drafts/adapter.ts'
@@ -16,9 +18,11 @@ export const implementations: Record<string, Open> = {
   sqlite() {
     const db = openDraftDatabase(':memory:')
     const { store, failOnWrite } = withWriteFailures(createSqliteDraftStore(db))
+    const { maySave, denySaves } = createPermission()
     return {
-      drafts: createDrafts(store),
+      drafts: createDrafts(store, { maySave }),
       failOnWrite,
+      denySaves,
       snapshot: () => ({
         drafts: db.prepare('SELECT * FROM drafts ORDER BY draft_id').all(),
         operations: db.prepare('SELECT * FROM draft_operations ORDER BY operation_key').all(),
@@ -81,22 +85,71 @@ export const knownBad: Record<string, { open: Open; caughtBy: string[] }> = {
       'reusing a key for a different save is refused and writes nothing',
     ],
   },
+  'bad-hides-conflict': {
+    open: () =>
+      openMemory({
+        breakDrafts: (drafts) => ({
+          ...drafts,
+          async saveDraft(input) {
+            const result = await drafts.saveDraft(input)
+            const conflict = !result.ok && result.error.code === 'operation_conflict'
+            return conflict ? { ok: true, revision: 1 } : result
+          },
+        }),
+      }),
+    caughtBy: ['reusing a key for a different save is refused and writes nothing'],
+  },
+  'bad-skips-permission': {
+    open: () => openMemory({ options: { maySave: allowAll } }),
+    caughtBy: ['a denied save writes nothing and cannot replay an earlier result'],
+  },
+  'bad-replays-before-permission': {
+    open: () => openMemory({ breakDrafts: answerRepeatsFromCache }),
+    caughtBy: ['a denied save writes nothing and cannot replay an earlier result'],
+  },
 }
 
 interface Breakage {
   breakStore?: (store: DraftStore) => DraftStore
   breakDrafts?: (drafts: Drafts) => Drafts
+  options?: DraftsOptions
 }
 
-function openMemory({ breakStore = (s) => s, breakDrafts = (d) => d }: Breakage = {}): ContractSession {
+function openMemory({ breakStore = (s) => s, breakDrafts = (d) => d, options }: Breakage = {}): ContractSession {
   const state: MemoryDraftState = { drafts: new Map(), operations: new Map() }
   // A broken store sits outside the failures, so an injected failure hits one of its own commits.
   const { store, failOnWrite } = withWriteFailures(createMemoryDraftStore(state))
+  const { maySave, denySaves } = createPermission()
   return {
-    drafts: breakDrafts(createDrafts(breakStore(store))),
+    drafts: breakDrafts(createDrafts(breakStore(store), options ?? { maySave })),
     failOnWrite,
+    denySaves,
     snapshot: () => structuredClone(state),
     close() {},
+  }
+}
+
+function createPermission() {
+  let allowed = true
+  return {
+    maySave: () => allowed,
+    denySaves() {
+      allowed = false
+    },
+  }
+}
+
+/** Remembers successes in front of the permission check. */
+function answerRepeatsFromCache(drafts: Drafts): Drafts {
+  const answers = new Map<string, SaveDraftResult>()
+  return {
+    ...drafts,
+    async saveDraft(input) {
+      const request = JSON.stringify(input)
+      const answer = answers.get(request) ?? (await drafts.saveDraft(input))
+      if (answer.ok) answers.set(request, answer)
+      return answer
+    },
   }
 }
 
