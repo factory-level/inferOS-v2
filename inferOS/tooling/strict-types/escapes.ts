@@ -78,10 +78,14 @@ function escapeRule(node: ts.Node, checker: ts.TypeChecker): Rule | undefined {
 function leaksAny(node: ts.Expression, checker: ts.TypeChecker): boolean {
   const { parent } = node
   if ('name' in parent && parent.name === node) return false
+  // The `import` of `import('./file.ts')` counts as an expression. What it returns is typed.
+  if (node.kind === ts.SyntaxKind.ImportKeyword) return false
   if (!isAny(node, checker) || (hasTarget(node) && isAny(node.expression, checker))) return false
   if (hasTarget(parent) && parent.expression === node) return true
   if (ts.isForOfStatement(parent) && parent.expression === node) return true
   if (ts.isVariableDeclaration(parent) && parent.initializer === node && !parent.type) return true
+  // Reported as an assertion already.
+  if (ts.isAssertionExpression(parent)) return false
   // The whole expression is `any` too, and is judged by where it goes.
   if (ts.isParenthesizedExpression(parent) || ts.isAwaitExpression(parent)) return false
   const expected = checker.getContextualType(node)

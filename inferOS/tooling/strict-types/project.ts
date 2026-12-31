@@ -1,5 +1,5 @@
 import { readdirSync } from 'node:fs'
-import { join, relative, sep } from 'node:path'
+import { dirname, join, relative, sep } from 'node:path'
 import ts from 'typescript6'
 import type { Finding } from './escapes.ts'
 
@@ -32,6 +32,9 @@ const PART_OF_STRICT = [
 /** "Cannot find module" and its variants. With one unresolved, its types silently become `any`. */
 const UNRESOLVED = new Set([2307, 2688, 2792, 7016])
 
+/** This reads the config with TypeScript 6, which lacks options that the build's TypeScript 7 has. */
+const UNKNOWN_OPTION = 5023
+
 /** A path relative to the repository root, with forward slashes. */
 export function repositoryPath(root: string, file: string): string {
   return relative(root, file).split(sep).join('/')
@@ -39,12 +42,12 @@ export function repositoryPath(root: string, file: string): string {
 
 /** Loads the fork's build. Throws when its types cannot be trusted, for example before an install. */
 export function loadProject(root: string): Project {
-  const parsed = ts.getParsedCommandLineOfConfigFile(join(root, CONFIG), {}, {
-    ...ts.sys,
-    onUnRecoverableConfigFileDiagnostic: (diagnostic) => { throw new Error(describe(diagnostic)) },
-  })
-  const [configError] = parsed?.errors ?? []
-  if (!parsed || configError) throw new Error(configError ? describe(configError) : `${CONFIG} could not be read`)
+  const path = join(root, CONFIG)
+  const raw = ts.readConfigFile(path, ts.sys.readFile)
+  if (raw.error) throw new Error(describe(raw.error))
+  const parsed = ts.parseJsonConfigFileContent(raw.config, ts.sys, dirname(path), undefined, path)
+  const configError = parsed.errors.find(({ code }) => code !== UNKNOWN_OPTION)
+  if (configError) throw new Error(describe(configError))
 
   const program = ts.createProgram(parsed.fileNames, parsed.options)
   const [globalError] = program.getGlobalDiagnostics()

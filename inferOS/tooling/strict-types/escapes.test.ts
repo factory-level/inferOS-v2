@@ -25,6 +25,7 @@ const SAMPLES: [name: string, code: string, rules: string[]][] = [
   ['any annotation', 'export function f(value: any) { inspect(value) }', ['explicit-any']],
   ['cast', 'export const a = { name: 1 } as unknown', ['type-assertion']],
   ['double cast', 'save(1 as unknown as User)', ['type-assertion', 'type-assertion']],
+  ['cast of parsed JSON, reported once', 'export const a = JSON.parse("{}") as User', ['type-assertion']],
   ['angle-bracket cast', 'export const a = <User>{ name: "a" }', ['type-assertion']],
   ['non-null', 'export const f = (user?: User) => user!.name', ['non-null-assertion']],
   ['definite assignment', 'export class A { user!: User }', ['non-null-assertion']],
@@ -47,6 +48,7 @@ const SAMPLES: [name: string, code: string, rules: string[]][] = [
   ['unknown type argument', 'export const f = async (reply: Reply, store: Store) => { inspect(await reply.json<unknown>()); inspect(store.get("a")) }', []],
   ['generic tied to its argument', 'save(same({ name: "a" }))', []],
   ['ordinary generic calls', 'export const a = [1].map((n) => String(n)), b = new Map<string, User>(), c = Object.entries({ a: 1 })', []],
+  ['dynamic import', "export const { save: later } = await import('./types.ts')", []],
   ['directive inside a string', 'export const a = "// @ts-ignore", b = `\n// eslint-disable\n`', []],
   ['prose about a directive', '// Never write a @ts-ignore comment.', []],
 ]
