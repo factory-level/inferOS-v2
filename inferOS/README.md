@@ -64,6 +64,7 @@ name, so ours are easy to tell apart from upstream's.
 8. **`inferOS-workflow-08-acceptance-tests`**
    **Critical requirements are tests.** If breaking it would be serious, it gets
    an ID and an acceptance test, not just a line in a spec. (FAC-502)
+   How: [acceptance tests](docs/acceptance-tests.md).
 9. **`inferOS-workflow-09-short-rules`**
    **Short rules files.** Keep agent instructions brief and close to the code
    they cover. If a check can enforce a rule, use a check. (FAC-503)
