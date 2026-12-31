@@ -1,0 +1,21 @@
+# Optional local settings. Workshop starts, builds and passes its tests with none of these set.
+# To use one, copy this file to `.dev.vars` in the repo root (ignored by Git) and uncomment it.
+# Values already set in the shell win over the file.
+
+# Local admin usernames. Default: admin
+# ADMINS=
+# SUPER_ADMINS=
+
+# OAuth apps for connecting real accounts. scripts/run-dev-server.ts lists every service.
+# GITHUB_CLIENT_ID=
+# GITHUB_CLIENT_SECRET=
+# GOOGLE_CLIENT_ID=
+# GOOGLE_CLIENT_SECRET=
+
+# Managed AI through Cloudflare AI Gateway. Leave unset for normal development.
+# See "Local instances" in docs/testing.md.
+# CF_AI_GATEWAY=
+# CF_AI_GATEWAY_ACCOUNT_ID=
+# CF_AI_GATEWAY_API_TOKEN=
+# CF_AI_GATEWAY_PROVIDERS=
+# CF_AI_GATEWAY_USE_BINDING=
