@@ -2,6 +2,7 @@ import {
   createDrafts,
   type Draft,
   type Drafts,
+  type DraftsOptions,
   type DraftStore,
   type SavedOperation,
 } from '../../domains/drafts/adapter.ts'
@@ -11,8 +12,8 @@ export interface MemoryDraftState {
   operations: Map<string, SavedOperation>
 }
 
-export function createMemoryDrafts(): Drafts {
-  return createDrafts(createMemoryDraftStore({ drafts: new Map(), operations: new Map() }))
+export function createMemoryDrafts(options?: DraftsOptions): Drafts {
+  return createDrafts(createMemoryDraftStore({ drafts: new Map(), operations: new Map() }), options)
 }
 
 /** Works on copies and keeps them only if the whole transaction succeeds. */

@@ -5,7 +5,7 @@ import type { Draft, SaveDraftInput } from './types.ts'
 
 export { createDrafts } from './save.ts'
 export { draft, saveDraftInput } from './types.ts'
-export type { Draft, Drafts, SaveDraftInput } from './types.ts'
+export type { Draft, Drafts, DraftsOptions, SaveDraftInput } from './types.ts'
 
 /** A completed save, kept so that a retry returns the first result. */
 export interface SavedOperation {

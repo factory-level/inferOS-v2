@@ -28,6 +28,7 @@ A save returns `{ ok: true, revision }`, or `{ ok: false, error }` with one of t
 | `invalid_payload` | A field is missing, unknown, the wrong type or out of range. `issues` names each one. | Fix the input. |
 | `stale_revision` | The draft is at `currentRevision` (0 if it does not exist), not the one you edited. | Reload, reapply the edit and save with a new key. |
 | `operation_conflict` | This key already saved something different. | Use a new key. |
+| `denied` | This caller may not save this draft. | Get permission, then retry. |
 
 Limits: IDs and keys are 1 to 128 characters, titles are 1 to 200 and not blank, and
 bodies are at most 100,000.
@@ -38,10 +39,23 @@ bodies are at most 100,000.
 - **Safe retries.** Sending the same input again returns the first result without writing
   again, even if the draft has changed since. Keys are shared by all drafts, and only a
   successful save uses one up.
+- **Permission comes first.** It is checked on every save, before keys are looked up, so a
+  denied caller cannot get the result of an earlier save. Only the payload is checked sooner.
 - **Storage failures throw.** The save may or may not have gone through, so retry with the
   same input, including the same key.
 - **One winner.** When two saves start from the same revision, one succeeds and the other
   gets `stale_revision`.
+
+## Decide who may save
+
+Whoever builds the service passes `maySave`, a function that gets the draft ID and returns
+true or false:
+
+```ts
+createSqliteDrafts(db, { maySave: (draftId) => editable.has(draftId) })
+```
+
+Without it every save is allowed. It covers saving only: `loadDraft` is not restricted.
 
 ## Where things are
 
@@ -78,6 +92,9 @@ node inferOS/tooling/deep-interfaces/contract-cli.ts bad-ignores-revision
 node inferOS/tooling/deep-interfaces/contract-cli.ts bad-accepts-invalid
 node inferOS/tooling/deep-interfaces/contract-cli.ts bad-partial-write
 node inferOS/tooling/deep-interfaces/contract-cli.ts bad-forgets-key
+node inferOS/tooling/deep-interfaces/contract-cli.ts bad-hides-conflict
+node inferOS/tooling/deep-interfaces/contract-cli.ts bad-skips-permission
+node inferOS/tooling/deep-interfaces/contract-cli.ts bad-replays-before-permission
 ```
 
 The entry point check reads import statements as text. It does not notice a caller that

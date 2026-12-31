@@ -30,7 +30,7 @@ it('keeps saves from two connections to one database apart', async () => {
   const folder = mkdtempSync(join(tmpdir(), 'drafts-'))
   const connections = [0, 1].map(() => openDraftDatabase(join(folder, 'drafts.db')))
   try {
-    const [left, right] = connections.map(createSqliteDrafts)
+    const [left, right] = connections.map((db) => createSqliteDrafts(db))
     const edit = { draftId: 'notes', expectedRevision: 0, title: 'Notes', body: '' }
     expect(await left.saveDraft({ ...edit, operationKey: 'left' })).toEqual({ ok: true, revision: 1 })
     expect(await right.saveDraft({ ...edit, operationKey: 'right' })).toEqual({

@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import type { Drafts } from '../../domains/drafts/index.ts'
+import type { Drafts, DraftsOptions } from '../../domains/drafts/index.ts'
 import { createMemoryDrafts } from '../../infra/drafts/memory.ts'
 import { createSqliteDrafts, openDraftDatabase } from '../../infra/drafts/sqlite.ts'
 import { openEditor } from './editor.ts'
 import { importDrafts } from './import.ts'
 
-const implementations: { name: string; open: () => Drafts }[] = [
+const implementations: { name: string; open: (options?: DraftsOptions) => Drafts }[] = [
   { name: 'memory', open: createMemoryDrafts },
-  { name: 'sqlite', open: () => createSqliteDrafts(openDraftDatabase(':memory:')) },
+  { name: 'sqlite', open: (options) => createSqliteDrafts(openDraftDatabase(':memory:'), options) },
 ]
 
 const keys = (prefix: string) => {
@@ -50,6 +50,14 @@ describe.each(implementations)('callers on $name', ({ open }) => {
     await expect(editor.save('Notes', 'one')).rejects.toThrow('connection lost')
     expect(await editor.save('Notes', 'one')).toBe('saved')
     expect(await drafts.loadDraft('notes')).toMatchObject({ revision: 1, body: 'one' })
+  })
+
+  it('tells the editor when saving is not allowed', async () => {
+    const drafts = open({ maySave: (draftId) => draftId !== 'locked' })
+
+    expect(await openEditor(drafts, 'locked', keys('edit')).save('Notes', 'one')).toBe('not allowed')
+    expect(await openEditor(drafts, 'notes', keys('edit')).save('Notes', 'one')).toBe('saved')
+    expect(await drafts.loadDraft('locked')).toBeUndefined()
   })
 
   it('lets the import run twice and leaves existing drafts alone', async () => {
