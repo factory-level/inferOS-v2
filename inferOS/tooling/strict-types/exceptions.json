@@ -1,22 +1,3 @@
 {
-  "exceptions": [
-    {
-      "file": "inferOS/tooling/baseline.ts",
-      "rule": "type-assertion",
-      "code": "const baseline = options.compare ? JSON.parse(readFileSync(options.compare, 'utf8')) as Inventory : undefined",
-      "reason": "baseline.ts runs before dependencies are installed, so it cannot use zod. It reads a file this script wrote and people reviewed."
-    },
-    {
-      "file": "inferOS/tooling/baseline.ts",
-      "rule": "type-assertion",
-      "code": "const { plan: tasks } = JSON.parse(plan.slice(plan.indexOf('{\"$schema\"'))) as {",
-      "reason": "baseline.ts runs before dependencies are installed, so it cannot use zod. It reads the task runner's own dry-run output."
-    },
-    {
-      "file": "inferOS/tooling/baseline.ts",
-      "rule": "type-assertion",
-      "code": "const manifest = JSON.parse(readFileSync(join(checkout, task.package, 'package.json'), 'utf8')) as { name: string }",
-      "reason": "baseline.ts runs before dependencies are installed, so it cannot use zod. It reads the name in a workspace package's package.json."
-    }
-  ]
+  "exceptions": []
 }
