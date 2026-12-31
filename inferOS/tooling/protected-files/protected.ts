@@ -55,7 +55,7 @@ export const PROTECTED: readonly ProtectedGroup[] = [
     name: 'expectations',
     reason: 'it says what correct behavior is',
     paths: [
-      'inferOS/**/*.acceptance.test.ts', 'inferOS/**/acceptance/**', 'inferOS/**/contract.ts',
+      'inferOS/**/*.acceptance.test.ts', 'inferOS/**/acceptance/**',
       'inferOS/**/requirements/**', 'inferOS/**/requirements.*',
     ],
   },

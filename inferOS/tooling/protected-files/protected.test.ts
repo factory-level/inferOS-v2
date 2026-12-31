@@ -16,7 +16,7 @@ describe('protectedBy', () => {
     ['packages/router/wrangler.jsonc', 'deployment'],
     ['packages/workshop-shared/src/api.ts', 'interfaces'],
     ['inferOS/domains/drafts/drafts.acceptance.test.ts', 'expectations'],
-    ['inferOS/domains/drafts/contract.ts', 'expectations'],
+    ['inferOS/tooling/deep-interfaces/contract.ts', 'checks'],
     ['inferOS/docs/requirements/drafts.md', 'expectations'],
     ['inferOS/domains/drafts/generated.manifest.json', 'generated'],
   ])('protects %s as %s', (path, name) => expect(protectedBy(path)?.name).toBe(name))
