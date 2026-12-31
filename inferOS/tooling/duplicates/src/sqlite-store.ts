@@ -7,6 +7,7 @@ import { mkdirSync } from "node:fs";
 import { dirname } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { z } from "zod";
+import { inTransaction } from "../../../infra/sqlite/transaction.ts";
 import { type FunctionInFile, IncompleteCheckError, type IndexStore } from "./ports.ts";
 
 /** Rows that no run has read for this long are deleted. */
@@ -70,17 +71,7 @@ export function openSqliteStore(path: string): IndexStore {
     }
   };
 
-  const transaction = (action: () => void) =>
-    attempt(() => {
-      db.exec("BEGIN IMMEDIATE");
-      try {
-        action();
-        db.exec("COMMIT");
-      } catch (error) {
-        db.exec("ROLLBACK");
-        throw error;
-      }
-    });
+  const transaction = (action: () => void) => attempt(() => inTransaction(db, action));
 
   return {
     readFiles(contents) {

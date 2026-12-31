@@ -29,6 +29,8 @@ const EXCLUDED = [
   /(^|\/)(__tests__|__fixtures__|test|tests|fixtures|testdata)\//,
   // Deliberate duplicates, used to calibrate this tool
   /^inferOS\/tooling\/duplicates\/calibration\//,
+  // Test cases, and implementations that are broken on purpose to prove the tests can fail
+  /^inferOS\/tooling\/deep-interfaces\/(contract|subjects)\.ts$/,
 ];
 
 /** A comment near the top of a file saying that a program wrote it. */
