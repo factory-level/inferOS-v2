@@ -21,7 +21,7 @@ export const REQUIRED: readonly Required[] = [
   ...CLIENTS.flatMap((client) => LIVE_CASES.map(({ id, issue, title }) => ({
     key: `${id}:${client}`, issue, title: `${title} (${client})`, command: `${COMMAND} live ${client} ${id}`,
   }))),
-  ...CI_CASES.map(({ id, issue, title }) => ({ key: id, issue, title, command: `${COMMAND} ci ${id}` })),
+  ...CI_CASES.map(({ id, issue, title }) => ({ key: id, issue, title, command: `${COMMAND} ci` })),
   ...CLIENTS.flatMap((client) => [
     { key: `deliver:${client}`, issue: 'FAC-507', title: `${client} delivers the draft save`, command: `${COMMAND} deliver ${client}` },
     { key: `verdict:${client}`, issue: 'FAC-507', title: `That delivery passes without ${client}`, command: `${COMMAND} verdict ${client}` },

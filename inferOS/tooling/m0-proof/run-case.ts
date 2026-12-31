@@ -1,6 +1,6 @@
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
-import { contentId } from './checkout.ts'
+import { fingerprint } from '../verify/repository.ts'
 import { execute, type Outcome } from './execute.ts'
 import type { Law, Case } from './matrix.ts'
 import type { RunRecord } from './records.ts'
@@ -52,11 +52,11 @@ export async function runCase(
       say(`  NO VERDICT: ${publishable(reason)}`)
       return finish('unverified', reason)
     }
-    const before = item.keepsTree ? contentId(root) : ''
+    const before = item.keepsTree ? fingerprint(root) : ''
     outcome = await execute(item.command, {
       cwd: root, onLine, ...(item.env && { env: item.env(root) }), ...(item.input !== undefined && { input: item.input }),
     })
-    treeChanged = item.keepsTree === true && contentId(root) !== before
+    treeChanged = item.keepsTree === true && fingerprint(root) !== before
   } finally {
     restore()
   }

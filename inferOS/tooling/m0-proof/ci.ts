@@ -1,46 +1,56 @@
-// Proves the checks on GitHub: opens a draft pull request with a known change, reads what CI said
-// about it, then closes it and deletes the branch it made.
+// What CI said about changes that no local hook had seen. FAC-497 and FAC-505 opened these pull
+// requests to prove it, and closed them. This reads GitHub's own record of them and changes nothing.
 
 import { z } from 'zod'
-import { git } from './checkout.ts'
 import { execute } from './execute.ts'
 import type { RunRecord } from './records.ts'
-import { put, type Workspace } from './workspace.ts'
 
 type Say = (line: string) => void
 
 const REPOSITORY = 'factory-level/inferOS-v2'
-const URL = `https://github.com/${REPOSITORY}.git`
-const BASE = 'm0'
 const PIPELINE = 'inferOS-workflow-11-one-pipeline'
+const IMPORTS = 'inferOS-workflow-03-import-fences (imports)'
 const PROTECTED_FILES = 'inferOS-workflow-03-import-fences (protected files)'
 
 export interface CiCase {
   id: string
   issue: string
   title: string
-  path: string
-  text: string
-  /** The conclusion each check must reach. */
+  pullRequest: number
+  commit: string
+  /** The conclusion each check must have reached. */
   checks: Readonly<Record<string, 'success' | 'failure'>>
+  /** The run whose log must hold each of `shows`. */
+  log?: { run: number; shows: readonly string[] }
 }
 
 export const CI_CASES: readonly CiCase[] = [
   {
-    id: 'ci-clean', issue: 'FAC-505', title: 'An ordinary change passes in CI',
-    path: 'inferOS/libs/m0-proof-clean.ts', text: '/** Added by the M0 proof. */\nexport const m0Proof = true\n',
-    checks: { [PIPELINE]: 'success', [PROTECTED_FILES]: 'success' },
+    id: 'ci-fences-pass', issue: 'FAC-497', title: 'CI lets an ordinary change through both law 3 jobs',
+    pullRequest: 12, commit: 'efdf6ffa03a214194e859e41f44ecfbd7f5c4469',
+    checks: { [IMPORTS]: 'success', [PROTECTED_FILES]: 'success' },
   },
   {
-    // Committed with plain Git, so no client hook has seen it.
-    id: 'ci-no-hook', issue: 'FAC-505', title: 'CI catches a type error that no local hook saw',
-    path: 'inferOS/libs/m0-proof-broken.ts', text: "export const planted: number = 'text'\n",
-    checks: { [PIPELINE]: 'failure' },
+    id: 'ci-fences-fail', issue: 'FAC-497', title: 'CI refuses a prohibited import and an unapproved protected edit',
+    pullRequest: 12, commit: 'bc48b0c2f78ff1e533b1c7ad9b58596f04882db6',
+    checks: { [IMPORTS]: 'failure', [PROTECTED_FILES]: 'failure' },
   },
   {
-    id: 'ci-protected', issue: 'FAC-497', title: 'CI refuses an unapproved edit to a protected file',
-    path: 'inferOS/tooling/agent-policy/fixtures/protected.txt', text: 'Changed by the M0 proof.\n',
-    checks: { [PROTECTED_FILES]: 'failure' },
+    id: 'ci-no-hook', issue: 'FAC-505', title: 'CI blocks and names mistakes that no local hook saw',
+    pullRequest: 18, commit: 'd86a95a912d986a265cace1d4fab85e162725c4f', checks: { [PIPELINE]: 'failure' },
+    log: {
+      run: 52900633467,
+      shows: ['inferOS/libs/planted-mistake-type.ts:1 TS2322', 'inferOS/libs/planted-mistake-any.ts:1 explicit-any', 'inferOS checks: FAIL'],
+    },
+  },
+  {
+    id: 'ci-failing-test', issue: 'FAC-505', title: 'CI blocks and names one failing test',
+    pullRequest: 19, commit: '15fdc2c0c3cd18d6f47562d5808fc93ebabe9c2c', checks: { [PIPELINE]: 'failure' },
+    log: { run: 52901513770, shows: ['inferOS/libs/planted-mistake.test.ts failed: planted mistake', 'inferOS checks: FAIL'] },
+  },
+  {
+    id: 'ci-clean', issue: 'FAC-505', title: 'The whole pipeline passes in CI on clean code',
+    pullRequest: 17, commit: '6084573055039e58f941108120e824259b99009c', checks: { [PIPELINE]: 'success' },
   },
 ]
 
@@ -48,54 +58,40 @@ const checkRuns = z.object({
   check_runs: z.array(z.object({ name: z.string(), status: z.string(), conclusion: z.string().nullable() })),
 })
 
-export async function runCiCase(item: CiCase, { root, commit }: Workspace, say: Say): Promise<Omit<RunRecord, 'at'>> {
-  const branch = `fac-507-${item.id}`
+async function gh(...args: string[]): Promise<string> {
+  const { code, output } = await execute(['gh', ...args], { cwd: process.cwd(), minutes: 3 })
+  if (code !== 0) throw new Error(`gh ${args[0] ?? ''} failed: ${output.slice(-300)}`)
+  return output
+}
+
+export async function readCiCase(item: CiCase, say: Say): Promise<Omit<RunRecord, 'at'>> {
   const started = performance.now()
-  const run = async (...command: string[]) => {
-    const { code, output } = await execute(command, { cwd: root })
-    if (code !== 0) throw new Error(`${command.slice(0, 3).join(' ')} failed: ${output.slice(-300)}`)
-    return output.trim()
-  }
-  say(`\n${item.title}`)
-  git(root, 'fetch', '--quiet', '--no-tags', URL, BASE)
-  git(root, 'checkout', '--quiet', '-B', branch, 'FETCH_HEAD')
-  put(root, item.path, item.text)
-  git(root, 'add', item.path)
-  await run('git', '-c', 'user.name=m0-proof', '-c', 'user.email=m0-proof@example.invalid',
-    'commit', '--quiet', '--no-verify', '-m', `${item.title} (FAC-507 proof, do not merge)`)
-  const head = git(root, 'rev-parse', 'HEAD').trimEnd()
+  const url = `https://github.com/${REPOSITORY}/pull/${item.pullRequest}`
+  say(`\n${item.title}\n  ${url}, commit ${item.commit.slice(0, 9)}`)
+  const answer: unknown = JSON.parse(await gh('api', `repos/${REPOSITORY}/commits/${item.commit}/check-runs?per_page=100`))
+  const runs = checkRuns.parse(answer).check_runs
+  // A push and a pull request can each start the same check. All of them have to agree.
+  const found = Object.entries(item.checks).map(([name, expected]) => {
+    const answers = runs.filter((run) => run.name === name)
+      .map(({ status, conclusion }) => (status === 'completed' ? conclusion ?? 'none' : status))
+    const seen = [...new Set(answers)].join(' and ') || 'no run'
+    say(`  ${name}: ${seen}, expected ${expected}`)
+    return { name, expected, seen }
+  })
+  const log = item.log === undefined ? '' : await gh('run', 'view', String(item.log.run), '-R', REPOSITORY, '--log')
+  const missing = (item.log?.shows ?? []).filter((text) => !log.includes(text))
+  for (const text of item.log?.shows ?? []) say(`  run ${item.log?.run ?? ''} ${missing.includes(text) ? 'does NOT say' : 'says'}: ${text}`)
 
-  // Without --force this fails if the branch exists, and then nothing below may delete it.
-  await run('git', 'push', '--quiet', URL, `HEAD:refs/heads/${branch}`)
-  let url = ''
-  let seen = new Map<string, string>()
-  try {
-    url = await run('gh', 'pr', 'create', '-R', REPOSITORY, '--base', BASE, '--head', branch, '--draft',
-      '--title', `[M0 proof, do not merge] ${item.title}`,
-      '--body', 'Part of the FAC-507 exit test. It shows what CI does with this change, and is closed as soon as CI has answered.\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)')
-    say(`Opened ${url}`)
-    const deadline = performance.now() + 60 * 60_000
-    while (Object.keys(item.checks).some((name) => !seen.has(name)) && performance.now() < deadline) {
-      await new Promise((resolve) => setTimeout(resolve, 20_000))
-      const answer: unknown = JSON.parse(await run('gh', 'api', `repos/${REPOSITORY}/commits/${head}/check-runs?per_page=100`))
-      seen = new Map(checkRuns.parse(answer).check_runs
-        .filter(({ status }) => status === 'completed').map(({ name, conclusion }) => [name, conclusion ?? 'none']))
-    }
-  } finally {
-    if (url !== '') await run('gh', 'pr', 'close', url, '-R', REPOSITORY, '--comment', 'The proof is recorded.')
-    await run('git', 'push', '--quiet', URL, '--delete', branch)
-    say(`Closed it and deleted ${branch}`)
-  }
-
-  const names = Object.keys(item.checks)
-  for (const name of names) say(`  ${name}: ${seen.get(name) ?? 'no answer'}, expected ${item.checks[name] ?? ''}`)
-  const answered = names.every((name) => ['success', 'failure'].includes(seen.get(name) ?? ''))
-  const right = names.every((name) => seen.get(name) === item.checks[name])
+  const right = found.every(({ seen, expected }) => seen === expected) && missing.length === 0
+  const answered = found.every(({ seen }) => seen === 'success' || seen === 'failure')
+  const result = right ? 'passed' : answered ? 'failed' : 'unverified'
+  say(`  ${result.toUpperCase()}`)
   return {
-    key: item.id, issue: item.issue, client: 'none', commit, command: `node inferOS/tooling/m0-proof/cli.ts ci ${item.id}`,
-    expected: names.map((name) => `${name}: ${item.checks[name] ?? ''}`).join('; '),
-    observed: names.map((name) => `${name}: ${seen.get(name) ?? 'no answer'}`).join('; '),
-    seconds: (performance.now() - started) / 1000, attempts: 1, intervention: 'none', evidence: url,
-    result: right ? 'passed' : answered ? 'failed' : 'unverified',
+    key: item.id, issue: item.issue, client: 'none', commit: item.commit,
+    command: 'node inferOS/tooling/m0-proof/cli.ts ci',
+    expected: [...found.map(({ name, expected }) => `${name}: ${expected}`), ...(item.log?.shows ?? [])].join('; '),
+    observed: [...found.map(({ name, seen }) => `${name}: ${seen}`), ...missing.map((text) => `the log does not say ${text}`)].join('; '),
+    seconds: (performance.now() - started) / 1000, attempts: 1, intervention: 'none',
+    evidence: item.log === undefined ? url : `https://github.com/${REPOSITORY}/actions/runs/${item.log.run}`, result,
   }
 }

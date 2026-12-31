@@ -187,7 +187,7 @@ async function closeInterruptedAttempt(ledger: Ledger, task: TaskRecord): Promis
   ledger.save(task)
 }
 
-async function readClientVersion(client: ClientName, cwd: string, cancel: AbortSignal): Promise<string> {
+export async function readClientVersion(client: ClientName, cwd: string, cancel: AbortSignal): Promise<string> {
   const { ending, code, stdout } = await runCommand([client, '--version'], { cwd, timeoutMs: 30_000, cancel })
   if (ending !== 'exited' || code !== 0) throw new CannotRun(`Could not run "${client} --version". Is it installed?`)
   return stdout.trim().slice(0, 100)

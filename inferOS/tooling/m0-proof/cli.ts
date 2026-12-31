@@ -6,8 +6,8 @@ import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { parseArgs } from 'node:util'
 import { clientNames } from '../agent-task/clients.ts'
-import { checkoutRoot } from './checkout.ts'
-import { CI_CASES, runCiCase } from './ci.ts'
+import { repositoryRoot } from '../verify/repository.ts'
+import { CI_CASES, readCiCase } from './ci.ts'
 import { deliver, judgeDelivery } from './deliver.ts'
 import { LIVE_CASES, runLiveCase } from './live.ts'
 import { LAWS, type Law } from './matrix.ts'
@@ -24,7 +24,7 @@ const USAGE = `usage: node inferOS/tooling/m0-proof/cli.ts <what>
   live <claude|codex> [id]      cases that start a real client
   deliver <claude|codex>        have a client write the draft save   [--intervention <text>]
   verdict <claude|codex>        judge its saved diff, without a client
-  ci <id>                       open a draft pull request, read CI's answer, close it
+  ci                            read what GitHub recorded for the proof pull requests
   report                        write inferOS/docs/m0/results.md from the recorded runs`
 
 const say = (line: string) => console.log(line)
@@ -111,7 +111,7 @@ async function main(args: string[]): Promise<number> {
     return 0
   }
   if (command === 'report') {
-    const path = join(checkoutRoot(process.cwd()), 'inferOS/docs/m0/results.md')
+    const path = join(repositoryRoot(process.cwd()), 'inferOS/docs/m0/results.md')
     writeFileSync(path, formatResults(readRecords()))
     say('Wrote inferOS/docs/m0/results.md')
     return 0
@@ -123,9 +123,8 @@ async function main(args: string[]): Promise<number> {
   } else if (values.case !== undefined) {
     results = await runOne(values.case, values.full)
   } else if (command === 'ci') {
-    const item = CI_CASES.find(({ id }) => id === names[0])
-    if (item === undefined) throw new Error(`choose one of: ${CI_CASES.map(({ id }) => id).join(', ')}`)
-    results = await withWorkspace(async (workspace) => [record(await runCiCase(item, workspace, say))])
+    results = []
+    for (const item of CI_CASES) results.push(record(await readCiCase(item, say)))
   } else {
     const client = clientNames.find((name) => name === names[0])
     if (client === undefined || !['live', 'deliver', 'verdict'].includes(command)) throw new Error(USAGE)

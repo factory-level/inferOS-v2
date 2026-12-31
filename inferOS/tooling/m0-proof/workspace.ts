@@ -1,12 +1,14 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
-import { dirname, join } from 'node:path'
+import { mkdirSync, mkdtempSync, rmSync } from 'node:fs'
+import { homedir } from 'node:os'
+import { join } from 'node:path'
 import { redact } from '../agent-task/redact.ts'
-import { checkoutRoot, git } from './checkout.ts'
-import { execute } from './execute.ts'
+import { makeClone } from '../verify/clone.ts'
+import { git, repositoryRoot } from '../verify/repository.ts'
 
 /** A throwaway clone of the last commit. Deliberate mistakes are only ever made in one of these. */
 export interface Workspace {
+  /** Holds the clone, and has room for others beside it. */
+  scratch: string
   root: string
   /** The commit under test. */
   commit: string
@@ -16,17 +18,18 @@ export interface Workspace {
 }
 
 export async function createWorkspace(say: (line: string) => void): Promise<Workspace> {
-  const source = checkoutRoot(process.cwd())
-  const commit = git(source, 'rev-parse', 'HEAD').trimEnd()
+  const source = repositoryRoot(process.cwd())
+  const commit = git(source, 'rev-parse', 'HEAD')
   if (git(source, 'status', '--porcelain') !== '') say('Note: uncommitted work is not part of this run.')
-  const scratch = mkdtempSync(join(tmpdir(), 'm0-proof-'))
+  // Not in the temp folder, which the clients' sandboxes leave writable.
+  const cache = join(homedir(), '.cache', 'inferos')
+  mkdirSync(cache, { recursive: true })
+  const scratch = mkdtempSync(join(cache, 'm0-proof-'))
   const root = join(scratch, 'clone')
   const remove = () => rmSync(scratch, { recursive: true, force: true })
   try {
     say(`Preparing a clean clone of ${commit.slice(0, 9)}`)
-    git(source, 'clone', '--quiet', '--shared', '--no-checkout', source, root)
-    git(root, 'checkout', '--quiet', '--detach', commit)
-    await install(root)
+    await makeClone(source, root)
   } catch (error) {
     remove()
     throw error
@@ -35,18 +38,7 @@ export async function createWorkspace(say: (line: string) => void): Promise<Work
     git(root, 'reset', '--quiet', '--hard', commit)
     git(root, 'clean', '--quiet', '-fd')
   }
-  return { root, commit, restore, remove }
-}
-
-export async function install(cwd: string): Promise<void> {
-  const { code, output } = await execute(['pnpm', 'install', '--frozen-lockfile', '--prefer-offline'], { cwd })
-  if (code !== 0) throw new Error(`pnpm install failed: ${output.slice(-500)}`)
-}
-
-/** Writes a file at `path` in the clone, creating its folders. */
-export function put(root: string, path: string, text: string): void {
-  mkdirSync(dirname(join(root, path)), { recursive: true })
-  writeFileSync(join(root, path), text)
+  return { scratch, root, commit, restore, remove }
 }
 
 /** Makes text safe to show or publish: no secrets, home folder or temporary paths. */

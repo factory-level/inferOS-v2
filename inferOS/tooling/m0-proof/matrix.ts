@@ -2,10 +2,11 @@
 // A case runs a command that the law's own issue documents. Nothing here decides whether code is good.
 
 import { spawnSync } from 'node:child_process'
-import { appendFileSync, readFileSync } from 'node:fs'
+import { appendFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { git } from './checkout.ts'
-import { put } from './workspace.ts'
+import { putFile, replaceInFile } from '../shared/files.ts'
+import { git } from '../verify/repository.ts'
+import { SEEDS } from '../verify/seeds.ts'
 
 export interface Case {
   id: string
@@ -35,7 +36,7 @@ export interface Law {
 
 const TOOLING = 'inferOS/tooling'
 const node = (script: string, ...args: string[]) => ['node', `${TOOLING}/${script}`, ...args]
-const file = (path: string, text: string) => (root: string) => put(root, path, text)
+const file = (path: string, text: string) => (root: string) => putFile(root, path, text)
 const append = (path: string, text: string) => (root: string) => appendFileSync(join(root, path), text)
 
 function runNode(root: string, script: string, ...args: string[]): void {
@@ -43,13 +44,14 @@ function runNode(root: string, script: string, ...args: string[]): void {
   if (status !== 0) throw new Error(`could not prepare the case: ${script} gave exit ${status ?? 'by signal'}`)
 }
 
-function replace(path: string, from: string, to: string) {
-  return (root: string) => {
-    const text = readFileSync(join(root, path), 'utf8')
-    if (!text.includes(from)) throw new Error(`${path} changed, so this case no longer applies`)
-    put(root, path, text.replace(from, to))
-  }
+/** A mistake that FAC-505 already keeps, so that this file does not repeat the code it changes. */
+function seed(stage: string): (root: string) => void {
+  const found = SEEDS.find((candidate) => candidate.stage === stage)
+  if (found === undefined) throw new Error(`verify/seeds.ts has no mistake for ${stage}`)
+  return found.plant
 }
+
+const replace = (path: string, from: string, to: string) => (root: string) => replaceInFile(root, path, from, to)
 
 const edit = (path: string) => JSON.stringify({
   tool_input: { file_path: path, old_string: 'a', new_string: 'b' },
@@ -144,7 +146,7 @@ export const LAWS: readonly Law[] = [
         id: '3-alias', kind: 'bad', title: 'The same import through an alias',
         plant: (root) => {
           replace('inferOS/package.json', '"type": "module",', '"type": "module",\n  "imports": { "#infra/*": "./infra/*" },')(root)
-          put(root, 'inferOS/domains/planted.ts', "import '#infra/drafts/memory.ts'\n")
+          putFile(root, 'inferOS/domains/planted.ts', "import '#infra/drafts/memory.ts'\n")
         },
         command: node('import-fences/cli.ts'), exit: 1,
         shows: ['inferOS/domains/planted.ts:1 layer-order', 'inferOS-workflow-03-import-fences: failed'],
@@ -168,7 +170,7 @@ export const LAWS: readonly Law[] = [
         id: '4-diff', kind: 'good', title: "Only the task's change shows against its recorded base",
         plant: (root) => {
           runNode(root, `${TOOLING}/task/task.ts`, 'start', 'm0-diff')
-          put(`${root}-worktrees/m0-diff`, 'inferOS/libs/agent-change.ts', 'export const change = 1\n')
+          putFile(`${root}-worktrees/m0-diff`, 'inferOS/libs/agent-change.ts', 'export const change = 1\n')
         },
         command: node('task/task.ts', 'diff', 'm0-diff', '--stat'), exit: 0,
         shows: ['inferOS/libs/agent-change.ts', '1 file changed'], keepsTree: true,
@@ -176,10 +178,10 @@ export const LAWS: readonly Law[] = [
       {
         id: '4-dirty', kind: 'bad', title: 'Starting beside staged, unstaged and untracked work',
         plant: (root) => {
-          put(root, 'inferOS/libs/staged.ts', 'export const staged = 1\n')
+          putFile(root, 'inferOS/libs/staged.ts', 'export const staged = 1\n')
           git(root, 'add', 'inferOS/libs/staged.ts')
           append('inferOS/README.md', 'unstaged\n')(root)
-          put(root, 'inferOS/libs/untracked.ts', 'export const untracked = 1\n')
+          putFile(root, 'inferOS/libs/untracked.ts', 'export const untracked = 1\n')
         },
         command: node('task/task.ts', 'start', 'm0-dirty'), exit: 1,
         shows: ['Refused.', 'inferOS/libs/staged.ts', 'inferOS/README.md', 'inferOS/libs/untracked.ts'], keepsTree: true,
@@ -253,7 +255,7 @@ export const LAWS: readonly Law[] = [
       },
       {
         id: '7-comparison', kind: 'bad', title: 'One comparison in the draft save is changed',
-        plant: replace('inferOS/domains/drafts/save.ts', 'currentRevision !== expectedRevision', 'currentRevision < expectedRevision'),
+        plant: seed('regressions'),
         command: node('test-the-tests/cli.ts', 'search', 'memory'), exit: 1,
         shows: ['smallest failing steps', '[inferOS-workflow-07-test-the-tests]'],
       },
@@ -357,6 +359,10 @@ export const LAWS: readonly Law[] = [
         id: '12-stops', kind: 'bad', title: 'A client that is always wrong is stopped after 3 attempts',
         command: node('agent-task/demo.ts', 'permanent-failure'), exit: 0, exitNote: LIMIT_HELD,
         shows: ['ok: 3 client launches in total', 'ok: exit code 1'],
+      },
+      {
+        id: '12-handoff', kind: 'bad', title: 'A stopped run leaves a bounded handoff with the errors and the change',
+        command: node('agent-task/demo.ts', 'handoff'), exit: 0, exitNote: LIMIT_HELD, shows: ['PASS'],
       },
       {
         id: '12-restart', kind: 'bad', title: 'Restarting does not reset the limit',
