@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { draftsContract } from './contract.ts'
+import { allowAll } from '../../domains/drafts/index.ts'
 import { createSqliteDrafts, openDraftDatabase } from '../../infra/drafts/sqlite.ts'
 import { checkEntryPoints } from './check-entry-points.ts'
 import { runContract } from './run-contract.ts'
@@ -28,9 +29,11 @@ describe('the contract catches broken implementations', () => {
 
 it('keeps saves from two connections to one database apart', async () => {
   const folder = mkdtempSync(join(tmpdir(), 'drafts-'))
-  const connections = [0, 1].map(() => openDraftDatabase(join(folder, 'drafts.db')))
+  const connect = () => openDraftDatabase(join(folder, 'drafts.db'))
+  const connections = [connect(), connect()] as const
   try {
-    const [left, right] = connections.map(createSqliteDrafts)
+    const left = createSqliteDrafts(connections[0], { maySave: allowAll })
+    const right = createSqliteDrafts(connections[1], { maySave: allowAll })
     const edit = { draftId: 'notes', expectedRevision: 0, title: 'Notes', body: '' }
     expect(await left.saveDraft({ ...edit, operationKey: 'left' })).toEqual({ ok: true, revision: 1 })
     expect(await right.saveDraft({ ...edit, operationKey: 'right' })).toEqual({

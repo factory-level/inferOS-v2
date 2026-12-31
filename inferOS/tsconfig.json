@@ -1,0 +1,21 @@
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    // Tooling runs directly under Node, which strips types, so imports name the `.ts` file.
+    "module": "nodenext",
+    "moduleResolution": "nodenext",
+    "allowImportingTsExtensions": true,
+    "erasableSyntaxOnly": true,
+    "verbatimModuleSyntax": true,
+    "types": ["node"],
+    // Law 10. The strict-types check fails if one of these is turned off.
+    "allowJs": false,
+    "noUncheckedIndexedAccess": true,
+    "exactOptionalPropertyTypes": true,
+    "noImplicitOverride": true,
+    "noImplicitReturns": true,
+    "noFallthroughCasesInSwitch": true
+  },
+  "include": ["apps", "infra", "domains", "libs", "tooling", "*.ts"],
+  "exclude": ["node_modules", "tooling/strict-types/fixtures"]
+}

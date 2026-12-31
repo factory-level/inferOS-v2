@@ -1,0 +1,6 @@
+// Compiles with the fork's own settings. Every error here is expected: see fixtures.test.ts.
+{
+  "extends": "../../../tsconfig.json",
+  "include": ["*.ts"],
+  "exclude": []
+}
