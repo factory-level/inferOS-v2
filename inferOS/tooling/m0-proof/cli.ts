@@ -6,20 +6,21 @@ import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { parseArgs } from 'node:util'
 import { clientNames } from '../agent-task/clients.ts'
-import { repositoryRoot } from '../verify/repository.ts'
+import { checkoutRoot } from './checkout.ts'
 import { CI_CASES, runCiCase } from './ci.ts'
 import { deliver, judgeDelivery } from './deliver.ts'
 import { LIVE_CASES, runLiveCase } from './live.ts'
 import { LAWS, type Law } from './matrix.ts'
 import { readRecords, saveRecord, type RunRecord } from './records.ts'
-import { formatResults } from './report.ts'
+import { formatResults, REQUIRED } from './report.ts'
 import { runCase, type Result } from './run-case.ts'
+import { conclude, lawName, type Shown } from './show.ts'
 import { createWorkspace, publishable, type Workspace } from './workspace.ts'
 
-const USAGE = `usage: node inferOS/tooling/m0-proof/cli.ts <command>
-  list                          every case
-  law <1-12>... | law all       show laws accepting good code and catching bad code
-  case <id>...                  single cases
+const USAGE = `usage: node inferOS/tooling/m0-proof/cli.ts <what>
+  --list                        every case
+  --law <1-12>|all              show a law accepting good code and catching bad code
+  --case <id>                   one case        (add --full to see everything the tools print)
   live <claude|codex> [id]      cases that start a real client
   deliver <claude|codex>        have a client write the draft save   [--intervention <text>]
   verdict <claude|codex>        judge its saved diff, without a client
@@ -47,40 +48,59 @@ function record(run: Omit<RunRecord, 'at'>): Result {
   return run.result
 }
 
-function runLaws(laws: readonly Law[]): Promise<Result[]> {
+/** What this law also needs from a live client or from GitHub, as last recorded. */
+function recordedElsewhere(law: Law): Shown[] {
+  const records = readRecords()
+  return REQUIRED.filter(({ key, issue }) => issue === law.issue && !law.cases.some(({ id }) => id === key))
+    .map(({ key, title, command }) => {
+      const latest = records.findLast((run) => run.key === key)
+      return latest === undefined
+        ? { title, result: 'unverified', observed: `not run yet; ${command.split('cli.ts ')[1] ?? ''}` }
+        : { title, result: latest.result, observed: `at ${latest.commit.slice(0, 9)}` }
+    })
+}
+
+function runLaws(laws: readonly Law[], showAll: boolean): Promise<Result[]> {
   return withWorkspace(async (workspace) => {
     const results: Result[] = []
     for (const law of laws) {
-      say(`\n=== Law ${law.number}: ${law.rule} (${law.issue})`)
-      for (const item of law.cases) results.push(record(await runCase(law, item, workspace, say)))
+      say(`\nLAW ${law.number}: ${lawName(law)}  [${law.rule}, ${law.issue}]`)
+      const here: Shown[] = []
+      for (const item of law.cases) {
+        const run = await runCase(law, item, workspace, say, showAll)
+        here.push({ title: item.title, result: record(run), observed: run.observed })
+      }
+      const elsewhere = recordedElsewhere(law)
+      for (const line of conclude(law, here, elsewhere).lines) say(line)
+      results.push(...[...here, ...elsewhere].map(({ result }) => result))
     }
     return results
   })
 }
 
-function select(command: string, names: readonly string[]): Law[] {
-  if (names.length === 0) throw new Error(USAGE)
-  if (command === 'law') {
-    if (names[0] === 'all') return [...LAWS]
-    return names.map((name) => {
-      const law = LAWS.find(({ number }) => String(number) === name)
-      if (law === undefined) throw new Error(`there is no law ${name}`)
-      return law
-    })
-  }
-  return names.map((name) => {
-    const law = LAWS.find(({ cases }) => cases.some(({ id }) => id === name))
-    if (law === undefined) throw new Error(`there is no case ${name}; see "list"`)
-    return { ...law, cases: law.cases.filter(({ id }) => id === name) }
-  })
+function selectLaws(name: string): Law[] {
+  const laws = LAWS.filter(({ number }) => name === 'all' || number === Number(name))
+  if (laws.length === 0) throw new Error(`there is no law ${name}`)
+  return laws
+}
+
+function runOne(id: string, showAll: boolean): Promise<Result[]> {
+  const law = LAWS.find(({ cases }) => cases.some((item) => item.id === id))
+  const item = law?.cases.find((candidate) => candidate.id === id)
+  if (law === undefined || item === undefined) throw new Error(`there is no case ${id}; see --list`)
+  return withWorkspace(async (workspace) => [record(await runCase(law, item, workspace, say, showAll))])
 }
 
 async function main(args: string[]): Promise<number> {
   const { positionals, values } = parseArgs({
-    args, allowPositionals: true, options: { intervention: { type: 'string', default: 'none' } },
+    args, allowPositionals: true,
+    options: {
+      law: { type: 'string' }, case: { type: 'string' }, list: { type: 'boolean', default: false },
+      full: { type: 'boolean', default: false }, intervention: { type: 'string', default: 'none' },
+    },
   })
   const [command = '', ...names] = positionals
-  if (command === 'list') {
+  if (values.list) {
     for (const { number, cases } of LAWS) {
       for (const item of cases) {
         say(`${String(number).padStart(2)}  ${item.id.padEnd(20)}${item.kind.padEnd(6)}${item.title}`)
@@ -91,15 +111,17 @@ async function main(args: string[]): Promise<number> {
     return 0
   }
   if (command === 'report') {
-    const path = join(repositoryRoot(process.cwd()), 'inferOS/docs/m0/results.md')
+    const path = join(checkoutRoot(process.cwd()), 'inferOS/docs/m0/results.md')
     writeFileSync(path, formatResults(readRecords()))
     say('Wrote inferOS/docs/m0/results.md')
     return 0
   }
 
   let results: Result[]
-  if (command === 'law' || command === 'case') {
-    results = await runLaws(select(command, names))
+  if (values.law !== undefined) {
+    results = await runLaws(selectLaws(values.law), values.full)
+  } else if (values.case !== undefined) {
+    results = await runOne(values.case, values.full)
   } else if (command === 'ci') {
     const item = CI_CASES.find(({ id }) => id === names[0])
     if (item === undefined) throw new Error(`choose one of: ${CI_CASES.map(({ id }) => id).join(', ')}`)
@@ -118,7 +140,9 @@ async function main(args: string[]): Promise<number> {
     })
   }
   const count = (wanted: Result) => results.filter((result) => result === wanted).length
-  say(`\n${count('passed')} as expected, ${count('failed')} not, ${count('unverified')} unverified`)
+  if (values.law === 'all') {
+    say(`\n${count('passed')} as expected, ${count('failed')} not, ${count('unverified')} unverified`)
+  }
   return count('failed') > 0 ? 1 : count('unverified') > 0 ? 2 : 0
 }
 

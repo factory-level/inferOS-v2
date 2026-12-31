@@ -9,18 +9,18 @@ mistakes, with both Codex and Claude Code. M1 stays blocked until every row in
 ## Reproduce it
 
 You need a clean checkout, set up as in
-[local development](../local-development.md) and [verification](../verification.md#run-it).
+[local development](../local-development.md).
 Run from the repo root:
 
 ```sh
-node inferOS/tooling/m0-proof/cli.ts law 3        # one law
-node inferOS/tooling/m0-proof/cli.ts law all      # all twelve
-node inferOS/tooling/m0-proof/cli.ts list         # every case
-node inferOS/tooling/m0-proof/cli.ts case 3-alias # one case
+node inferOS/tooling/m0-proof/cli.ts --law 3        # one law
+node inferOS/tooling/m0-proof/cli.ts --law all      # all twelve
+node inferOS/tooling/m0-proof/cli.ts --list         # every case
+node inferOS/tooling/m0-proof/cli.ts --case 3-alias # one case
 ```
 
 Each law first accepts good code, then has to catch a deliberate mistake for the right
-reason, then accepts the corrected version. Exit codes: 0 if all of that happened, 1 if
+reason, then accepts the same code without the mistake. Exit codes: 0 if all of that happened, 1 if
 something did not, 2 if there is no verdict.
 
 Everything happens in a throwaway clone of your last commit, so no mistake ever touches

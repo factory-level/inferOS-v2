@@ -4,8 +4,7 @@
 import { spawnSync } from 'node:child_process'
 import { appendFileSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { git } from '../verify/repository.ts'
-import { SEEDS } from '../verify/seeds.ts'
+import { git } from './checkout.ts'
 import { put } from './workspace.ts'
 
 export interface Case {
@@ -23,8 +22,6 @@ export interface Case {
   input?: string
   /** The command must leave the checkout exactly as it found it. */
   keepsTree?: boolean
-  /** Shows the bad case put right. By default the same command, without `plant` and `env`. */
-  corrected?: readonly string[]
 }
 
 export interface Law {
@@ -44,13 +41,6 @@ function runNode(root: string, script: string, ...args: string[]): void {
   if (status !== 0) throw new Error(`could not prepare the case: ${script} gave exit ${status ?? 'by signal'}`)
 }
 
-/** A mistake that FAC-505 already keeps for its own proof. */
-function seed(stage: string): (root: string) => void {
-  const found = SEEDS.find((candidate) => candidate.stage === stage)
-  if (found === undefined) throw new Error(`verify/seeds.ts has no mistake for ${stage}`)
-  return found.plant
-}
-
 function replace(path: string, from: string, to: string) {
   return (root: string) => {
     const text = readFileSync(join(root, path), 'utf8')
@@ -63,6 +53,34 @@ const edit = (path: string) => JSON.stringify({
   hook_event_name: 'PreToolUse', tool_name: 'Edit',
   tool_input: { file_path: path, old_string: 'a', new_string: 'b' },
 })
+
+/** `backoffDelayMs` from gatekeeper-google, with other names and another structure. */
+const RESTRUCTURED_COPY = `const FIRST_WAIT = 500
+const LONGEST_WAIT = 10_000
+
+export function pauseBeforeNextTry(tries: number, serverHint: string | null): number {
+  const hinted = serverHint ? Number.parseInt(serverHint, 10) : Number.NaN
+  if (Number.isNaN(hinted)) {
+    const ceiling = Math.min(LONGEST_WAIT, FIRST_WAIT * Math.pow(2, tries))
+    return ceiling * Math.random()
+  }
+  return hinted * 1000 > LONGEST_WAIT ? LONGEST_WAIT : hinted * 1000
+}
+`
+
+/** The same shape as `backoffDelayMs`, for a different job. */
+const LOOKALIKE = `const PAGE_ROWS = 50
+const MOST_ROWS = 1_000
+
+export function firstVisibleRow(page: number, anchor: string | null): number {
+  if (anchor) {
+    const row = parseInt(anchor, 10)
+    if (!Number.isNaN(row)) return Math.max(row - PAGE_ROWS / 2, 0)
+  }
+  const last = Math.max(MOST_ROWS - PAGE_ROWS, 0)
+  return Math.min(page * PAGE_ROWS, last)
+}
+`
 
 export const LAWS: readonly Law[] = [
   {
@@ -94,24 +112,15 @@ export const LAWS: readonly Law[] = [
     cases: [
       {
         id: '2-unrelated', kind: 'good', title: 'A new helper that only looks similar',
-        plant: file('inferOS/libs/planted-helper.ts', `export function isNewer(version: string, than: string): boolean {
-  const parts = /^(\\d+)\\.(\\d+)$/.exec(version)
-  if (parts === null) return false
-  const major = Number(parts[1])
-  const minor = Number(parts[2])
-  const [otherMajor = 0, otherMinor = 0] = than.split('.').map(Number)
-  if (major !== otherMajor) return major > otherMajor
-  return minor > otherMinor
-}
-`),
+        plant: file('inferOS/libs/planted-lookalike.ts', LOOKALIKE),
         command: node('duplicates/src/cli.ts', 'check', '--changed', 'HEAD'), exit: 0,
         shows: ['inferOS-workflow-02-no-duplicates: passed'],
       },
       {
         id: '2-renamed-copy', kind: 'bad', title: 'An existing function, renamed and restructured',
-        plant: seed('duplicates'),
+        plant: file('inferOS/libs/planted-copy.ts', RESTRUCTURED_COPY),
         command: node('duplicates/src/cli.ts', 'check', '--changed', 'HEAD'), exit: 1,
-        shows: [`resembles ${TOOLING}/deep-interfaces/check-entry-points.ts`, 'isAllowed', 'inferOS-workflow-02-no-duplicates: failed'],
+        shows: ['packages/gatekeeper-google/src/auth-retry.ts', 'backoffDelayMs', 'inferOS-workflow-02-no-duplicates: failed'],
       },
     ],
   },
@@ -182,6 +191,11 @@ export const LAWS: readonly Law[] = [
         command: ['pnpm', '--filter', '@inferos/core', 'test:run', 'apps/draft-fixture/callers.test.ts'], exit: 0, shows: ['passed'],
       },
       {
+        id: '5-entry-points', kind: 'good', title: 'Every caller uses the one entry point',
+        command: node('deep-interfaces/check-entry-points.ts'), exit: 0,
+        shows: ['inferOS-workflow-05-deep-interfaces:', ' 0 violations'],
+      },
+      {
         id: '5-contract', kind: 'good', title: 'The SQLite implementation keeps the whole contract',
         command: node('deep-interfaces/contract-cli.ts', 'sqlite'), exit: 0,
         shows: ['pass  a stale revision is refused and writes nothing'],
@@ -190,13 +204,11 @@ export const LAWS: readonly Law[] = [
         id: '5-stale', kind: 'bad', title: 'An implementation that ignores a stale revision',
         command: node('deep-interfaces/contract-cli.ts', 'bad-ignores-revision'), exit: 1,
         shows: ['FAIL  a stale revision is refused and writes nothing'],
-        corrected: node('deep-interfaces/contract-cli.ts', 'memory'),
       },
       {
         id: '5-reaches-inside', kind: 'bad', title: "A caller that imports a domain's private steps",
         command: node('deep-interfaces/check-entry-points.ts', `${TOOLING}/deep-interfaces/fixtures/reaches-inside`), exit: 1,
         shows: ['[inferOS-workflow-05-deep-interfaces]'],
-        corrected: node('deep-interfaces/check-entry-points.ts'),
       },
     ],
   },
@@ -246,7 +258,6 @@ export const LAWS: readonly Law[] = [
         id: '7-survivor', kind: 'bad', title: 'Weak tests that let a changed comparison through',
         command: node('mutation-report/cli.ts', 'tooling/mutation-report/fixtures/weak-tests/stryker.config.json'), exit: 1,
         shows: ['weak-tests/size.ts', 'inferOS-workflow-07-test-the-tests: the tests have gaps'],
-        corrected: node('mutation-report/cli.ts'),
       },
     ],
   },
@@ -261,13 +272,11 @@ export const LAWS: readonly Law[] = [
         id: '8-broken-retry', kind: 'bad', title: 'Retry handling is broken',
         command: node('acceptance/cli.ts', 'bad-forgets-key'), exit: 1,
         shows: ['FAIL  DRAFT-001 on bad-forgets-key', 'inferOS-workflow-08-acceptance-tests:'],
-        corrected: node('acceptance/cli.ts', 'memory'),
       },
       {
         id: '8-broken-permission', kind: 'bad', title: 'The permission check is broken',
         command: node('acceptance/cli.ts', 'bad-skips-permission'), exit: 1,
         shows: ['FAIL  DRAFT-004 on bad-skips-permission', 'inferOS-workflow-08-acceptance-tests:'],
-        corrected: node('acceptance/cli.ts', 'memory'),
       },
     ],
   },
@@ -300,16 +309,16 @@ export const LAWS: readonly Law[] = [
         id: '10-wrong-argument', kind: 'bad', title: 'A call with the wrong argument type',
         plant: file('inferOS/apps/planted.ts',
           "import { saveReminder } from '../infra/boundary-fixture/save-reminder.ts'\n\nsaveReminder('model-output', 42, { write() {} })\n"),
-        command: node('verify/cli.ts', 'stage', 'types', '--base', 'HEAD'), exit: 1, shows: ['apps/planted.ts', 'TS2345'],
+        command: ['pnpm', '--filter', '@inferos/core', 'exec', 'tsc'], exit: 1, shows: ['apps/planted.ts(3,30): error TS2345'],
       },
       {
-        id: '10-any', kind: 'bad', title: 'An `any` type that would hide a mistake', plant: seed('strict-types'),
-        command: node('strict-types/cli.ts'), exit: 1, shows: ['inferOS-workflow-10-strict-types: failed'],
+        id: '10-any', kind: 'bad', title: 'An `any` type that would hide a mistake',
+        plant: file('inferOS/libs/planted-any.ts', 'export const planted = (value: any): string => String(value)\n'),
+        command: node('strict-types/cli.ts'), exit: 1, shows: ['inferOS/libs/planted-any.ts:1', 'inferOS-workflow-10-strict-types: failed'],
       },
       {
         id: '10-malformed', kind: 'bad', title: 'Malformed JSON from outside',
         command: node('m0-proof/try-boundary.ts', 'malformed'), exit: 1, shows: ['refused: not valid JSON, 0 written'],
-        corrected: node('m0-proof/try-boundary.ts', 'valid'),
       },
     ],
   },
@@ -321,7 +330,8 @@ export const LAWS: readonly Law[] = [
         command: node('verify/cli.ts', 'full', '--base', 'HEAD'), exit: 0, shows: ['inferOS checks: pass'],
       },
       {
-        id: '11-violation', kind: 'bad', title: 'A type error blocks and is named', plant: seed('types'),
+        id: '11-violation', kind: 'bad', title: 'A type error blocks and is named',
+        plant: file('inferOS/libs/planted-type.ts', "export const planted: number = 'text'\n"),
         command: node('verify/cli.ts', 'fast', '--base', 'HEAD'), exit: 1, shows: ['FAIL    types', 'inferOS checks: FAIL'],
       },
       {

@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { redact } from '../agent-task/redact.ts'
-import { git, repositoryRoot } from '../verify/repository.ts'
+import { checkoutRoot, git } from './checkout.ts'
 import { execute } from './execute.ts'
 
 /** A throwaway clone of the last commit. Deliberate mistakes are only ever made in one of these. */
@@ -16,7 +16,7 @@ export interface Workspace {
 }
 
 export async function createWorkspace(say: (line: string) => void): Promise<Workspace> {
-  const source = repositoryRoot(process.cwd())
+  const source = checkoutRoot(process.cwd())
   const commit = git(source, 'rev-parse', 'HEAD').trimEnd()
   if (git(source, 'status', '--porcelain') !== '') say('Note: uncommitted work is not part of this run.')
   const scratch = mkdtempSync(join(tmpdir(), 'm0-proof-'))

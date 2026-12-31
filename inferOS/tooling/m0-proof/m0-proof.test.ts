@@ -6,6 +6,7 @@ import { LAWS } from './matrix.ts'
 import { readRecords, saveRecord, type RunRecord } from './records.ts'
 import { formatResults } from './report.ts'
 import { judge } from './run-case.ts'
+import { conclude, evidence, wrapCommand } from './show.ts'
 
 const run: Omit<RunRecord, 'at'> = {
   key: 'a', issue: 'FAC-1', client: 'none', commit: 'abc', command: 'node a.ts', expected: 'exit 1',
@@ -64,4 +65,33 @@ it('keeps secrets and temporary paths out of the record', () => {
   } finally {
     rmSync(folder, { recursive: true })
   }
+})
+
+it('shows real lines of output, cut to the width and marked', () => {
+  const output = `pass  one\nFAIL  ${'x'.repeat(200)} [the-rule]\npass  two`
+  const [line = '', ...more] = evidence(output, ['[the-rule]'])
+  expect(more).toEqual([])
+  expect(line).toContain('[the-rule]')
+  expect(line).toContain('…')
+  expect(line.length).toBeLessThanOrEqual(100)
+  expect(evidence('a\nb\nc\nd', ['missing'])).toEqual(['    b', '    c', '    d'])
+})
+
+it('wraps every command to the width without changing it', () => {
+  for (const { command } of LAWS.flatMap(({ cases }) => cases)) {
+    const lines = wrapCommand(command)
+    for (const line of lines) expect(line.length).toBeLessThanOrEqual(100)
+    expect(lines.join(' ').replaceAll('\\', '').split(/\s+/).slice(2)).toEqual(command)
+  }
+})
+
+it('proves a law only when nothing is open, here or elsewhere', () => {
+  const law = LAWS[0]
+  if (law === undefined) throw new Error('there are no laws')
+  const passed = { title: 'a', result: 'passed', observed: 'as expected' } as const
+  expect(conclude(law, [passed], []).proven).toBe(true)
+  const open = conclude(law, [passed], [{ title: 'live run', result: 'unverified', observed: 'not run yet' }])
+  expect(open.proven).toBe(false)
+  expect(open.lines.at(-2)).toContain('unverified: live run')
+  expect(open.lines.at(-1)).toMatch(/^NOT PROVEN/)
 })

@@ -1,7 +1,10 @@
-import { fingerprint } from '../verify/repository.ts'
+import { existsSync } from 'node:fs'
+import { join } from 'node:path'
+import { contentId } from './checkout.ts'
 import { execute, type Outcome } from './execute.ts'
 import type { Law, Case } from './matrix.ts'
 import type { RunRecord } from './records.ts'
+import { evidence, wrapCommand } from './show.ts'
 import { publishable, type Workspace } from './workspace.ts'
 
 type Say = (line: string) => void
@@ -17,26 +20,42 @@ export function judge(
   return { result: code === null || (code === 2 && expected.exit !== 2) ? 'unverified' : 'failed', problems }
 }
 
-/** Runs one case in the clone, then its corrected version, and leaves the clone as it was. */
-export async function runCase(law: Law, item: Case, workspace: Workspace, say: Say): Promise<Omit<RunRecord, 'at'>> {
+/** Runs one case in the clone, then again without its mistake, and leaves the clone as it was. */
+export async function runCase(
+  law: Law, item: Case, workspace: Workspace, say: Say, showAll: boolean,
+): Promise<Omit<RunRecord, 'at'>> {
   const { root, commit, restore } = workspace
-  say(`\n${item.kind === 'good' ? 'GOOD' : 'BAD '}  ${item.title}`)
+  const started = performance.now()
+  say(`${item.kind === 'good' ? 'GOOD' : 'BAD '}  ${item.title}`)
+  for (const line of wrapCommand(item.command)) say(line)
+  const finish = (result: Result, observed: string, corrected?: string): Omit<RunRecord, 'at'> => ({
+    key: item.id, issue: law.issue, client: 'none', commit, command: item.command.join(' '),
+    expected: [`exit ${item.exit}`, ...item.shows].join('; '), observed, ...(corrected !== undefined && { corrected }),
+    seconds: (performance.now() - started) / 1000, attempts: 1, intervention: 'none', result,
+  })
 
-  const show = async (command: readonly string[], options: { env?: Record<string, string>; input?: string } = {}) => {
-    say(`$ ${command.join(' ')}`)
-    return execute(command, { cwd: root, ...options, onLine: (line) => say(`  | ${publishable(line)}`) })
+  const [program, script = ''] = item.command
+  if (program === 'node' && !existsSync(join(root, script))) {
+    say('  NO VERDICT: this check is not in the commit under test')
+    return finish('unverified', 'the check is not in this commit')
   }
+  const onLine = (line: string) => { if (showAll) say(`  | ${publishable(line)}`) }
 
   let outcome: Outcome
   let treeChanged = false
   try {
-    item.plant?.(root)
-    const before = item.keepsTree ? fingerprint(root) : ''
-    outcome = await show(item.command, {
-      ...(item.env && { env: item.env(root) }),
-      ...(item.input !== undefined && { input: item.input }),
+    try {
+      item.plant?.(root)
+    } catch (error) {
+      const reason = `could not prepare it: ${error instanceof Error ? error.message : String(error)}`
+      say(`  NO VERDICT: ${publishable(reason)}`)
+      return finish('unverified', reason)
+    }
+    const before = item.keepsTree ? contentId(root) : ''
+    outcome = await execute(item.command, {
+      cwd: root, onLine, ...(item.env && { env: item.env(root) }), ...(item.input !== undefined && { input: item.input }),
     })
-    treeChanged = item.keepsTree === true && fingerprint(root) !== before
+    treeChanged = item.keepsTree === true && contentId(root) !== before
   } finally {
     restore()
   }
@@ -45,29 +64,23 @@ export async function runCase(law: Law, item: Case, workspace: Workspace, say: S
     result = 'failed'
     problems = [...problems, 'it changed the checkout']
   }
+  if (!showAll) for (const line of evidence(publishable(outcome.output), item.shows)) say(line)
+  const exit = `exit ${outcome.code ?? 'by signal'}`
 
   let corrected: string | undefined
-  let seconds = outcome.seconds
-  const again = item.corrected ?? (item.kind === 'bad' && (item.plant || item.env) ? item.command : undefined)
-  if (again !== undefined) {
-    say('      Corrected:')
-    const rerun = await show(again)
+  if (item.kind === 'bad' && (item.plant || item.env)) {
+    const { code } = await execute(item.command, { cwd: root, onLine })
     restore()
-    seconds += rerun.seconds
-    corrected = `exit ${rerun.code ?? 'by signal'}`
-    if (rerun.code !== 0) {
-      if (result === 'passed') result = rerun.code === 1 ? 'failed' : 'unverified'
-      problems = [...problems, `the corrected version gave ${corrected}`]
+    corrected = `exit ${code ?? 'by signal'}`
+    if (code !== 0) {
+      if (result === 'passed') result = code === 1 ? 'failed' : 'unverified'
+      problems = [...problems, `without the mistake it still gave ${corrected}`]
     }
   }
 
   const meaning = item.kind === 'good' ? 'accepted' : `caught by ${law.rule}`
-  say(result === 'passed' ? `OK    ${meaning}` : `${result === 'failed' ? 'WRONG' : 'NO VERDICT'}  ${problems.join('; ')}`)
-  return {
-    key: item.id, issue: law.issue, client: 'none', commit, command: item.command.join(' '),
-    expected: [`exit ${item.exit}`, ...item.shows].join('; '),
-    observed: problems.length === 0 ? 'as expected' : problems.join('; '),
-    ...(corrected !== undefined && { corrected }),
-    seconds, attempts: 1, intervention: 'none', result,
-  }
+  if (result === 'passed') {
+    say(`  ${exit}: ${meaning}${corrected === undefined ? '' : `. Without the mistake: ${corrected}`}`)
+  } else say(`  ${result === 'failed' ? 'WRONG' : 'NO VERDICT'}: ${problems.join('; ')}`)
+  return finish(result, problems.length === 0 ? 'as expected' : problems.join('; '), corrected)
 }

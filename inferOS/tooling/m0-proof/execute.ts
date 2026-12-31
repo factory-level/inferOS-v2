@@ -1,6 +1,6 @@
 import { spawn } from 'node:child_process'
 import { createInterface } from 'node:readline'
-import { stageEnvironment } from '../verify/process.ts'
+import { plainEnvironment } from './checkout.ts'
 
 export interface Outcome {
   /** Null when a signal ended the command, for example at its time limit. */
@@ -24,7 +24,7 @@ export async function execute(argv: readonly string[], options: ExecuteOptions):
   const started = performance.now()
   const child = spawn(program === 'node' ? process.execPath : program, args, {
     cwd: options.cwd,
-    env: { ...stageEnvironment(), ...options.env },
+    env: { ...plainEnvironment(), ...options.env },
     timeout: (options.minutes ?? 60) * 60_000,
     stdio: ['pipe', 'pipe', 'pipe'],
   })

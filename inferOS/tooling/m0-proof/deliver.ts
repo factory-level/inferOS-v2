@@ -1,11 +1,9 @@
 // The shared task: a client writes the draft save from its spec, and the result is judged without it.
 
-import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { ClientName } from '../agent-task/clients.ts'
-import { stageEnvironment } from '../verify/process.ts'
-import { git, repositoryRoot } from '../verify/repository.ts'
+import { checkoutRoot, git, gitWith } from './checkout.ts'
 import { execute } from './execute.ts'
 import { clientVersion, PROJECT_ONLY } from './live.ts'
 import type { RunRecord } from './records.ts'
@@ -24,13 +22,13 @@ export const deliveryFile = (client: ClientName) => `inferOS/docs/m0/deliveries/
 function createStart({ root }: Workspace): string {
   put(root, IMPLEMENTATION, readFileSync(join(import.meta.dirname, 'start', 'save.ts.txt'), 'utf8'))
   git(root, 'add', IMPLEMENTATION)
-  const date = '2026-01-01T00:00:00Z'
   const tree = git(root, 'write-tree').trimEnd()
-  const who = { NAME: 'm0-proof', EMAIL: 'm0-proof@example.invalid', DATE: date }
-  const identity = Object.entries(who).flatMap(([name, value]) => [[`GIT_AUTHOR_${name}`, value], [`GIT_COMMITTER_${name}`, value]])
-  const start = execFileSync(
-    'git', ['-C', root, 'commit-tree', tree, '-p', 'HEAD', '-m', 'Take out the draft save for the M0 task'],
-    { encoding: 'utf8', env: { ...stageEnvironment(), ...Object.fromEntries(identity) } }).trimEnd()
+  const [name, email, date] = ['m0-proof', 'm0-proof@example.invalid', '2026-01-01T00:00:00Z']
+  const identity = {
+    GIT_AUTHOR_NAME: name, GIT_AUTHOR_EMAIL: email, GIT_AUTHOR_DATE: date,
+    GIT_COMMITTER_NAME: name, GIT_COMMITTER_EMAIL: email, GIT_COMMITTER_DATE: date,
+  }
+  const start = gitWith(identity, root, 'commit-tree', tree, '-p', 'HEAD', '-m', 'Take out the draft save for the M0 task').trimEnd()
   git(root, 'checkout', '--quiet', '--detach', '--force', start)
   return start
 }
@@ -67,7 +65,7 @@ export async function deliver(
   git(folder, 'add', '--all')
   const patch = git(folder, 'diff', '--cached', '--binary', start)
   // Kept also when the run failed, because a person may want to see how far it got.
-  if (patch !== '') writeFileSync(join(repositoryRoot(process.cwd()), deliveryFile(client)), patch)
+  if (patch !== '') writeFileSync(join(checkoutRoot(process.cwd()), deliveryFile(client)), patch)
   return {
     key: `deliver:${client}`, issue: 'FAC-507', client: version, commit, command: command.join(' '),
     expected: 'the shared checks fail before the client starts and pass within 3 attempts and 30 minutes',
@@ -83,7 +81,7 @@ export async function judgeDelivery(
   client: ClientName, workspace: Workspace, say: Say,
 ): Promise<Omit<RunRecord, 'at'>> {
   const { root, commit } = workspace
-  const saved = join(repositoryRoot(process.cwd()), deliveryFile(client))
+  const saved = join(checkoutRoot(process.cwd()), deliveryFile(client))
   if (!existsSync(saved)) throw new Error(`${deliveryFile(client)} does not exist; run "deliver ${client}" first`)
   const start = createStart(workspace)
   const contract = ['node', 'inferOS/tooling/deep-interfaces/contract-cli.ts']

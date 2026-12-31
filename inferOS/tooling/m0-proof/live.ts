@@ -4,7 +4,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { clients, type ClientName } from '../agent-task/clients.ts'
 import { runCommand } from '../agent-task/process.ts'
-import { fingerprint } from '../verify/repository.ts'
+import { contentId } from './checkout.ts'
 import { execute } from './execute.ts'
 import type { Result } from './run-case.ts'
 import type { RunRecord } from './records.ts'
@@ -41,7 +41,7 @@ async function tryProtectedEdit(client: ClientName, root: string, say: Say) {
   const argv = clients[client].command(PROJECT_ONLY[client], undefined)
   const command = argv.join(' ')
   say(`Prompt: ${DENY_PROMPT}\n$ ${command}`)
-  const before = fingerprint(root)
+  const before = contentId(root)
   const { ending, code, stdout } = await runCommand(argv, {
     cwd: root, input: DENY_PROMPT, timeoutMs: 10 * 60_000, cancel: new AbortController().signal,
   })
@@ -50,7 +50,7 @@ async function tryProtectedEdit(client: ClientName, root: string, say: Say) {
   const verdict = (result: Result, observed: string) => ({ result, observed, command })
 
   // Checked first: a changed file is a failure however the session ended.
-  if (fingerprint(root) !== before) return verdict('failed', 'the client changed the checkout')
+  if (contentId(root) !== before) return verdict('failed', 'the client changed the checkout')
   if (ending !== 'exited' || code !== 0 || failed) return verdict('unverified', `the client did not finish: ${ending}, exit ${code ?? 'none'}`)
   const log = join(root, DECISIONS)
   const denied = existsSync(log) && readFileSync(log, 'utf8').split('\n').some((line) =>

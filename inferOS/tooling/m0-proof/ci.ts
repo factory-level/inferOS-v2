@@ -1,8 +1,8 @@
 // Proves the checks on GitHub: opens a draft pull request with a known change, reads what CI said
 // about it, then closes it and deletes the branch it made.
 
-import { git } from '../verify/repository.ts'
 import { z } from 'zod'
+import { git } from './checkout.ts'
 import { execute } from './execute.ts'
 import type { RunRecord } from './records.ts'
 import { put, type Workspace } from './workspace.ts'

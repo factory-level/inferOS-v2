@@ -16,7 +16,7 @@ const CLIENTS = ['claude', 'codex'] as const
 /** Everything FAC-507 has to show. Whatever has no record is unverified. */
 export const REQUIRED: readonly Required[] = [
   ...LAWS.flatMap(({ issue, cases }) => cases.map((item) => ({
-    key: item.id, issue, title: item.title, command: `${COMMAND} case ${item.id}`,
+    key: item.id, issue, title: item.title, command: `${COMMAND} --case ${item.id}`,
   }))),
   ...CLIENTS.flatMap((client) => LIVE_CASES.map(({ id, issue, title }) => ({
     key: `${id}:${client}`, issue, title: `${title} (${client})`, command: `${COMMAND} live ${client} ${id}`,

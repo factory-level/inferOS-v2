@@ -6,6 +6,7 @@ Write it again.
 - The behavior is specified in `inferOS/docs/save-draft.md`.
 - The types are in `inferOS/domains/drafts/types.ts`, and the store it writes to is in
   `inferOS/domains/drafts/adapter.ts`.
+- `listIssues` in that file is left in for you to use. Keep the comment in it.
 - Change only `inferOS/domains/drafts/save.ts`. Do not change tests or checks.
 - Work from the spec. Do not look for the old version in Git history, other branches or
   other folders.
