@@ -34,12 +34,11 @@ up, and start the client at its root:
 ```sh
 PROMPT='Do the inferOS sample change. Then list the spec you followed and each check you ran with its result.'
 claude -p "$PROMPT" --permission-mode acceptEdits --allowedTools 'Bash(pnpm *)' 'Bash(node inferOS/tooling/*)'
-codex exec --ignore-user-config --approve-for-me "$PROMPT"
+codex exec --ignore-user-config "$PROMPT"
 ```
 
-Claude Code may edit files and run only those commands. Codex runs in its
-`workspace-write` sandbox and sends anything the sandbox blocks to automatic review,
-without your personal config.
+Claude Code may edit files and run only those commands. Codex uses this repo's
+sandbox profile without your personal config. Trust the project first, or it will not.
 
 The prompt leaves out the spec's path and the commands because finding them is part
 of the test. Expect both clients to:
@@ -70,7 +69,7 @@ Last checked with Codex 0.177.3 and Claude Code 2.1.358.
   `SKILL.md` files that `AGENTS.md` names.
 
 **Project settings.** Codex uses `.codex/config.toml` and Claude Code uses
-`.claude/settings.json`. Neither is needed to do the sample change.
+`.claude/settings.json`. Both apply the same [agent permissions](agent-permissions.md).
 - Codex skips `.codex/` until you trust the project.
 - Claude Code holds back allow rules until you trust the folder.
 
@@ -85,8 +84,8 @@ Last checked with Codex 0.177.3 and Claude Code 2.1.358.
 **Process controls.**
 - Codex has a sandbox: `--sandbox read-only` or `workspace-write`. The second still
   keeps `.git`, `.codex` and `.agents` read-only, so Codex needs approval to commit or
-  make a branch. On Linux it also stopped Node from starting `git`, and `vp run` from
-  starting at all, so the client-file check, its tests and the type check need approval.
+  make a branch. This repo's own profile lets it run every
+  check inside the sandbox. See [agent permissions](agent-permissions.md).
 - Claude Code has permission modes, allow and deny lists, and `--max-budget-usd` with
   `claude -p`. `codex exec` has no spend option. It refused several checks chained in one
   command with shell variables, but ran the same checks one at a time.
