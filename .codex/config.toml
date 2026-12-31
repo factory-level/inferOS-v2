@@ -27,10 +27,8 @@ glob_scan_max_depth = 5
 "~/.claude/.credentials.json" = "deny"
 
 [permissions.inferos.filesystem.":workspace_roots"]
-# Lets Git commit. Its hooks and config stay read-only, because Git runs them outside the sandbox.
-".git" = "write"
-".git/hooks" = "read"
-".git/config" = "read"
+# `.git` stays read-only, so Codex asks before it commits. Opening it up would let an agent plant a
+# Git hook that later runs outside the sandbox. Protecting only `.git/hooks` breaks linked worktrees.
 "**/.env" = "deny"
 "**/.env.*" = "deny"
 "**/.dev.vars" = "deny"
