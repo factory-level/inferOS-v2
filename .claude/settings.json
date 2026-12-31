@@ -7,7 +7,9 @@
       "Bash(pnpm exec vp run -F @inferos/core build *)",
       "Bash(pnpm exec vp run --no-cache -F @inferos/core build *)",
       "Bash(pnpm lint:check *)",
-      "Bash(node inferOS/tooling/check-client-files.ts)"
+      "Bash(node inferOS/tooling/check-client-files.ts)",
+      "Bash(node inferOS/tooling/check-client-sample.ts)",
+      "Bash(node inferOS/tooling/agent-policy/check.ts)"
     ],
     "ask": [
       "Bash(dangerouslyDisableSandbox:true)",
