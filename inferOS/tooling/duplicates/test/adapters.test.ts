@@ -56,7 +56,6 @@ const model: Model = {
   graph: pinned("onnx/model.onnx"),
   tokenizer: pinned("tokenizer.json"),
   tokenizerConfig: pinned("tokenizer_config.json"),
-  pooling: "mean",
   maxTokens: 8,
   threshold: 0.5,
 };
@@ -80,9 +79,8 @@ test("never puts a download with the wrong content in place", async () => {
 
 test("pools token vectors to unit length", () => {
   const tokens = Float32Array.of(3, 0, 0, 4);
-  assert.deepEqual([...pool(tokens, 2, "first")], [1, 0]);
-  assert.deepEqual([...pool(tokens, 2, "mean")].map((n) => n.toFixed(3)), ["0.600", "0.800"]);
-  assert.throws(() => pool(Float32Array.of(0, 0), 2, "mean"), IncompleteCheckError);
+  assert.deepEqual([...pool(tokens, 2)].map((n) => n.toFixed(3)), ["0.600", "0.800"]);
+  assert.throws(() => pool(Float32Array.of(0, 0), 2), IncompleteCheckError);
 });
 
 test("indexes hand-written source only", () => {

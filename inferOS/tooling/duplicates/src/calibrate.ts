@@ -1,18 +1,16 @@
 #!/usr/bin/env node
-// Scores the labelled pairs with every candidate model. For each it chooses a threshold on the
-// `tune` pairs and then reports the errors on the `report` pairs, which played no part in the choice.
+// Scores the labelled pairs with the model and shows what each threshold gets wrong. The threshold is
+// chosen on the `tune` pairs and on real matches in this repository. The `report` pairs only measure it.
 //
-//   node src/calibrate.ts            compare the models already downloaded
-//   node src/calibrate.ts --download  fetch the missing ones first
+//   node src/calibrate.ts
 
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { cacheDirectory } from "./cache-directory.ts";
-import { chooseThreshold, errorsAt, type ScoredPair } from "./calibration.ts";
+import { errorsAt, type ScoredPair } from "./calibration.ts";
 import { extractFunctions } from "./extract.ts";
 import { similarity } from "./matching.ts";
-import { downloadModel } from "./model-files.ts";
-import { CANDIDATES } from "./models.ts";
+import { MODEL } from "./models.ts";
 import { createOnnxEmbedder } from "./onnx-embedder.ts";
 import type { Embedder } from "./ports.ts";
 
@@ -41,12 +39,18 @@ async function score(split: string, embedder: Embedder): Promise<ScoredPair[]> {
   return scored;
 }
 
-const cache = cacheDirectory();
-for (const [name, model] of Object.entries(CANDIDATES)) {
-  if (process.argv.includes("--download")) await downloadModel(cache, model);
-  const embedder = createOnnxEmbedder(cache, model);
-  const tune = await score("tune", embedder);
-  const report = await score("report", embedder);
-  const threshold = chooseThreshold(tune);
-  console.log(JSON.stringify({ model: name, threshold, tune, report, errors: errorsAt(threshold, report) }, null, 2));
+const THRESHOLDS = [0.86, 0.88, 0.9, 0.92, 0.94, 0.96];
+
+const embedder = createOnnxEmbedder(cacheDirectory(), MODEL);
+for (const split of ["tune", "report"]) {
+  const pairs = await score(split, embedder);
+  console.log(`\n${split}: ${pairs.length} pairs, half of them duplicates`);
+  for (const pair of pairs.toSorted((a, b) => b.similarity - a.similarity)) {
+    console.log(`  ${pair.similarity.toFixed(3)} ${pair.duplicate ? "duplicate" : "unrelated"} ${pair.name}`);
+  }
+  for (const threshold of THRESHOLDS) {
+    const { missed, falseAlarms } = errorsAt(threshold, pairs);
+    const mark = threshold === MODEL.threshold ? " <- in use" : "";
+    console.log(`  at ${threshold.toFixed(2)}: ${missed.length} missed, ${falseAlarms.length} false alarms${mark}`);
+  }
 }

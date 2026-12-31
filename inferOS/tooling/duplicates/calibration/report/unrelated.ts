@@ -2,150 +2,171 @@
 // never adjust the threshold, the model or the extractor to suit these. If you do, write new ones.
 
 export const pairs = {
-  meanOrSpread: [
-    function mean(values: readonly number[]): number {
-      if (values.length === 0) return 0;
-      return values.reduce((sum, value) => sum + value, 0) / values.length;
+  titleOrAcronym: [
+    function titleCase(text: string): string {
+      return text
+        .split(" ")
+        .map((word) => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
+        .join(" ");
     },
-    function spread(values: readonly number[]): number {
-      if (values.length === 0) return 0;
-      return Math.max(...values) - Math.min(...values);
-    },
-  ],
-  hexOrCsv: [
-    function toHex(bytes: Uint8Array): string {
-      return Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
-    },
-    function toCsvRow(cells: readonly string[]): string {
-      return Array.from(cells, (cell) => `"${cell.replaceAll('"', '""')}"`).join(",");
+    function reverseWords(text: string): string {
+      return text
+        .split(" ")
+        .map((word) => [...word].toReversed().join(""))
+        .join(" ");
     },
   ],
-  partitionOrInterleave: [
-    function partition<T>(items: readonly T[], test: (item: T) => boolean): [T[], T[]] {
-      const yes: T[] = [];
-      const no: T[] = [];
-      for (const item of items) (test(item) ? yes : no).push(item);
-      return [yes, no];
-    },
-    function runLengths<T>(items: readonly T[], same: (a: T, b: T) => boolean): T[][] {
-      const runs: T[][] = [];
-      for (const item of items) {
-        const run = runs.at(-1);
-        const first = run?.[0];
-        if (run && first !== undefined && same(first, item)) run.push(item);
-        else runs.push([item]);
+  mergeOrGaps: [
+    function mergeRanges(ranges: readonly { start: number; end: number }[]): { start: number; end: number }[] {
+      const merged: { start: number; end: number }[] = [];
+      for (const range of ranges.toSorted((a, b) => a.start - b.start)) {
+        const last = merged.at(-1);
+        if (last && range.start <= last.end) last.end = Math.max(last.end, range.end);
+        else merged.push({ ...range });
       }
-      return runs;
+      return merged;
+    },
+    function findGaps(ranges: readonly { start: number; end: number }[], limit: number): { start: number; end: number }[] {
+      const gaps: { start: number; end: number }[] = [];
+      let cursor = 0;
+      for (const range of ranges.toSorted((a, b) => a.start - b.start)) {
+        if (range.start > cursor) gaps.push({ start: cursor, end: range.start });
+        cursor = Math.max(cursor, range.end);
+      }
+      if (cursor < limit) gaps.push({ start: cursor, end: limit });
+      return gaps;
     },
   ],
-  timeoutOrDelay: [
-    async function withTimeout<T>(work: Promise<T>, limitMs: number): Promise<T> {
-      let timer: ReturnType<typeof setTimeout> | undefined;
-      const expired = new Promise<never>((_, reject) => {
-        timer = setTimeout(() => reject(new Error("timed out")), limitMs);
+  onceOrToggle: [
+    function once(action: () => void): () => void {
+      let called = false;
+      return () => {
+        if (called) return;
+        called = true;
+        action();
+      };
+    },
+    function toggle(onChange: (on: boolean) => void): () => void {
+      let on = false;
+      return () => {
+        on = !on;
+        onChange(on);
+      };
+    },
+  ],
+  prefixOrQuote: [
+    function removePrefix(text: string, prefix: string): string {
+      return text.startsWith(prefix) ? text.slice(prefix.length) : text;
+    },
+    function ensureSuffix(text: string, suffix: string): string {
+      return text.endsWith(suffix) ? text : text.concat(suffix);
+    },
+  ],
+  zipOrDifference: [
+    function zip<A, B>(left: readonly A[], right: readonly B[]): [A, B][] {
+      const pairs: [A, B][] = [];
+      left.forEach((item, i) => {
+        const other = right[i];
+        if (other !== undefined) pairs.push([item, other]);
       });
-      try {
-        return await Promise.race([work, expired]);
-      } finally {
-        clearTimeout(timer);
+      return pairs;
+    },
+    function changedPositions<T>(before: readonly T[], after: readonly T[]): number[] {
+      const changed: number[] = [];
+      before.forEach((item, i) => {
+        const now = after[i];
+        if (now !== item) changed.push(i);
+      });
+      return changed;
+    },
+  ],
+  parseBooleanOrLevel: [
+    function parseBoolean(value: string | undefined, fallback: boolean): boolean {
+      switch (value?.trim().toLowerCase()) {
+        case "true":
+        case "1":
+          return true;
+        case "false":
+        case "0":
+          return false;
+        default:
+          return fallback;
       }
     },
-    async function withLock<T>(lock: { held: boolean }, work: () => Promise<T>): Promise<T> {
-      if (lock.held) throw new Error("already running");
-      lock.held = true;
-      try {
-        return await work();
-      } finally {
-        lock.held = false;
+    function severity(level: string | undefined, fallback: number): number {
+      switch (level?.trim().toLowerCase()) {
+        case "error":
+        case "fatal":
+          return 3;
+        case "warning":
+          return 2;
+        default:
+          return fallback;
       }
     },
   ],
-  sortOrFilter: [
-    function sortNewestFirst<T extends { updatedAt: number }>(items: readonly T[]): T[] {
-      return items.toSorted((a, b) => b.updatedAt - a.updatedAt);
+  postOrUpload: [
+    async function postJson(url: string, body: object, token: string): Promise<unknown> {
+      const response = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify(body),
+      });
+      if (!response.ok) throw new Error(`request failed: ${response.status}`);
+      return response.json();
     },
-    function dropExpired<T extends { updatedAt: number }>(items: readonly T[], oldest: number): T[] {
-      return [...items].filter((item) => item.updatedAt >= oldest);
-    },
-  ],
-  jsonOrLines: [
-    async function readJson(response: Response): Promise<unknown> {
-      const text = await response.text();
+    async function isReachable(url: string, timeoutMs: number): Promise<boolean> {
       try {
-        return JSON.parse(text);
+        const response = await fetch(url, { method: "HEAD", signal: AbortSignal.timeout(timeoutMs) });
+        return response.status < 500;
       } catch {
-        throw new Error(`expected JSON, got: ${text.slice(0, 80)}`);
-      }
-    },
-    async function readLines(response: Response): Promise<string[]> {
-      const text = await response.text();
-      if (!response.ok) throw new Error(`request failed: ${text.slice(0, 80)}`);
-      return text.split("\n").filter((line) => line.trim() !== "");
-    },
-  ],
-  cacheOrOnce: [
-    function memoize<R>(compute: (key: string) => R): (key: string) => R {
-      const cache = new Map<string, { result: R }>();
-      return (key) => {
-        const entry = cache.get(key) ?? { result: compute(key) };
-        cache.set(key, entry);
-        return entry.result;
-      };
-    },
-    function countCalls(onCall: (key: string) => void): (key: string) => number {
-      const calls = new Map<string, number>();
-      return (key) => {
-        onCall(key);
-        const total = (calls.get(key) ?? 0) + 1;
-        calls.set(key, total);
-        return total;
-      };
-    },
-  ],
-  permissionOrQuota: [
-    function requireOwner(user: { id: string }, document: { ownerId: string }): void {
-      if (user.id !== document.ownerId) {
-        throw new Error(`user ${user.id} may not edit this document`);
-      }
-    },
-    function requireQuota(user: { id: string; used: number }, plan: { limit: number }): void {
-      if (user.used >= plan.limit) {
-        throw new Error(`user ${user.id} has reached the limit of ${plan.limit}`);
+        return false;
       }
     },
   ],
-  overlapOrContain: [
-    function rangesOverlap(a: { start: number; end: number }, b: { start: number; end: number }): boolean {
-      return a.start < b.end && b.start < a.end;
+  wordsOrLines: [
+    function wordFrequencies(text: string): Map<string, number> {
+      const counts = new Map<string, number>();
+      for (const word of text.toLowerCase().split(/\s+/)) {
+        if (word) counts.set(word, (counts.get(word) ?? 0) + 1);
+      }
+      return counts;
     },
-    function gapBetween(a: { start: number; end: number }, b: { start: number; end: number }): number {
-      return a.end < b.start ? b.start - a.end : a.start - b.end;
+    function lineOffsets(text: string): Map<number, number> {
+      const offsets = new Map<number, number>();
+      let offset = 0;
+      for (const [number, line] of text.split("\n").entries()) {
+        offsets.set(number + 1, offset);
+        offset += line.length + 1;
+      }
+      return offsets;
     },
   ],
-  wrapOrIndent: [
-    function wrapWords(text: string, width: number): string[] {
-      const lines: string[] = [];
-      let line = "";
-      for (const word of text.split(" ")) {
-        if (line !== "" && line.length + 1 + word.length > width) {
-          lines.push(line);
-          line = word;
-        } else {
-          line = line === "" ? word : `${line} ${word}`;
-        }
+  versionOrDistance: [
+    function compareVersions(a: string, b: string): number {
+      const [left, right] = [a.split(".").map(Number), b.split(".").map(Number)];
+      for (let i = 0; i < 3; i++) {
+        const difference = (left[i] ?? 0) - (right[i] ?? 0);
+        if (difference !== 0) return difference;
       }
-      if (line !== "") lines.push(line);
-      return lines;
+      return 0;
     },
-    function outline(text: string, indent: number): string[] {
-      const lines: string[] = [];
-      let depth = 0;
-      for (const token of text.split(" ")) {
-        if (token === "}") depth -= 1;
-        lines.push(" ".repeat(depth * indent) + token);
-        if (token === "{") depth += 1;
+    function sharedPrefixLength(a: string, b: string): number {
+      const [left, right] = [a.split("/"), b.split("/")];
+      for (let i = 0; i < left.length; i++) {
+        if (left[i] !== right[i]) return i;
       }
-      return lines;
+      return left.length;
+    },
+  ],
+  invoiceOrShipping: [
+    function invoiceTotal(lines: readonly { price: number; quantity: number }[], taxRate: number): number {
+      const net = lines.reduce((sum, line) => sum + line.price * line.quantity, 0);
+      return Math.round(net * (1 + taxRate) * 100) / 100;
+    },
+    function shippingCost(parcels: readonly { weight: number; distance: number }[], baseFee: number): number {
+      const heaviest = parcels.reduce((most, parcel) => Math.max(most, parcel.weight), 0);
+      return heaviest > 20 ? baseFee * 2 : baseFee;
     },
   ],
 };

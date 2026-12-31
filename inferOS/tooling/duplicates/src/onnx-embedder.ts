@@ -17,9 +17,9 @@ const MAX_THREADS = 3;
 /** The tokenizer library checks the rest. The files are pinned by checksum. */
 const tokenizerFile = z.record(z.string(), z.unknown());
 
-/** Averages all token vectors or takes the first, then scales the result to unit length. */
-export function pool(tokens: Float32Array, dimensions: number, pooling: Model["pooling"]): Float32Array {
-  const count = pooling === "first" ? 1 : tokens.length / dimensions;
+/** Averages the token vectors, as the model card asks, and scales the result to unit length. */
+export function pool(tokens: Float32Array, dimensions: number): Float32Array {
+  const count = tokens.length / dimensions;
   const vector = new Float32Array(dimensions);
   for (let token = 0; token < count; token++) {
     for (let i = 0; i < dimensions; i++) {
@@ -63,7 +63,7 @@ async function load(cache: string, model: Model): Promise<(text: string) => Prom
     if (!(output?.data instanceof Float32Array) || dimensions === undefined) {
       throw new IncompleteCheckError("the embedding model returned an unexpected type");
     }
-    return pool(output.data, dimensions, model.pooling);
+    return pool(output.data, dimensions);
   };
 }
 

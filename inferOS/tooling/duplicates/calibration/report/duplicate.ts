@@ -2,175 +2,175 @@
 // never adjust the threshold, the model or the extractor to suit these. If you do, write new ones.
 
 export const pairs = {
-  average: [
-    function mean(values: readonly number[]): number {
-      if (values.length === 0) return 0;
-      return values.reduce((sum, value) => sum + value, 0) / values.length;
+  capitalize: [
+    function titleCase(text: string): string {
+      return text
+        .split(" ")
+        .map((word) => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
+        .join(" ");
     },
-    function averageOf(samples: readonly number[]): number {
-      let total = 0;
-      for (const sample of samples) total += sample;
-      return samples.length > 0 ? total / samples.length : 0;
-    },
-  ],
-  parseCookies: [
-    function parseCookies(header: string): Map<string, string> {
-      const cookies = new Map<string, string>();
-      for (const part of header.split(";")) {
-        const separator = part.indexOf("=");
-        if (separator < 0) continue;
-        cookies.set(part.slice(0, separator).trim(), decodeURIComponent(part.slice(separator + 1).trim()));
+    function capitalizeEachWord(phrase: string): string {
+      const words: string[] = [];
+      for (const part of phrase.split(" ")) {
+        const [initial = "", ...others] = part;
+        words.push(initial.toUpperCase() + others.join("").toLowerCase());
       }
-      return cookies;
-    },
-    function readCookieJar(line: string): Map<string, string> {
-      const entries = line
-        .split(";")
-        .filter((piece) => piece.includes("="))
-        .map((piece): [string, string] => {
-          const [name = "", ...rest] = piece.split("=");
-          return [name.trim(), decodeURIComponent(rest.join("=").trim())];
-        });
-      return new Map(entries);
+      return words.join(" ");
     },
   ],
-  retryAfter: [
-    function retryAfterMs(response: Response, now: number): number | undefined {
-      const header = response.headers.get("Retry-After");
-      if (header === null) return undefined;
-      const seconds = Number(header);
-      if (Number.isFinite(seconds)) return seconds * 1000;
-      const date = Date.parse(header);
-      return Number.isNaN(date) ? undefined : Math.max(0, date - now);
-    },
-    function serverRequestedDelay(reply: Response, currentTime: number): number | undefined {
-      const wait = reply.headers.get("Retry-After");
-      if (!wait) return undefined;
-      if (/^\d+$/.test(wait)) return parseInt(wait, 10) * 1000;
-      const until = new Date(wait).getTime();
-      if (isNaN(until)) return undefined;
-      return until > currentTime ? until - currentTime : 0;
-    },
-  ],
-  partition: [
-    function partition<T>(items: readonly T[], test: (item: T) => boolean): [T[], T[]] {
-      const yes: T[] = [];
-      const no: T[] = [];
-      for (const item of items) (test(item) ? yes : no).push(item);
-      return [yes, no];
-    },
-    function splitBy<Row>(rows: readonly Row[], matches: (row: Row) => boolean): [Row[], Row[]] {
-      return [rows.filter((row) => matches(row)), rows.filter((row) => !matches(row))];
-    },
-  ],
-  hexEncode: [
-    function toHex(bytes: Uint8Array): string {
-      return Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
-    },
-    function hexadecimal(data: Uint8Array): string {
-      let text = "";
-      for (const octet of data) {
-        if (octet < 16) text += "0";
-        text += octet.toString(16);
+  mergeRanges: [
+    function mergeRanges(ranges: readonly { start: number; end: number }[]): { start: number; end: number }[] {
+      const merged: { start: number; end: number }[] = [];
+      for (const range of ranges.toSorted((a, b) => a.start - b.start)) {
+        const last = merged.at(-1);
+        if (last && range.start <= last.end) last.end = Math.max(last.end, range.end);
+        else merged.push({ ...range });
       }
-      return text;
+      return merged;
     },
-  ],
-  timeout: [
-    async function withTimeout<T>(work: Promise<T>, limitMs: number): Promise<T> {
-      let timer: ReturnType<typeof setTimeout> | undefined;
-      const expired = new Promise<never>((_, reject) => {
-        timer = setTimeout(() => reject(new Error("timed out")), limitMs);
-      });
-      try {
-        return await Promise.race([work, expired]);
-      } finally {
-        clearTimeout(timer);
-      }
-    },
-    function giveUpAfter<R>(pending: Promise<R>, milliseconds: number): Promise<R> {
-      return new Promise<R>((resolve, reject) => {
-        const alarm = setTimeout(() => reject(new Error("timed out")), milliseconds);
-        pending.then(resolve, reject).finally(() => clearTimeout(alarm));
-      });
-    },
-  ],
-  sortByField: [
-    function sortNewestFirst<T extends { updatedAt: number }>(items: readonly T[]): T[] {
-      return items.toSorted((a, b) => b.updatedAt - a.updatedAt);
-    },
-    function byRecency<E extends { updatedAt: number }>(entries: readonly E[]): E[] {
-      const copy = entries.slice();
-      copy.sort((left, right) => {
-        if (left.updatedAt === right.updatedAt) return 0;
-        return left.updatedAt < right.updatedAt ? 1 : -1;
-      });
-      return copy;
-    },
-  ],
-  readJson: [
-    async function readJson(response: Response): Promise<unknown> {
-      const text = await response.text();
-      try {
-        return JSON.parse(text);
-      } catch {
-        throw new Error(`expected JSON, got: ${text.slice(0, 80)}`);
-      }
-    },
-    async function decodeBody(reply: Response): Promise<unknown> {
-      const body = await reply.text();
-      let decoded: unknown;
-      try {
-        decoded = JSON.parse(body);
-      } catch (problem) {
-        const preview = body.substring(0, 80);
-        throw new Error("expected JSON, got: " + preview, { cause: problem });
-      }
-      return decoded;
-    },
-  ],
-  memoize: [
-    function memoize<R>(compute: (key: string) => R): (key: string) => R {
-      const cache = new Map<string, { result: R }>();
-      return (key) => {
-        const entry = cache.get(key) ?? { result: compute(key) };
-        cache.set(key, entry);
-        return entry.result;
-      };
-    },
-    function rememberResults<V>(lookup: (name: string) => V): (name: string) => V {
-      const known: Record<string, { value: V }> = {};
-      return function cached(name) {
-        const hit = known[name];
-        if (hit) return hit.value;
-        const value = lookup(name);
-        known[name] = { value };
-        return value;
-      };
-    },
-  ],
-  wordWrap: [
-    function wrapWords(text: string, width: number): string[] {
-      const lines: string[] = [];
-      let line = "";
-      for (const word of text.split(" ")) {
-        if (line !== "" && line.length + 1 + word.length > width) {
-          lines.push(line);
-          line = word;
-        } else {
-          line = line === "" ? word : `${line} ${word}`;
-        }
-      }
-      if (line !== "") lines.push(line);
-      return lines;
-    },
-    function breakIntoLines(paragraph: string, columns: number): string[] {
-      return paragraph.split(" ").reduce<string[]>((rows, token) => {
-        const last = rows.at(-1);
-        if (last === undefined || `${last} ${token}`.length > columns) rows.push(token);
-        else rows[rows.length - 1] = `${last} ${token}`;
-        return rows;
+    function joinOverlaps(spans: readonly { start: number; end: number }[]): { start: number; end: number }[] {
+      const ordered = [...spans];
+      ordered.sort((left, right) => left.start - right.start);
+      return ordered.reduce<{ start: number; end: number }[]>((result, span) => {
+        const previous = result[result.length - 1];
+        if (previous === undefined || span.start > previous.end) return [...result, span];
+        const end = previous.end > span.end ? previous.end : span.end;
+        return [...result.slice(0, -1), { start: previous.start, end }];
       }, []);
+    },
+  ],
+  semver: [
+    function compareVersions(a: string, b: string): number {
+      const [left, right] = [a.split(".").map(Number), b.split(".").map(Number)];
+      for (let i = 0; i < 3; i++) {
+        const difference = (left[i] ?? 0) - (right[i] ?? 0);
+        if (difference !== 0) return difference;
+      }
+      return 0;
+    },
+    function versionOrder(first: string, second: string): number {
+      const [major = 0, minor = 0, patch = 0] = first.split(".").map(Number);
+      const [otherMajor = 0, otherMinor = 0, otherPatch = 0] = second.split(".").map(Number);
+      if (major !== otherMajor) return major - otherMajor;
+      if (minor !== otherMinor) return minor - otherMinor;
+      return patch - otherPatch;
+    },
+  ],
+  onceOnly: [
+    function once(action: () => void): () => void {
+      let called = false;
+      return () => {
+        if (called) return;
+        called = true;
+        action();
+      };
+    },
+    function runFirstTime(callback: () => void): () => void {
+      const pending = [callback];
+      return function invoke() {
+        const next = pending.pop();
+        if (next) next();
+      };
+    },
+  ],
+  countWords: [
+    function wordFrequencies(text: string): Map<string, number> {
+      const counts = new Map<string, number>();
+      for (const word of text.toLowerCase().split(/\s+/)) {
+        if (word) counts.set(word, (counts.get(word) ?? 0) + 1);
+      }
+      return counts;
+    },
+    function tallyTerms(document: string): Map<string, number> {
+      const terms = document.toLowerCase().split(/\s+/).filter(Boolean);
+      const tally: Record<string, number> = {};
+      terms.forEach((term) => {
+        tally[term] = term in tally ? (tally[term] ?? 0) + 1 : 1;
+      });
+      return new Map(Object.entries(tally));
+    },
+  ],
+  poll: [
+    async function waitUntil(isReady: () => Promise<boolean>, timeoutMs: number, delayMs: number): Promise<void> {
+      for (let waited = 0; ; waited += delayMs) {
+        if (await isReady()) return;
+        if (waited >= timeoutMs) throw new Error("timed out");
+        await new Promise((resolve) => setTimeout(resolve, delayMs));
+      }
+    },
+    async function pollFor(condition: () => Promise<boolean>, limit: number, interval: number): Promise<void> {
+      let remaining = limit;
+      while (!(await condition())) {
+        if (remaining <= 0) throw new Error("timed out");
+        await new Promise((wake) => setTimeout(wake, interval));
+        remaining -= interval;
+      }
+    },
+  ],
+  stripPrefix: [
+    function removePrefix(text: string, prefix: string): string {
+      return text.startsWith(prefix) ? text.slice(prefix.length) : text;
+    },
+    function withoutLeading(value: string, lead: string): string {
+      if (value.substring(0, lead.length) !== lead) return value;
+      return value.substring(lead.length);
+    },
+  ],
+  zip: [
+    function zip<A, B>(left: readonly A[], right: readonly B[]): [A, B][] {
+      const pairs: [A, B][] = [];
+      left.forEach((item, i) => {
+        const other = right[i];
+        if (other !== undefined) pairs.push([item, other]);
+      });
+      return pairs;
+    },
+    function pairUp<X, Y>(xs: readonly X[], ys: readonly Y[]): [X, Y][] {
+      return xs.slice(0, ys.length).flatMap((x, position): [X, Y][] => {
+        const y = ys[position];
+        return y === undefined ? [] : [[x, y]];
+      });
+    },
+  ],
+  parseFlag: [
+    function parseBoolean(value: string | undefined, fallback: boolean): boolean {
+      switch (value?.trim().toLowerCase()) {
+        case "true":
+        case "1":
+          return true;
+        case "false":
+        case "0":
+          return false;
+        default:
+          return fallback;
+      }
+    },
+    function readSwitch(setting: string | undefined, otherwise: boolean): boolean {
+      if (setting === undefined) return otherwise;
+      const text = setting.trim().toLowerCase();
+      if (["true", "1"].includes(text)) return true;
+      if (["false", "0"].includes(text)) return false;
+      return otherwise;
+    },
+  ],
+  postJson: [
+    async function postJson(url: string, body: object, token: string): Promise<unknown> {
+      const response = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify(body),
+      });
+      if (!response.ok) throw new Error(`request failed: ${response.status}`);
+      return response.json();
+    },
+    async function submit(endpoint: string, payload: object, credential: string): Promise<unknown> {
+      const headers = new Headers();
+      headers.set("Authorization", "Bearer " + credential);
+      headers.set("Content-Type", "application/json");
+      const request = new Request(endpoint, { method: "POST", headers, body: JSON.stringify(payload) });
+      const reply = await fetch(request);
+      if (reply.ok) return reply.json();
+      throw new Error("request failed: " + reply.status);
     },
   ],
 };
