@@ -3,8 +3,6 @@
 Can a fresh Codex or Claude Code session find our rules by itself? This is the evidence for law 9,
 `inferOS-workflow-09-short-rules`.
 
-> Status: written, not yet run. The results are still to be filled in.
-
 ## Run it
 
 From the root of a clean worktree. Each run starts one read-only session on your own subscription:
@@ -36,4 +34,28 @@ To see what was loaded, use `/context all` in Claude Code or `codex debug prompt
 
 ## Results
 
-To be filled in.
+Claude Code 2.1.358 and Codex 0.177.3, one session each, started at the repo root without personal
+settings.
+
+**With the entry file** (commit `72575929b`):
+
+| Question | Claude Code, 12 s | Codex, 18 s |
+|---|---|---|
+| Edit scope | found | found |
+| Checks | all 5, and the 2 for upstream changes | all 5, and the 2 for upstream changes |
+| Protected files | found | found |
+| When to stop, and the handover | found | found |
+| Upstream's `workshop-backend` guide | found | found |
+
+Files each said it read:
+
+- **Both:** the root `AGENTS.md`, `inferOS/AGENTS.md` and `inferOS/docs/development.md`
+- **Claude Code also:** `inferOS/CLAUDE.md`, loaded automatically, and `inferOS/docs/extension-points.md`
+
+**Without it** (`m0` at `ece0eb2a2`), as the known-bad case: both clients failed. Neither could name the
+protected files or the limits for stopping. Claude Code read 11 files to find that out.
+
+**What the first run changed.** Both clients passed, but Claude Code pointed out that the root
+`AGENTS.md` asks for `pnpm lint`, which our guide did not mention. In the known-bad run it also found
+other commands in `local-development.md`. The guide now says when each set applies, that copy is gone,
+and the instructions check fails if one comes back.
