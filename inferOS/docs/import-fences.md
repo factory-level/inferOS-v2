@@ -50,6 +50,17 @@ expectations and generated-file manifests. New `Stryker disable` comments also n
 approval, in any source file. Without `--head`, the command also reads changes you have
 not committed yet.
 
+### While an agent is editing
+
+The [agent policy hook](agent-permissions.md) uses the same list before every edit:
+
+- **Agent policy, CI and deployment files:** refused in both clients.
+- **Everything else on the list, and new `Stryker disable` comments:** Claude Code asks
+  you first, and Codex refuses.
+
+The hook gives early feedback. A script can still write to a file behind its back, so
+the CI check decides.
+
 ### Approving a change
 
 1. Read the pull request's diff.
