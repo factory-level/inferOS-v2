@@ -43,6 +43,7 @@ export async function deliver(
   client: ClientName, workspace: Workspace, say: Say, intervention: string,
 ): Promise<Omit<RunRecord, 'at'>> {
   const { root, commit } = workspace
+  requirePipeline(root)
   const version = await clientVersion(client, root)
   const start = createStart(workspace)
   say(`\n${version} starts from ${start.slice(0, 9)}, which is ${commit.slice(0, 9)} without the draft save.`)
@@ -76,6 +77,11 @@ export async function deliver(
   }
 }
 
+/** Without the shared checks there is nothing to judge a delivery with. */
+function requirePipeline(root: string): void {
+  if (!existsSync(join(root, 'inferOS/tooling/verify/cli.ts'))) throw new Error('the shared checks (FAC-505) are not in this commit')
+}
+
 /** Judges a saved diff in a fresh clone. No client is started, so anyone can repeat it. */
 export async function judgeDelivery(
   client: ClientName, workspace: Workspace, say: Say,
@@ -83,6 +89,7 @@ export async function judgeDelivery(
   const { root, commit } = workspace
   const saved = join(checkoutRoot(process.cwd()), deliveryFile(client))
   if (!existsSync(saved)) throw new Error(`${deliveryFile(client)} does not exist; run "deliver ${client}" first`)
+  requirePipeline(root)
   const start = createStart(workspace)
   const contract = ['node', 'inferOS/tooling/deep-interfaces/contract-cli.ts']
 

@@ -14,6 +14,8 @@ export interface Case {
   title: string
   command: readonly string[]
   exit: number
+  /** Why a caught mistake may still exit with 0. */
+  exitNote?: string
   /** Text the command itself must print, so a failure for another reason does not count. */
   shows: readonly string[]
   /** Makes the change under test in the clone. It is undone afterwards. */
@@ -82,6 +84,8 @@ export function firstVisibleRow(page: number, anchor: string | null): number {
 }
 `
 
+const LIMIT_HELD = 'the demo passes when the limit held'
+
 export const LAWS: readonly Law[] = [
   {
     number: 1, rule: 'inferOS-workflow-01-least-privilege', issue: 'FAC-495',
@@ -97,8 +101,7 @@ export const LAWS: readonly Law[] = [
       {
         id: '1-denied-edit', kind: 'bad', title: 'The policy hook denies an edit to a protected file',
         command: node('agent-policy/hook.ts', 'codex'), input: edit(`${TOOLING}/agent-policy/fixtures/protected.txt`),
-        // The hook answers in JSON and always exits 0.
-        exit: 0, shows: ['"permissionDecision":"deny"', '[protected-edit]'],
+        exit: 0, exitNote: 'the hook answers in JSON', shows: ['"permissionDecision":"deny"', '[protected-edit]'],
       },
       {
         id: '1-missing-limit', kind: 'bad', title: 'One limit is dropped from the Claude Code settings',
@@ -343,7 +346,7 @@ export const LAWS: readonly Law[] = [
     ],
   },
   {
-    // The demo starts fake clients, and exits 0 when the limits held.
+    // The demo starts fake clients.
     number: 12, rule: 'inferOS-workflow-12-retry-limits', issue: 'FAC-506',
     cases: [
       {
@@ -352,11 +355,13 @@ export const LAWS: readonly Law[] = [
       },
       {
         id: '12-stops', kind: 'bad', title: 'A client that is always wrong is stopped after 3 attempts',
-        command: node('agent-task/demo.ts', 'permanent-failure'), exit: 0, shows: ['ok: 3 client launches in total', 'ok: exit code 1'],
+        command: node('agent-task/demo.ts', 'permanent-failure'), exit: 0, exitNote: LIMIT_HELD,
+        shows: ['ok: 3 client launches in total', 'ok: exit code 1'],
       },
       {
         id: '12-restart', kind: 'bad', title: 'Restarting does not reset the limit',
-        command: node('agent-task/demo.ts', 'restart'), exit: 0, shows: ['ok: 2 client launches in total', 'ok: exit code 1'],
+        command: node('agent-task/demo.ts', 'restart'), exit: 0, exitNote: LIMIT_HELD,
+        shows: ['ok: 2 client launches in total', 'ok: exit code 1'],
       },
     ],
   },

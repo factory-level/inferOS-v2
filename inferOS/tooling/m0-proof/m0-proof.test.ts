@@ -74,7 +74,7 @@ it('shows real lines of output, cut to the width and marked', () => {
   expect(line).toContain('[the-rule]')
   expect(line).toContain('…')
   expect(line.length).toBeLessThanOrEqual(100)
-  expect(evidence('a\nb\nc\nd', ['missing'])).toEqual(['    b', '    c', '    d'])
+  expect(evidence('a\nb\nc\nd', ['missing'])).toEqual(['    a', '    b', '    c', '    d'])
 })
 
 it('wraps every command to the width without changing it', () => {

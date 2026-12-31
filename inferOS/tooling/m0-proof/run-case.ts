@@ -65,7 +65,7 @@ export async function runCase(
     problems = [...problems, 'it changed the checkout']
   }
   if (!showAll) for (const line of evidence(publishable(outcome.output), item.shows)) say(line)
-  const exit = `exit ${outcome.code ?? 'by signal'}`
+  const exit = `exit ${outcome.code ?? 'by signal'}${item.exitNote === undefined ? '' : ` (${item.exitNote})`}`
 
   let corrected: string | undefined
   if (item.kind === 'bad' && (item.plant || item.env)) {

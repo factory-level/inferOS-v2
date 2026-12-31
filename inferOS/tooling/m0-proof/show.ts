@@ -4,7 +4,7 @@ import type { Law } from './matrix.ts'
 import type { RunRecord } from './records.ts'
 
 const WIDTH = 100
-const MAX_EVIDENCE = 3
+const MAX_EVIDENCE = 4
 
 export const lawName = ({ rule }: Law): string => rule.replace(/^inferOS-workflow-\d+-/, '').replaceAll('-', ' ')
 
@@ -26,7 +26,7 @@ function cut(line: string, wanted: string): string {
   if (line.length <= room) return line
   const end = line.indexOf(wanted) + wanted.length
   // Keeps the start of the line, unless that would hide the text we looked for.
-  return end < room ? `${line.slice(0, room - 1)}…` : `…${line.slice(Math.max(0, end - room + 2), end)}…`
+  return end < room ? `${line.slice(0, room - 1)}…` : `…${line.slice(Math.max(0, end - room + 2), end)}${end < line.length ? '…' : ''}`
 }
 
 /** The lines of `output` that hold the expected texts, or its end when none does. */
