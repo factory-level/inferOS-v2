@@ -126,7 +126,7 @@ of 25 would have given up 7, including `escapeMarkup`.
 batch, so in a batch the same function could score differently next to other functions.
 
 **SQLite, not pgvector:** pgvector finds neighbours in tables too large to scan and
-lets many machines share them. This is one device's cache of about 22,000 vectors,
+lets many machines share them. This is one device's cache of about 18,000 vectors,
 small enough to compare in full, which is also exact. pgvector would add a database
 server to every device and CI job. This was decided from the size of the data, not from
 a benchmark of pgvector. Storage sits behind the `IndexStore` interface, so it can
