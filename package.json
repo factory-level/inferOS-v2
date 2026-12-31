@@ -25,7 +25,9 @@
     "configs:generate": "node scripts/generate-worker-configs.ts",
     "configs:check": "node scripts/generate-worker-configs.ts --check",
     "types:generate": "node scripts/generate-worker-types.ts",
-    "api-schema:generate": "node packages/api-schema/scripts/generate.ts"
+    "api-schema:generate": "node packages/api-schema/scripts/generate.ts",
+    "inferos:check": "node inferOS/tooling/verify/cli.ts full",
+    "inferos:check:fast": "node inferOS/tooling/verify/cli.ts fast"
   },
   "devDependencies": {
     "@gadgets/api-cli": "workspace:*",

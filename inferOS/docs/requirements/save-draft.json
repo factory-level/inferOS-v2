@@ -1,0 +1,24 @@
+{
+  "requirements": [
+    {
+      "id": "DRAFT-001",
+      "statement": "Retrying a save with the same key saves exactly once and returns the first result.",
+      "example": "The connection drops after a save. The editor sends the same save again, the draft stays at revision 1 and both answers say revision 1."
+    },
+    {
+      "id": "DRAFT-002",
+      "statement": "Reusing a key for a different save is answered with a conflict and changes nothing.",
+      "example": "A key that saved the title \"Plan\" is sent again with the title \"Budget\". The answer is operation_conflict and the title is still \"Plan\"."
+    },
+    {
+      "id": "DRAFT-003",
+      "statement": "A save is checked before anything is written. An invalid or out-of-date save changes nothing.",
+      "example": "The draft is at revision 1. A save based on revision 0 is answered with stale_revision, and one with a blank title with invalid_payload."
+    },
+    {
+      "id": "DRAFT-004",
+      "statement": "A caller without permission changes nothing and cannot replay an earlier save.",
+      "example": "A caller saves a draft and then loses access. New saves and a repeat of the first one are all answered with denied."
+    }
+  ]
+}

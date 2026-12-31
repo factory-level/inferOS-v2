@@ -1,0 +1,61 @@
+diff --git a/inferOS/domains/drafts/save.ts b/inferOS/domains/drafts/save.ts
+index e40a483e..fb8f1647 100644
+--- a/inferOS/domains/drafts/save.ts
++++ b/inferOS/domains/drafts/save.ts
+@@ -1,12 +1,40 @@
+ import type { z } from 'zod'
+ import type { DraftStore } from './adapter.ts'
+-import type { Drafts, DraftsOptions } from './types.ts'
++import { saveDraftInput, type Drafts, type DraftsOptions, type SaveDraftInput } from './types.ts'
+ 
+ /** The drafts operations over any store. The order of the steps in a save lives only here. */
+-export function createDrafts(store: DraftStore, _options: DraftsOptions): Drafts {
++export function createDrafts(store: DraftStore, options: DraftsOptions): Drafts {
+   return {
+-    async saveDraft() {
+-      throw new Error('saveDraft is not implemented yet')
++    async saveDraft(input) {
++      const parsed = saveDraftInput.safeParse(input)
++      if (!parsed.success) {
++        return { ok: false, error: { code: 'invalid_payload', issues: listIssues(parsed.error) } }
++      }
++      const request = parsed.data
++      const { draftId, expectedRevision, operationKey, title, body } = request
++
++      // Before the key is looked up, so that a denied caller learns nothing about earlier saves.
++      if (!options.maySave(draftId)) return { ok: false, error: { code: 'denied' } }
++
++      return store.transact((tx) => {
++        // Before the revision check, because a successful save makes its own retry look stale.
++        const earlier = tx.findOperation(operationKey)
++        if (earlier) {
++          return isSameRequest(earlier.request, request)
++            ? { ok: true, revision: earlier.revision }
++            : { ok: false, error: { code: 'operation_conflict' } }
++        }
++
++        const currentRevision = tx.findDraft(draftId)?.revision ?? 0
++        if (expectedRevision !== currentRevision) {
++          return { ok: false, error: { code: 'stale_revision', currentRevision } }
++        }
++
++        const revision = currentRevision + 1
++        tx.putDraft({ draftId, revision, title, body })
++        tx.recordOperation({ request, revision })
++        return { ok: true, revision }
++      })
+     },
+     async loadDraft(draftId) {
+       return store.transact((tx) => tx.findDraft(draftId))
+@@ -14,6 +42,11 @@ export function createDrafts(store: DraftStore, _options: DraftsOptions): Drafts
+   }
+ }
+ 
++/** Both must come from `saveDraftInput`, which puts the fields in a fixed order. */
++function isSameRequest(a: SaveDraftInput, b: SaveDraftInput): boolean {
++  return JSON.stringify(a) === JSON.stringify(b)
++}
++
+ /** The `issues` of an `invalid_payload` error. */
+ function listIssues(error: z.ZodError): { path: string; message: string }[] {
+   // Stryker disable next-line StringLiteral: equivalent: every input field is top level, so a path has at most one part and nothing is joined.
