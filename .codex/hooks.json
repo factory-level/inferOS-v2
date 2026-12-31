@@ -1,0 +1,31 @@
+{
+  "description": "Agent policy (inferOS-workflow-01-least-privilege).",
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash|apply_patch|mcp__.*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$(git rev-parse --show-toplevel)/inferOS/tooling/agent-policy/hook.ts\" codex",
+            "timeout": 10,
+            "statusMessage": "Checking agent policy"
+          }
+        ]
+      }
+    ],
+    "PermissionRequest": [
+      {
+        "matcher": "Bash|apply_patch|mcp__.*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$(git rev-parse --show-toplevel)/inferOS/tooling/agent-policy/hook.ts\" codex",
+            "timeout": 10,
+            "statusMessage": "Checking agent policy"
+          }
+        ]
+      }
+    ]
+  }
+}

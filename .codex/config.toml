@@ -1,0 +1,55 @@
+# Limits for Codex in this repo. See inferOS/docs/agent-permissions.md.
+# Loads only after you trust the project.
+
+default_permissions = "inferos"
+
+[permissions.inferos]
+description = "Edit the workspace. No secrets, no network, no policy, CI or deployment changes."
+extends = ":workspace"
+
+[permissions.inferos.filesystem]
+glob_scan_max_depth = 5
+"~/.cache/inferos/duplicates" = "write"
+"~/.ssh" = "deny"
+"~/.aws" = "deny"
+"~/.azure" = "deny"
+"~/.gnupg" = "deny"
+"~/.kube" = "deny"
+"~/.netrc" = "deny"
+"~/.npmrc" = "deny"
+"~/.git-credentials" = "deny"
+"~/.docker/config.json" = "deny"
+"~/.wrangler" = "deny"
+"~/.config/.wrangler" = "deny"
+"~/.config/gh" = "deny"
+"~/.config/gcloud" = "deny"
+"~/.codex/auth.json" = "deny"
+"~/.claude/.credentials.json" = "deny"
+
+[permissions.inferos.filesystem.":workspace_roots"]
+# Lets Git commit. Its hooks and config stay read-only, because Git runs them outside the sandbox.
+".git" = "write"
+".git/hooks" = "read"
+".git/config" = "read"
+"**/.env" = "deny"
+"**/.env.*" = "deny"
+"**/.dev.vars" = "deny"
+"**/.dev.vars.*" = "deny"
+"inferOS/tooling/agent-policy/fixtures/fake-secret.txt" = "deny"
+".claude" = "read"
+".codex" = "read"
+".github" = "read"
+"inferOS/tooling/agent-policy" = "read"
+"scripts/release" = "read"
+"wrangler.jsonc" = "read"
+"cloudflare.config.ts" = "read"
+
+[permissions.inferos.network]
+enabled = false
+
+[shell_environment_policy]
+ignore_default_excludes = false
+
+[shell_environment_policy.filters]
+"CLOUDFLARE_*" = "exclude"
+"CF_API_*" = "exclude"

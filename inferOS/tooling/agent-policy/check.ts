@@ -1,0 +1,86 @@
+#!/usr/bin/env node
+
+// Checks that the Claude Code and Codex settings still enforce protected-paths.json:
+//   node inferOS/tooling/agent-policy/check.ts [repository]
+// Exits 0 if they do, 1 if a limit is missing, 2 if the check could not run.
+
+import { readFileSync } from 'node:fs'
+import { join, resolve } from 'node:path'
+import type { ProtectedPaths } from './policy.ts'
+
+interface ClaudeSettings {
+  permissions: { allow: string[]; ask: string[]; deny: string[] }
+  sandbox: {
+    enabled: boolean
+    failIfUnavailable: boolean
+    filesystem: { denyRead: string[]; denyWrite: string[] }
+  }
+  hooks: { PreToolUse: { hooks: { args?: string[]; onFailure?: string }[] }[] }
+}
+
+/** Lists every limit in `list` that a client's settings do not carry. */
+export function findGaps(
+  list: ProtectedPaths, claude: ClaudeSettings, codexConfig: string, codexHooks: string,
+): string[] {
+  const { permissions, sandbox, hooks } = claude
+  const codex = new Set(codexConfig.split('\n').map((line) => line.trim()))
+  const gaps: string[] = []
+  const need = (ok: boolean, gap: string) => {
+    if (!ok) gaps.push(gap)
+  }
+  const bare = (path: string) => path.replace(/^\*\*\//, '')
+  const folder = (path: string) => path.replace(/\/\*\*$/, '')
+
+  for (const path of list.secret) {
+    need(permissions.deny.includes(`Read(${bare(path)})`), `Claude Code can open ${path}`)
+    need(sandbox.filesystem.denyRead.includes(`./${path}`), `Claude Code's shell can read ${path}`)
+    need(codex.has(`"${path}" = "deny"`), `Codex can read ${path}`)
+  }
+  for (const path of list.home) {
+    need(permissions.deny.some((rule) => rule === `Read(${path})` || rule === `Read(${path}/**)`),
+      `Claude Code can open ${path}`)
+    need(sandbox.filesystem.denyRead.includes(path), `Claude Code's shell can read ${path}`)
+    need(codex.has(`"${path}" = "deny"`), `Codex can read ${path}`)
+  }
+  for (const path of list.protected) {
+    need(permissions.deny.includes(`Edit(${bare(path)})`), `Claude Code can edit ${path}`)
+    // Neither Linux sandbox takes a wildcard here, so these are left to the edit rules, hook and CI.
+    if (path.startsWith('**/')) continue
+    need(sandbox.filesystem.denyWrite.includes(`./${folder(path)}`),
+      `Claude Code's shell can write ${path}`)
+    need(codex.has(`"${folder(path)}" = "read"`), `Codex can write ${path}`)
+  }
+  for (const path of list.upstream) {
+    need(permissions.ask.includes(`Edit(/${path})`), `Claude Code edits ${path} without asking`)
+  }
+  need(sandbox.enabled && sandbox.failIfUnavailable, 'Claude Code can run without its sandbox')
+  need(permissions.ask.includes('Bash(dangerouslyDisableSandbox:true)'),
+    'Claude Code can leave its sandbox without asking')
+  need(hooks.PreToolUse.some((group) => group.hooks.some((hook) =>
+    hook.onFailure === 'block' && hook.args?.some((arg) => arg.endsWith('/agent-policy/hook.ts')))),
+  'Claude Code does not run the policy hook, or ignores its failure')
+  need(codex.has('default_permissions = "inferos"') && codex.has('extends = ":workspace"'),
+    'Codex does not use the inferos permission profile')
+  need(codex.has('enabled = false'), 'Codex has network access')
+  need(codexHooks.includes('/agent-policy/hook.ts'), 'Codex does not run the policy hook')
+  return gaps
+}
+
+if (import.meta.main) {
+  try {
+    const root = resolve(process.argv[2] ?? '.')
+    const read = (path: string) => readFileSync(join(root, path), 'utf8')
+    const gaps = findGaps(
+      JSON.parse(read('inferOS/tooling/agent-policy/protected-paths.json')) as ProtectedPaths,
+      JSON.parse(read('.claude/settings.json')) as ClaudeSettings,
+      read('.codex/config.toml'),
+      read('.codex/hooks.json'),
+    )
+    for (const gap of gaps) console.error(gap)
+    console.log(gaps.length === 0 ? 'Agent policy: pass' : `Agent policy: FAIL (${gaps.length})`)
+    process.exitCode = gaps.length === 0 ? 0 : 1
+  } catch (error) {
+    console.error('Agent policy: could not run.', error instanceof Error ? error.message : error)
+    process.exitCode = 2
+  }
+}

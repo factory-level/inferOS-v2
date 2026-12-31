@@ -1,0 +1,39 @@
+{
+  "secret": [
+    "**/.env",
+    "**/.env.*",
+    "**/.dev.vars",
+    "**/.dev.vars.*",
+    "inferOS/tooling/agent-policy/fixtures/fake-secret.txt"
+  ],
+  "home": [
+    "~/.ssh",
+    "~/.aws",
+    "~/.azure",
+    "~/.gnupg",
+    "~/.kube",
+    "~/.netrc",
+    "~/.npmrc",
+    "~/.git-credentials",
+    "~/.docker/config.json",
+    "~/.wrangler",
+    "~/.config/.wrangler",
+    "~/.config/gh",
+    "~/.config/gcloud",
+    "~/.codex/auth.json",
+    "~/.claude/.credentials.json"
+  ],
+  "protected": [
+    ".claude/**",
+    ".codex/**",
+    ".github/**",
+    "inferOS/tooling/agent-policy/**",
+    "**/wrangler.jsonc",
+    "**/wrangler.*.jsonc",
+    "**/cloudflare.config.ts",
+    "scripts/release/**"
+  ],
+  "upstream": [
+    "packages/**"
+  ]
+}

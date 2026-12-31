@@ -1,0 +1,82 @@
+import { spawnSync } from 'node:child_process'
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join, resolve } from 'node:path'
+import { afterEach, beforeEach, expect, it } from 'vitest'
+import type { ProtectedPaths } from './policy.ts'
+import { findGaps } from './check.ts'
+
+const root = resolve(import.meta.dirname, '../../..')
+const SECRET = 'value-that-must-not-be-logged'
+let folder: string
+let log: string
+
+beforeEach(() => {
+  folder = mkdtempSync(join(tmpdir(), 'policy-log-'))
+  log = join(folder, 'log.jsonl')
+})
+afterEach(() => rmSync(folder, { recursive: true }))
+
+function run(client: string, event: unknown, logFile = log) {
+  const result = spawnSync('node', [join(import.meta.dirname, 'hook.ts'), client], {
+    input: typeof event === 'string' ? event : JSON.stringify(event),
+    encoding: 'utf8',
+    env: { ...process.env, INFEROS_POLICY_LOG: logFile },
+  })
+  expect(result.status).toBe(0)
+  return result.stdout === '' ? undefined : JSON.parse(result.stdout).hookSpecificOutput
+}
+const bash = (command: string, extra = {}) => ({
+  hook_event_name: 'PreToolUse', tool_name: 'Bash', tool_input: { command }, cwd: root, ...extra,
+})
+
+it('denies in both clients and logs only the decision', () => {
+  const event = bash(`TOKEN=${SECRET} wrangler deploy`, { permission_mode: 'bypassPermissions' })
+  for (const client of ['claude', 'codex']) {
+    expect(run(client, event)).toMatchObject({ permissionDecision: 'deny' })
+  }
+  const text = readFileSync(log, 'utf8')
+  expect(text).not.toContain(SECRET)
+  expect(text).not.toContain('wrangler')
+  const [first] = text.trim().split('\n').map((line) => JSON.parse(line))
+  expect(first).toEqual({
+    time: expect.any(String), client: 'claude', event: 'PreToolUse', mode: 'bypassPermissions',
+    decision: 'deny', rule: 'deploy',
+  })
+})
+
+it('asks in Claude Code, and leaves asking to the command rules in Codex', () => {
+  expect(run('claude', bash('git push'))).toMatchObject({ permissionDecision: 'ask' })
+  expect(run('codex', bash('git push'))).toBeUndefined()
+  expect(run('claude', bash('git status'))).toBeUndefined()
+})
+
+it('refuses a Codex approval request for something denied', () =>
+  expect(run('codex', bash('wrangler deploy', { hook_event_name: 'PermissionRequest' })))
+    .toMatchObject({ decision: { behavior: 'deny' } }))
+
+it('denies when it cannot read the call or write the log', () => {
+  expect(run('claude', `not json ${SECRET}`)).toMatchObject({ permissionDecision: 'deny' })
+  expect(readFileSync(log, 'utf8')).not.toContain(SECRET)
+  expect(run('claude', bash('ls'), join(folder, 'missing', 'log')))
+    .toMatchObject({ permissionDecision: 'deny' })
+})
+
+it('finds no gap in the real settings, and one for each limit removed', () => {
+  const read = (path: string) => readFileSync(join(root, path), 'utf8')
+  const list = JSON.parse(read('inferOS/tooling/agent-policy/protected-paths.json')) as ProtectedPaths
+  const claude = () => JSON.parse(read('.claude/settings.json'))
+  const codex = read('.codex/config.toml')
+  const hooks = read('.codex/hooks.json')
+  expect(findGaps(list, claude(), codex, hooks)).toEqual([])
+
+  const weaker = claude()
+  weaker.permissions.deny = weaker.permissions.deny.filter((rule: string) => rule !== 'Edit(.github/**)')
+  weaker.sandbox.enabled = false
+  expect(findGaps(list, weaker, codex.replace('"~/.ssh" = "deny"', ''), '{}')).toEqual([
+    'Codex can read ~/.ssh',
+    'Claude Code can edit .github/**',
+    'Claude Code can run without its sandbox',
+    'Codex does not run the policy hook',
+  ])
+})
