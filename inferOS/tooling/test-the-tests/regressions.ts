@@ -8,4 +8,31 @@ export interface Regression {
   steps: Step[]
 }
 
-export const regressions: Regression[] = []
+export const regressions: Regression[] = [
+  {
+    foundOn: 'bad-ignores-revision',
+    seed: 1,
+    steps: [
+      {
+        kind: 'save',
+        input: { draftId: 'draft-1', expectedRevision: 1, operationKey: 'key-1', title: 'A', body: '' },
+      },
+    ],
+  },
+  {
+    foundOn: 'bad-accepts-invalid',
+    seed: 1,
+    steps: [{ kind: 'invalid', name: 'empty draftId' }],
+  },
+  {
+    foundOn: 'bad-skips-permission',
+    seed: 1,
+    steps: [
+      { kind: 'deny' },
+      {
+        kind: 'save',
+        input: { draftId: 'draft-1', expectedRevision: 0, operationKey: 'key-1', title: 'A', body: '' },
+      },
+    ],
+  },
+]

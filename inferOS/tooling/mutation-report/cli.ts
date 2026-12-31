@@ -16,6 +16,8 @@ const PACKAGE = join(import.meta.dirname, '../..')
 const strykerConfig = z.object({
   /** Plain paths, so that a renamed file is missed loudly and not skipped. */
   mutate: z.array(z.string().regex(/^[\w./-]+$/, 'must be a path, not a pattern')).min(1),
+  /** With it, Stryker 10.3 reports every change to module-level code as survived. */
+  testFiles: z.undefined({ error: 'choose tests with vitest.configFile, not testFiles' }).optional(),
   jsonReporter: z.object({ fileName: z.string().startsWith('reports/') }),
 })
 

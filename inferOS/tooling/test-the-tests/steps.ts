@@ -11,6 +11,8 @@ export type Step =
   | { kind: 'again'; which: number; change: Partial<SaveDraftInput> }
   /** Sends one of `invalidChanges`. */
   | { kind: 'invalid'; name: string }
+  /** Takes away permission to save, for the rest of the run. */
+  | { kind: 'deny' }
 
 const DRAFT_IDS = ['draft-1', 'draft-2']
 
@@ -19,7 +21,7 @@ const valid: SaveDraftInput = {
 }
 
 /** Each makes `valid` invalid in one way. `field` is the path the refusal must name. */
-const invalidChanges: Record<string, { field: string; change: Record<string, unknown> }> = {
+const invalidChanges: Record<string, { field: string; message?: string; change: Record<string, unknown> }> = {
   'empty draftId': { field: 'draftId', change: { draftId: '' } },
   'draftId of 129': { field: 'draftId', change: { draftId: 'x'.repeat(129) } },
   'empty operationKey': { field: 'operationKey', change: { operationKey: '' } },
@@ -28,13 +30,16 @@ const invalidChanges: Record<string, { field: string; change: Record<string, unk
   'fractional revision': { field: 'expectedRevision', change: { expectedRevision: 0.5 } },
   'revision as text': { field: 'expectedRevision', change: { expectedRevision: '0' } },
   'empty title': { field: 'title', change: { title: '' } },
-  'blank title': { field: 'title', change: { title: ' \t\n' } },
+  'blank title': { field: 'title', message: 'Title cannot be blank', change: { title: ' \t\n' } },
   'title of 201': { field: 'title', change: { title: 'x'.repeat(201) } },
   'missing title': { field: 'title', change: { title: undefined } },
   'body of 100001': { field: 'body', change: { body: 'x'.repeat(100_001) } },
   'numeric body': { field: 'body', change: { body: 42 } },
   'unknown field': { field: '', change: { extra: true } },
 }
+
+// Plain objects, as a caller sends and as a saved regression holds.
+const PLAIN = { noNullPrototype: true }
 
 // Few distinct values, so that drafts, revisions and keys often collide.
 const input = fc.record({
@@ -43,21 +48,22 @@ const input = fc.record({
   operationKey: fc.constantFrom('key-1', 'key-2', 'key-3', 'key-4', 'key-5'),
   title: fc.constantFrom('A', 'Two words'),
   body: fc.constantFrom('', 'text'),
-})
+}, PLAIN)
 
 const change: fc.Arbitrary<Partial<SaveDraftInput>> = fc.constantFrom(
   {}, { draftId: 'draft-2' }, { expectedRevision: 1 }, { title: 'Changed' }, { body: 'changed' },
 )
 
 const step: fc.Arbitrary<Step> = fc.oneof(
-  { weight: 5, arbitrary: fc.record({ kind: fc.constant('save' as const), input }) },
-  { weight: 2, arbitrary: fc.record({ kind: fc.constant('again' as const), which: fc.nat({ max: 9 }), change }) },
+  { weight: 10, arbitrary: fc.record({ kind: fc.constant('save' as const), input }, PLAIN) },
+  { weight: 4, arbitrary: fc.record({ kind: fc.constant('again' as const), which: fc.nat({ max: 9 }), change }, PLAIN) },
   {
-    weight: 1,
+    weight: 2,
     arbitrary: fc.record({
       kind: fc.constant('invalid' as const), name: fc.constantFrom(...Object.keys(invalidChanges)),
-    }),
+    }, PLAIN),
   },
+  { weight: 1, arbitrary: fc.record({ kind: fc.constant('deny' as const) }, PLAIN) },
 )
 
 /** Whatever is asked of it, and in any order, an implementation does what the model does. */
@@ -68,17 +74,20 @@ export const matchesModel = (open: () => ContractSession) =>
 export async function runSteps(open: () => ContractSession, steps: readonly Step[]): Promise<void> {
   const session = open()
   try {
-    await compare(session.drafts, steps)
+    await compare(session, steps)
   } finally {
     session.close()
   }
 }
 
-async function compare(drafts: Drafts, steps: readonly Step[]): Promise<void> {
+async function compare({ drafts, denySaves }: ContractSession, steps: readonly Step[]): Promise<void> {
   const model = createDraftModel()
   const sent: SaveDraftInput[] = []
   for (const each of steps) {
-    if (each.kind === 'invalid') {
+    if (each.kind === 'deny') {
+      denySaves()
+      model.deny()
+    } else if (each.kind === 'invalid') {
       await assertRefused(drafts, each.name)
     } else {
       const next = each.kind === 'save' ? each.input : repeat(sent, each)
@@ -104,5 +113,6 @@ async function assertRefused(drafts: Drafts, name: string): Promise<void> {
   const result = await drafts.saveDraft(Object.assign({}, valid, invalid.change))
   assert(!result.ok && result.error.code === 'invalid_payload', `${name} was not refused as invalid`)
   assert.deepEqual(result.error.issues.map(({ path }) => path), [invalid.field], name)
+  if (invalid.message !== undefined) assert.equal(result.error.issues[0]?.message, invalid.message)
   assert(result.error.issues.every(({ message }) => message !== ''), `${name} was refused without a message`)
 }

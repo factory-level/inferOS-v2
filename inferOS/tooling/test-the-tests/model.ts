@@ -8,12 +8,18 @@ import type { Draft, SaveDraftInput, SaveDraftResult } from '../../domains/draft
 
 export function createDraftModel() {
   const accepted: SaveDraftInput[] = []
+  let allowed = true
   const savesOf = (draftId: string, upTo = accepted.length) =>
     accepted.slice(0, upTo).filter((save) => save.draftId === draftId)
 
   return {
+    /** From now on the caller may not save. */
+    deny(): void {
+      allowed = false
+    },
     /** The result a valid save must have. */
     save(input: SaveDraftInput): SaveDraftResult {
+      if (!allowed) return { ok: false, error: { code: 'denied' } }
       const position = accepted.findIndex((save) => save.operationKey === input.operationKey)
       if (position >= 0) {
         return isDeepStrictEqual(accepted[position], input)

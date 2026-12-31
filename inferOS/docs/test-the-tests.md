@@ -5,9 +5,10 @@ Law 7, `inferOS-workflow-07-test-the-tests`. The worked example is
 
 - **Examples:** the [drafts contract](../tooling/deep-interfaces/contract.ts), with
   expected values written by hand.
-- **Properties:** fast-check sends random saves, retries and bad input to each store and
-  compares every answer with a [small model](../tooling/test-the-tests/model.ts). The model
-  works the answers out a different way and imports only types from the real code.
+- **Properties:** fast-check sends random saves, retries, bad input and denied saves to each
+  store and compares every answer with a [small model](../tooling/test-the-tests/model.ts).
+  The model works the answers out a different way and imports only types from the real code.
+  It does not inject storage failures; the contract does.
 - **Mutations:** Stryker makes small changes to the real code, such as `!==` to `===`, and
   runs the property tests against each. A change that no test notices is a gap.
 
@@ -26,14 +27,14 @@ node inferOS/tooling/test-the-tests/cli.ts search bad-ignores-revision
 node inferOS/tooling/test-the-tests/cli.ts replay
 node inferOS/tooling/test-the-tests/cli.ts replay bad-ignores-revision
 
-# Mutate the drafts domain. --all also lists the changes that were noticed
+# The mutation check, also listing every change that was noticed
 node inferOS/tooling/mutation-report/cli.ts --all
 # Tests that cover every line and still miss a changed comparison: exits 1
 node inferOS/tooling/mutation-report/cli.ts tooling/mutation-report/fixtures/weak-tests/stryker.config.json
 ```
 
 Properties run with the other tests. Mutation runs are slower, so they are a separate
-command and stay out of edit hooks. `FAST_CHECK_SEED=<number>` tries other cases.
+[check](development.md#checks) and stay out of edit hooks. `FAST_CHECK_SEED=<number>` tries other cases.
 
 ## When a property fails
 
@@ -64,6 +65,8 @@ asks a person to review each new one.
 
 ## Test something else
 
-Add the files to `mutate` and their tests to `testFiles` in
-[`stryker.config.json`](../stryker.config.json). List files, not patterns: a file that
-yields no mutants then fails the check and is not skipped quietly.
+Add the files to `mutate` in [`stryker.config.json`](../stryker.config.json) and their tests
+to `include` in [`vitest.mutation.config.ts`](../tooling/test-the-tests/vitest.mutation.config.ts).
+List files in `mutate`, not patterns: a file that yields no mutants then fails the check and
+is not skipped quietly. The report refuses Stryker's own `testFiles`, because with it Stryker
+10.3 reports every change to module-level code as survived.

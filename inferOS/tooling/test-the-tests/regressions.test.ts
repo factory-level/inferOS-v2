@@ -31,11 +31,11 @@ describe.each(regressions)('the case found on $foundOn', ({ foundOn, seed, steps
   })
 })
 
-it('takes only types from the code it checks', () => {
+it('takes only types from the code it checks, and `allowAll` to test it', () => {
   const imports = readdirSync(import.meta.dirname)
     .filter((file) => file.endsWith('.ts'))
     .flatMap((file) => readFileSync(join(import.meta.dirname, file), 'utf8').split('\n'))
     .filter((line) => /\bfrom '[^']*\/(?:domains|infra)\//.test(line))
   expect(imports.length).toBeGreaterThan(0)
-  expect(imports.filter((line) => !/^import type .*\/domains\/drafts\/index\.ts'$/.test(line))).toEqual([])
+  expect(imports.filter((line) => !/^import (?:type|\{ allowAll,) .*\/domains\/drafts\/index\.ts'$/.test(line))).toEqual([])
 })
