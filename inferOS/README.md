@@ -63,10 +63,12 @@ name, so ours are easy to tell apart from upstream's.
 6. **`inferOS-workflow-06-regenerate`**
    **Never hand-edit generated code.** Fix the spec and regenerate. This covers
    files marked as generated, not everything an agent touches. (FAC-500)
+   Guide: [generated code](docs/generated-code.md).
 7. **`inferOS-workflow-07-test-the-tests`**
    **Test the tests.** Use property tests to find breaking inputs and keep those
    inputs as regressions. Use mutation tests to prove the tests can fail. Tests
    never share calculation helpers with the code they check. (FAC-501)
+   Guide: [testing the tests](docs/test-the-tests.md).
 8. **`inferOS-workflow-08-acceptance-tests`**
    **Critical requirements are tests.** If breaking it would be serious, it gets
    an ID and an acceptance test, not just a line in a spec. (FAC-502)
