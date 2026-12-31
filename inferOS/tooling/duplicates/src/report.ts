@@ -10,6 +10,9 @@ const seconds = (milliseconds: number) => `${(milliseconds / 1000).toFixed(1)} s
 const place = ({ file, line, symbol }: IndexedFunction) => ({ file, line, symbol });
 const location = (fn: IndexedFunction) => `${fn.file}:${fn.line} ${fn.symbol}`;
 
+const resemblance = ({ existing, similarity }: Match) =>
+  `resembles ${location(existing)} (similarity ${similarity.toFixed(3)})`;
+
 /** The accepted.json entry that would permit a pair, with the reason left to fill in. */
 function acceptanceFor(checked: IndexedFunction, { existing }: Match) {
   return {
@@ -20,10 +23,7 @@ function acceptanceFor(checked: IndexedFunction, { existing }: Match) {
 }
 
 function describeFinding({ checked, matches }: Finding): string[] {
-  const lines = [location(checked)];
-  for (const match of matches.slice(0, SHOWN_MATCHES)) {
-    lines.push(`  resembles ${location(match.existing)} (similarity ${match.similarity.toFixed(3)})`);
-  }
+  const lines = [location(checked), ...matches.slice(0, SHOWN_MATCHES).map((match) => `  ${resemblance(match)}`)];
   if (matches.length > SHOWN_MATCHES) lines.push(`  and ${matches.length - SHOWN_MATCHES} more`);
   const [first] = matches;
   if (first) lines.push(`  to accept the first: ${JSON.stringify(acceptanceFor(checked, first))}`);
@@ -32,8 +32,7 @@ function describeFinding({ checked, matches }: Finding): string[] {
 
 /** One line per pair. The pipeline shows lines that start with `note: ` even when the check passes. */
 function describeNearLimit({ checked, matches }: Finding): string[] {
-  return matches.map(({ existing, similarity }) =>
-    `note: near the limit, CI may flag this: ${location(checked)} resembles ${location(existing)} (similarity ${similarity.toFixed(3)})`);
+  return matches.map((match) => `note: near the limit, CI may flag this: ${location(checked)} ${resemblance(match)}`);
 }
 
 /** Formats a completed check for a terminal. */
