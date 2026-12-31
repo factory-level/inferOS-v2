@@ -1,0 +1,48 @@
+import { z } from 'zod'
+
+const key = z.string().min(1).max(128)
+
+/** What a save accepts. Checked at run time too, because callers may hold untrusted data. */
+export const saveDraftInput = z.strictObject({
+  draftId: key,
+  /** The revision the edit was based on. 0 creates the draft. */
+  expectedRevision: z.int().min(0),
+  /** Identifies this save. Send the same key again to retry it safely. */
+  operationKey: key,
+  title: z.string().max(200).regex(/\S/, 'Title cannot be blank'),
+  body: z.string().max(100_000),
+})
+
+export type SaveDraftInput = z.infer<typeof saveDraftInput>
+
+/** A saved draft. Also checks records read back from storage. */
+export const draft = z.strictObject({
+  draftId: key,
+  revision: z.int().min(1),
+  title: z.string(),
+  body: z.string(),
+})
+
+export type Draft = z.infer<typeof draft>
+
+export type SaveDraftError =
+  /** Nothing was saved. Fix the listed fields; retrying unchanged cannot work. */
+  | { code: 'invalid_payload'; issues: { path: string; message: string }[] }
+  /** Someone saved first. Reload, reapply the edit and save with a new key. 0 means no such draft. */
+  | { code: 'stale_revision'; currentRevision: number }
+  /** This key already saved something different. Use a new key. */
+  | { code: 'operation_conflict' }
+
+export type SaveDraftResult =
+  | { ok: true; revision: number }
+  | { ok: false; error: SaveDraftError }
+
+export interface Drafts {
+  /**
+   * Saves a draft completely or not at all. Expected refusals are returned. A storage failure
+   * throws, and is safe to retry with the same input.
+   */
+  saveDraft(input: SaveDraftInput): Promise<SaveDraftResult>
+  /** The latest saved draft, or undefined if there is none. */
+  loadDraft(draftId: string): Promise<Draft | undefined>
+}

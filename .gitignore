@@ -59,3 +59,8 @@ wrangler.dev.jsonc
 
 # Local Vite env overrides (dev auto-login etc.).
 .env.local
+
+# Personal coding-client files (see inferOS/docs/development.md).
+.claude/settings.local.json
+CLAUDE.local.md
+AGENTS.override.md
