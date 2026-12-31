@@ -167,8 +167,8 @@ export const SEEDS: readonly Seed[] = [
   },
   {
     round: 3, stage: 'regressions', mistake: 'an old bug that came back', expected: 'failed',
-    names: 'memory: the case found on bad-skips-permission',
-    plant: () => { /* The missing permission check above is that bug. */ },
+    names: 'memory: the case found on bad-ignores-revision',
+    plant: replace('inferOS/domains/drafts/save.ts', 'if (currentRevision !== expectedRevision)', 'if (currentRevision < expectedRevision)'),
   },
   {
     round: 4, stage: 'mutation', mistake: 'code that no test looks at', expected: 'failed',
