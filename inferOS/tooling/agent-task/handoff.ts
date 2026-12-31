@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import { spend, type Usage } from '../../domains/agent-budget/index.ts'
 import type { Ledger, StopReason, TaskRecord } from './ledger.ts'
 import { redact } from './redact.ts'
-import { captureDiff } from './worktree.ts'
+import { saveChange } from './worktree.ts'
 
 const MAX_SUMMARY_LINES = 60
 const MAX_ERROR_CHARACTERS = 8_000
@@ -81,16 +81,17 @@ node inferOS/tooling/agent-task/cli.ts extend --task ${task.task} --attempts 1 -
 function describeDiff(ledger: Ledger, task: TaskRecord): string {
   try {
     const patch = join(ledger.directory, 'last.patch')
-    const { summary, patchSaved } = captureDiff(task.worktree, task.base, patch)
+    const { summary, patchSaved, includesOtherWork } = saveChange(ledger.gitDirectory, task.task, patch)
     if (summary === '') return 'No files changed.'
     const lines = summary.split('\n')
     const shown = lines.length > MAX_SUMMARY_LINES ? [`${lines.length - MAX_SUMMARY_LINES} lines not shown`, ...lines.slice(-MAX_SUMMARY_LINES)] : lines
     const where = patchSaved
       ? `Full patch, not redacted: \`${patch}\``
       : 'The patch was too large to save. The change is still in the worktree.'
-    return `${block(shown.join('\n'))}\n\n${where}\nWorktree: \`${task.worktree}\``
+    const note = includesOtherWork ? 'The task merged or rebased, so this also shows work from elsewhere.\n' : ''
+    return `${block(shown.join('\n'))}\n\n${note}${where}\nWorktree: \`${task.worktree}\``
   } catch {
-    // The errors and counts are still worth handing over, for example when the worktree is gone.
+    // The errors and counts are still worth handing over, for example when the task was discarded.
     return `Could not read the change. Look in the worktree: \`${task.worktree}\``
   }
 }

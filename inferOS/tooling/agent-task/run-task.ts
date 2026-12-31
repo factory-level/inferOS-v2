@@ -6,7 +6,7 @@ import { tail, writeHandoff } from './handoff.ts'
 import { openLedger, withLock, type AttemptRecord, type Ledger, type StopReason, type TaskRecord } from './ledger.ts'
 import { groupIsGone, runCommand, type Finished } from './process.ts'
 import { redact } from './redact.ts'
-import { readWorktree } from './worktree.ts'
+import { findGitDirectory, findTaskWorktree } from './worktree.ts'
 
 /** Set for the client, so an agent cannot start or extend a budget of its own by accident. */
 export const INSIDE_AGENT_TASK = 'INFEROS_AGENT_TASK'
@@ -16,6 +16,9 @@ const SAVE_TIME_EVERY_MS = 2_000
 const KEPT_CHECK_CHARACTERS = 20_000
 const KEPT_MESSAGE_CHARACTERS = 4_000
 
+/** Limits given on the command line. Those left out are undefined. */
+export type LimitFlags = { [Name in keyof Limits]?: Limits[Name] | undefined }
+
 export type RunRequest = {
   cwd: string
   task: string
@@ -24,28 +27,25 @@ export type RunRequest = {
   prompt: string
   check: readonly string[]
   /** Only for a new task. An existing one keeps its limits until it is extended. */
-  limits: Partial<Limits>
+  limits: LimitFlags
   cancel: AbortSignal
   say: (line: string) => void
 }
 
 /** Returns true if the check passes, and false once the task has stopped with a handoff. */
 export async function runTask(request: RunRequest): Promise<boolean> {
-  const worktree = readWorktree(request.cwd)
-  const ledger = openLedger(worktree.gitDirectory, request.task)
+  const ledger = openLedger(findGitDirectory(request.cwd), request.task)
+  const { root, base } = findTaskWorktree(request.cwd, request.task)
   return withLock(ledger, async () => {
     const saved = ledger.load()
     if (saved && Object.values(request.limits).some((limit) => limit !== undefined)) {
       throw new CannotRun('This task already has limits. Use "extend" to raise them.')
     }
-    if (!saved && !worktree.clean) {
-      throw new CannotRun('Commit your own work first, or use a clean worktree. Otherwise the handoff would mix it with the client\'s changes.')
-    }
     const task: TaskRecord = saved ?? {
       version: 1,
       task: request.task,
-      base: worktree.head,
-      worktree: worktree.root,
+      base,
+      worktree: root,
       check: [...request.check],
       limits: { ...DEFAULT_LIMITS, ...withoutUndefined(request.limits) },
       activeMs: 0,
@@ -63,7 +63,9 @@ export async function runTask(request: RunRequest): Promise<boolean> {
       request.say(`Handoff: ${ledger.directory}/handoff.md`)
       return false
     }
-    return repair(ledger, task, request, worktree.root)
+    task.base = base
+    task.worktree = root
+    return repair(ledger, task, request, root)
   })
 }
 
@@ -73,7 +75,6 @@ async function repair(ledger: Ledger, task: TaskRecord, request: RunRequest, roo
   const clientVersion = await readClientVersion(request.client, root, cancel)
 
   task.stopped = undefined
-  task.worktree = root
   task.check = [...request.check]
   const clock = startClock(ledger, task)
   try {
@@ -205,7 +206,7 @@ ${tail(task.lastCheck?.output ?? '', KEPT_CHECK_CHARACTERS)}
 `
 }
 
-function withoutUndefined(limits: Partial<Limits>): Partial<Limits> {
+function withoutUndefined(limits: LimitFlags): Partial<Limits> {
   return Object.fromEntries(Object.entries(limits).filter(([, value]) => value !== undefined))
 }
 

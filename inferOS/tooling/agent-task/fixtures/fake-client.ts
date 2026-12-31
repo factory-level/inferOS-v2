@@ -5,11 +5,6 @@ import { spawn } from 'node:child_process'
 import { appendFileSync, readFileSync, writeFileSync } from 'node:fs'
 
 const [client, ...args] = process.argv.slice(2)
-if (args.includes('--version')) {
-  console.log('fake 1.0.0')
-  process.exit(0)
-}
-
 const log = process.env['FAKE_LOG']
 if (log === undefined) throw new Error('FAKE_LOG is not set')
 appendFileSync(log, `${JSON.stringify({ client, args, prompt: readFileSync(0, 'utf8') })}\n`)

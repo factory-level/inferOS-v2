@@ -5,6 +5,7 @@ import { existsSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileS
 import { tmpdir } from 'node:os'
 import { delimiter, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { abandonTask, startTask } from '../../task/task.ts'
 import { INSIDE_AGENT_TASK } from '../run-task.ts'
 
 const CLI = fileURLToPath(new URL('../cli.ts', import.meta.url))
@@ -15,6 +16,9 @@ export type Behaviour = 'wrong' | 'same' | 'fix' | 'crash-once' | 'hang'
 export type Result = { code: number | null; output: string }
 
 export type Project = {
+  /** The main checkout, which the task leaves alone. */
+  checkout: string
+  /** The worktree of the task "demo". */
   directory: string
   /** The fake client's launches, which stand for model calls. */
   launches: () => string[]
@@ -23,25 +27,28 @@ export type Project = {
   env: (fake?: { behaviour: Behaviour; usage?: 'none' }) => NodeJS.ProcessEnv
   start: (args: string[], options?: { env?: NodeJS.ProcessEnv; cwd?: string; print?: boolean }) => { child: ChildProcess; result: Promise<Result> }
   handoff: (task: string) => string
-  addWorktree: () => string
+  /** Throws the task's worktree, branch and base away and starts the task again under its old name. */
+  discardAndRestart: () => void
   remove: () => void
 }
 
 export function createProject(): Project {
   const root = realpathSync(mkdtempSync(join(tmpdir(), 'inferos-agent-task-')))
-  const directory = join(root, 'project')
+  const checkout = join(root, 'project')
   const log = join(root, 'launches')
   const git = (...args: string[]) => execFileSync('git', args, { cwd: root, stdio: 'pipe' })
-  git('init', '--quiet', directory)
-  writeFileSync(join(directory, 'answer.txt'), 'unanswered\n')
-  git('-C', directory, 'add', '.')
-  git('-C', directory, '-c', 'user.name=fixture', '-c', 'user.email=fixture@example.invalid', '-c', 'commit.gpgsign=false', 'commit', '--quiet', '-m', 'Fixture')
+  git('init', '--quiet', checkout)
+  writeFileSync(join(checkout, 'answer.txt'), 'unanswered\n')
+  git('-C', checkout, 'add', '.')
+  git('-C', checkout, '-c', 'user.name=fixture', '-c', 'user.email=fixture@example.invalid', '-c', 'commit.gpgsign=false', 'commit', '--quiet', '-m', 'Fixture')
+  const directory = startTask(checkout, 'demo').folder
 
   // A copy without the marker, so this also works when an agent task runs the tests.
   const { [INSIDE_AGENT_TASK]: _outer, ...ownEnv } = process.env
   const lines = (file: string) => existsSync(file) ? readFileSync(file, 'utf8').trimEnd().split('\n') : []
 
   return {
+    checkout,
     directory,
     launches: () => lines(log),
     hanging: () => lines(`${log}.pid`).map(Number),
@@ -69,11 +76,10 @@ export function createProject(): Project {
       })
       return { child, result }
     },
-    handoff: (task) => readFileSync(join(directory, '.git', 'inferos', 'agent-tasks', task, 'handoff.md'), 'utf8'),
-    addWorktree: () => {
-      const second = join(root, 'second-worktree')
-      git('-C', directory, 'worktree', 'add', '--quiet', '--detach', second)
-      return second
+    handoff: (task) => readFileSync(join(checkout, '.git', 'inferos', 'agent-tasks', task, 'handoff.md'), 'utf8'),
+    discardAndRestart: () => {
+      abandonTask(checkout, 'demo', { discard: true })
+      startTask(checkout, 'demo')
     },
     remove: () => rmSync(root, { recursive: true, force: true, maxRetries: 3 }),
   }
@@ -84,7 +90,7 @@ export function runArgs(client: 'claude' | 'codex', ...options: string[]): strin
 }
 
 export async function waitFor(condition: () => boolean, what: string): Promise<void> {
-  const deadline = Date.now() + 15_000
+  const deadline = Date.now() + 45_000
   while (!condition()) {
     if (Date.now() > deadline) throw new Error(`Timed out waiting for ${what}`)
     await new Promise((resolve) => setTimeout(resolve, 25))

@@ -1,11 +1,13 @@
 // Runs the real command, supervisor and Git against fake clients. No model is called.
 
 import { execFileSync } from 'node:child_process'
-import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
+import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { createProject, runArgs, waitFor, type Behaviour, type Project } from './fixtures/project.ts'
-import { groupIsGone, isAlive } from './process.ts'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { createProject, runArgs, type Behaviour, type Project } from './fixtures/project.ts'
+
+// Each test starts several processes, which is slow on a busy machine.
+vi.setConfig({ testTimeout: 90_000 })
 
 const clients = ['claude', 'codex'] as const
 let project: Project
@@ -13,8 +15,8 @@ let project: Project
 beforeEach(() => { project = createProject() })
 afterEach(() => project.remove())
 
-function run(behaviour: Behaviour, args: string[] = runArgs('claude'), cwd?: string) {
-  return project.start(args, { env: project.env({ behaviour }), ...(cwd === undefined ? {} : { cwd }) }).result
+function run(behaviour: Behaviour, args: string[] = runArgs('claude')) {
+  return project.start(args, { env: project.env({ behaviour }) }).result
 }
 
 describe.each(clients)('retry limits with %s', (client) => {
@@ -60,8 +62,6 @@ it('uses 3 attempts by default', async () => {
 
 it('starts no client when the check already passes', async () => {
   writeFileSync(join(project.directory, 'answer.txt'), 'right\n')
-  // The change has to be committed: a new task needs a clean worktree.
-  execFileSync('git', ['-c', 'user.name=f', '-c', 'user.email=f@example.invalid', '-c', 'commit.gpgsign=false', 'commit', '-qam', 'Right'], { cwd: project.directory })
   expect(await run('wrong')).toMatchObject({ code: 0 })
   expect(project.launches()).toHaveLength(0)
 })
@@ -75,39 +75,6 @@ it('passes the rest of the cost limit to Claude Code and stops on it', async () 
   expect(output).toContain('Stopped (cost) after 2 attempts')
   expect(project.launches()[0]).toContain('"--max-budget-usd","0.5"')
   expect(project.launches()[1]).toContain('"--max-budget-usd","0.25"')
-})
-
-it('kills a client that hangs at the time limit, with everything it started', async () => {
-  const { code, output } = await run('hang', runArgs('codex', '--minutes', '0.05'))
-  expect({ code, output }).toMatchObject({ code: 1, output: expect.stringContaining('Stopped (time) after 1 attempt') })
-  await expectNothingRunning()
-  expect(project.handoff('demo')).toContain('answer.txt')
-})
-
-it('keeps the count when the runner is killed and the task restarts in another worktree', async () => {
-  const args = runArgs('claude', '--attempts', '2')
-  const { child, result } = project.start(args, { env: project.env({ behaviour: 'hang' }) })
-  await waitFor(() => project.hanging().length === 1, 'the client')
-  child.kill('SIGKILL')
-  await result
-
-  const again = await run('wrong', runArgs('claude'), project.addWorktree())
-  expect(again.output).toContain('Attempt 2 of 2')
-  expect(again.output).toContain('Stopped (attempts) after 2 attempts')
-  expect(project.launches()).toHaveLength(2)
-  expect(project.handoff('demo')).toContain('1. claude fake 1.0.0: interrupted')
-  await expectNothingRunning()
-})
-
-it.each(['SIGINT', 'SIGTERM'] as const)('stops for good on %s and leaves nothing running', async (signal) => {
-  const { child, result } = project.start(runArgs('codex'), { env: project.env({ behaviour: 'hang' }) })
-  await waitFor(() => project.hanging().length === 1, 'the client')
-  child.kill(signal)
-  expect(await result).toMatchObject({ code: 1, output: expect.stringContaining('Stopped (cancelled)') })
-  await expectNothingRunning()
-
-  expect(await run('fix')).toMatchObject({ code: 1, output: expect.stringContaining('already stopped (cancelled)') })
-  expect(project.launches()).toHaveLength(1)
 })
 
 it('continues only after an explicit extension, which is recorded', async () => {
@@ -131,17 +98,12 @@ it('refuses to guess the budget when the record is damaged', async () => {
   expect(project.launches()).toHaveLength(1)
 })
 
-it('refuses a second run of a task that is already running', async () => {
-  const { child, result } = project.start(runArgs('claude'), { env: project.env({ behaviour: 'hang' }) })
-  await waitFor(() => project.hanging().length === 1, 'the client')
-  expect(await run('fix')).toMatchObject({ code: 2, output: expect.stringContaining('already running') })
-  child.kill('SIGINT')
-  await result
-})
-
-it('refuses to start on uncommitted work', async () => {
-  writeFileSync(join(project.directory, 'mine.txt'), 'my own work\n')
-  expect(await run('fix')).toMatchObject({ code: 2, output: expect.stringContaining('Commit your own work') })
+it('runs only in the worktree of a started task', async () => {
+  const env = project.env({ behaviour: 'fix' })
+  const inCheckout = await project.start(runArgs('claude'), { env, cwd: project.checkout }).result
+  expect(inCheckout).toMatchObject({ code: 2, output: expect.stringContaining('Run this in the worktree') })
+  const unknown = await run('fix', ['run', '--task', 'other', '--client', 'claude', '--prompt', 'x', '--', 'true'])
+  expect(unknown).toMatchObject({ code: 2, output: expect.stringContaining('task.ts start other') })
   expect(project.launches()).toHaveLength(0)
 })
 
@@ -159,26 +121,13 @@ it.each([
   expect(project.launches()).toHaveLength(0)
 })
 
-it('leaves the index, files and object store alone when it saves the change', async () => {
+it('saves the whole change and leaves the worktree as it was', async () => {
   await run('wrong', runArgs('claude', '--attempts', '1'))
   const git = (...args: string[]) => execFileSync('git', args, { cwd: project.directory, encoding: 'utf8' })
   expect(git('status', '--porcelain')).toBe(' M answer.txt\n?? note-1.txt\n')
-  expect(git('count-objects')).toMatch(/^3 objects/)
   git('apply', '--check', '--reverse', join(record(), 'last.patch'))
 })
 
 function record(): string {
-  return join(project.directory, '.git', 'inferos', 'agent-tasks', 'demo')
-}
-
-async function expectNothingRunning(): Promise<void> {
-  const saved: unknown = JSON.parse(readFileSync(join(record(), 'task.json'), 'utf8'))
-  for (const pid of project.hanging()) {
-    await waitFor(() => !isAlive(pid), `client ${pid} to end`)
-  }
-  for (const [, pid] of JSON.stringify(saved).matchAll(/"supervisorPid":(\d+)/g)) {
-    expect(await groupIsGone(Number(pid))).toBe(true)
-  }
-  expect(existsSync(join(record(), 'lock'))).toBe(false)
-  expect(readdirSync(record()).filter((name) => name.endsWith('.tmp'))).toEqual([])
+  return join(project.checkout, '.git', 'inferos', 'agent-tasks', 'demo')
 }

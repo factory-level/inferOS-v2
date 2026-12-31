@@ -67,8 +67,12 @@ export async function runCommand([command, ...args]: readonly string[], options:
   child.stdin?.end(options.input ?? '')
 
   try {
-    // `close` alone can come before the last IPC message has been read.
-    const ended = Promise.all([once(child, 'close'), once(child, 'disconnect')])
+    // Not the child's own `close`: Node never sends it after `disconnect()` was called on this side.
+    // `disconnect` is here so that the last message has been read.
+    const ended = Promise.all([
+      once(child, 'exit'), once(child, 'disconnect'),
+      ...[child.stdout, child.stderr].map((stream) => stream && once(stream, 'close')),
+    ])
     if (child.pid !== undefined) options.onStart?.(child.pid)
     await ended
   } finally {

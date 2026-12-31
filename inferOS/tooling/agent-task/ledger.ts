@@ -56,18 +56,21 @@ export type AttemptRecord = z.infer<typeof attempt>
 export type StopReason = (typeof stopReasons)[number]
 
 export type Ledger = {
+  gitDirectory: string
   directory: string
   load: () => TaskRecord | undefined
   save: (task: TaskRecord) => void
 }
 
-const TASK_NAME = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/
+/** The names tooling/task accepts. Checked here too, because the name becomes a folder. */
+const TASK_NAME = /^[a-z0-9][a-z0-9-]{0,62}$/
 
 export function openLedger(gitDirectory: string, task: string): Ledger {
-  if (!TASK_NAME.test(task)) throw new CannotRun(`"${task}" is not a task name. Use letters, digits, ".", "_" and "-".`)
+  if (!TASK_NAME.test(task)) throw new CannotRun(`"${task}" is not a task name. Use lowercase letters, digits and dashes.`)
   const directory = join(gitDirectory, 'inferos', 'agent-tasks', task)
   const file = join(directory, 'task.json')
   return {
+    gitDirectory,
     directory,
     load: () => {
       const text = readIfPresent(file)

@@ -24,9 +24,11 @@ const scenarios: Record<string, () => Promise<void>> = {
     await waitFor(() => project.hanging().length === 1, 'the client')
     first.child.kill('SIGKILL')
     await first.result
-    say('Killed the runner during attempt 1.')
-    await show('The same task from a second worktree', project.start(runArgs('claude'), {
-      env: project.env({ behaviour: 'wrong' }), cwd: project.addWorktree(), print: true,
+    say('Killed the runner during attempt 1. Now discarding the whole worktree and starting it again')
+    await clientGone()
+    project.discardAndRestart()
+    await show('The same task in its new worktree', project.start(runArgs('claude'), {
+      env: project.env({ behaviour: 'wrong' }), print: true,
     }).result, 1)
     expectLaunches(2)
   },
@@ -35,7 +37,7 @@ const scenarios: Record<string, () => Promise<void>> = {
     await waitFor(() => project.hanging().length === 1, 'the client')
     first.child.kill('SIGINT')
     await show('Cancelled during attempt 1', first.result, 1)
-    expect('the client is gone', !project.hanging().some(isAlive))
+    await clientGone()
     await show('The same task again', project.start(runArgs('codex'), { env: project.env({ behaviour: 'fix' }), print: true }).result, 1)
     expectLaunches(1)
   },
@@ -86,6 +88,11 @@ async function show(title: string, result: Promise<{ code: number | null }>, exp
   say(title)
   const { code } = await result
   expect(`exit code ${code}`, code === expectedCode)
+}
+
+async function clientGone(): Promise<void> {
+  await waitFor(() => !project.hanging().some(isAlive), 'the client to end')
+  expect('the client is gone', true)
 }
 
 function expectLaunches(expected: number): void {

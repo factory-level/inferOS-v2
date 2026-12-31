@@ -4,7 +4,7 @@ import { clientNames } from './clients.ts'
 import { CannotRun } from './errors.ts'
 import { openLedger, withLock } from './ledger.ts'
 import { INSIDE_AGENT_TASK, runTask } from './run-task.ts'
-import { readWorktree } from './worktree.ts'
+import { findGitDirectory } from './worktree.ts'
 
 const USAGE = `usage:
   agent-task run --task <name> --client <claude|codex> (--prompt <text> | --prompt-file <file>)
@@ -61,7 +61,7 @@ async function run(args: string[], cwd: string, say: Say): Promise<number> {
 
 function status(args: string[], cwd: string, say: Say): number {
   const values = parse(args)
-  const ledger = openLedger(readWorktree(cwd).gitDirectory, required(values.task, '--task'))
+  const ledger = openLedger(findGitDirectory(cwd), required(values.task, '--task'))
   const task = ledger.load()
   if (!task) throw new CannotRun('There is no such task.')
   say(`Attempts: ${task.attempts.length} of ${task.limits.attempts}`)
@@ -75,7 +75,7 @@ async function extend(args: string[], cwd: string, say: Say): Promise<number> {
   const values = parse(args)
   const reason = required(values.reason, '--reason')
   const more = readLimits(values)
-  const ledger = openLedger(readWorktree(cwd).gitDirectory, required(values.task, '--task'))
+  const ledger = openLedger(findGitDirectory(cwd), required(values.task, '--task'))
   if (!ledger.load()) throw new CannotRun('There is no such task.')
   await withLock(ledger, () => {
     const task = ledger.load()

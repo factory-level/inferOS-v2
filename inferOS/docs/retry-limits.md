@@ -8,7 +8,8 @@ you open yourself has no limit from this repo.
 
 ## Run a task
 
-From a clean worktree:
+Start the task in its own [worktree](agent-worktrees.md), set that up, and run this
+there:
 
 ```sh
 node inferOS/tooling/agent-task/cli.ts run --task fix-dates --client claude \
@@ -34,7 +35,7 @@ run it through a script that follows the codes.
 - **Tokens and cost:** no limit unless you set `--max-tokens` or `--max-usd`.
 
 Limits belong to the task name. The record is in the shared Git directory, so a
-restart or a new worktree keeps the count, and an attempt cut short by a crash
+restart or a discarded worktree keeps the count, and an attempt cut short by a crash
 still counts. A different task name is a new budget.
 
 Ctrl-C cancels the task for good. To go on after any limit, a person adds budget,
