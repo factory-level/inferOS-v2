@@ -133,7 +133,7 @@ function describeDirtyFiles(dirty: DirtyFiles): string {
  * uncommitted work, this refuses unless `leaveDirty` says the task may start without that work.
  */
 export function startTask(
-  cwd: string, name: string, options: { base?: string; leaveDirty?: boolean } = {},
+  cwd: string, name: string, options: { base?: string | undefined; leaveDirty?: boolean } = {},
 ): Task {
   if (!/^[a-z0-9][a-z0-9-]{0,62}$/.test(name)) {
     throw new Refused(`"${name}" is not a task name. Use up to 63 lowercase letters, digits and dashes.`)
@@ -287,7 +287,7 @@ function main(): void {
   const cwd = process.cwd()
 
   if (command === 'start') {
-    const task = startTask(cwd, name, { base: values.base, leaveDirty: values['leave-dirty'] })
+    const task = startTask(cwd, name, { base: values.base, leaveDirty: values['leave-dirty'] ?? false })
     console.log(`Task:   ${task.name}\nBranch: ${task.name}\nBase:   ${task.base}\nFolder: ${task.folder}`)
   } else if (command === 'diff') {
     const { base, current, includesOtherWork } = findTaskChanges(cwd, name)
@@ -299,7 +299,7 @@ function main(): void {
       'git', ['-C', cwd, 'diff', '--no-ext-diff', values.stat ? '--stat' : '--binary', base, current, '--'],
       { env: gitEnv(), stdio: 'inherit' })
   } else {
-    const last = abandonTask(cwd, name, { discard: values.discard })
+    const last = abandonTask(cwd, name, { discard: values.discard ?? false })
     console.log(values.discard
       ? `Discarded task ${name}.${last ? ` Its last commit was ${last}.` : ''}`
       : `Removed the worktree of ${name}. Its work is on branch ${name}${last ? ` at ${last}` : ''}.`)
