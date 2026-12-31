@@ -1,3 +1,4 @@
+import type { DatabaseSync } from 'node:sqlite'
 import { describe, expect, expectTypeOf, it } from 'vitest'
 import { allowAll, type Drafts, type DraftsOptions } from '../../domains/drafts/index.ts'
 import { createMemoryDrafts } from '../../infra/drafts/memory.ts'
@@ -17,9 +18,9 @@ const keys = (prefix: string) => {
 
 // Checked by tsc: leaving out the permission must not compile.
 it('makes whoever builds the service decide who may save', () => {
-  expectTypeOf(createMemoryDrafts).parameters.toEqualTypeOf<[DraftsOptions]>()
-  expectTypeOf(createSqliteDrafts).parameter(1).toEqualTypeOf<DraftsOptions>()
-  expectTypeOf<{ maySave?: DraftsOptions['maySave'] }>().not.toExtend<DraftsOptions>()
+  type Options = { maySave: (draftId: string) => boolean }
+  expectTypeOf(createMemoryDrafts).parameters.toEqualTypeOf<[Options]>()
+  expectTypeOf(createSqliteDrafts).parameters.toEqualTypeOf<[DatabaseSync, Options]>()
 })
 
 describe.each(implementations)('callers on $name', ({ open }) => {

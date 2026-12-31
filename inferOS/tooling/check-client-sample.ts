@@ -36,7 +36,8 @@ export async function findSampleProblems(root: string, base: string): Promise<st
   ]
 
   const module: unknown = await import(pathToFileURL(join(root, SAMPLE, 'format-duration.ts')).href)
-  const format = (module as { formatDuration?: unknown }).formatDuration
+  const format = typeof module === 'object' && module && 'formatDuration' in module
+    ? module.formatDuration : undefined
   if (typeof format !== 'function') return [...problems, 'formatDuration is not exported']
   const run = (seconds: number): string => {
     try {

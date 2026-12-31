@@ -29,9 +29,11 @@ describe('the contract catches broken implementations', () => {
 
 it('keeps saves from two connections to one database apart', async () => {
   const folder = mkdtempSync(join(tmpdir(), 'drafts-'))
-  const connections = [0, 1].map(() => openDraftDatabase(join(folder, 'drafts.db')))
+  const connect = () => openDraftDatabase(join(folder, 'drafts.db'))
+  const connections = [connect(), connect()] as const
   try {
-    const [left, right] = connections.map((db) => createSqliteDrafts(db, { maySave: allowAll }))
+    const left = createSqliteDrafts(connections[0], { maySave: allowAll })
+    const right = createSqliteDrafts(connections[1], { maySave: allowAll })
     const edit = { draftId: 'notes', expectedRevision: 0, title: 'Notes', body: '' }
     expect(await left.saveDraft({ ...edit, operationKey: 'left' })).toEqual({ ok: true, revision: 1 })
     expect(await right.saveDraft({ ...edit, operationKey: 'right' })).toEqual({

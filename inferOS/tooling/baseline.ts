@@ -22,14 +22,15 @@ const { values: options } = parseArgs({
 
 const COULD_NOT_RUN = 2
 
-type Stage = { name: string; command: string[] }
+type Command = [program: string, ...args: string[]]
+type Stage = { name: string; command: Command }
 
 const checkout = resolve(options.checkout)
 const out = options.out ? resolve(options.out) : mkdtempSync(join(tmpdir(), 'inferos-baseline-run-'))
 const baseline = options.compare ? JSON.parse(readFileSync(options.compare, 'utf8')) as Inventory : undefined
 /** With `--package`, only those packages' tests run and only they are compared. */
 const partial = options.package.length > 0
-const launcher = ['node', 'scripts/vp/run.ts', '--fail-if-no-match', '--no-cache']
+const launcher: Command = ['node', 'scripts/vp/run.ts', '--fail-if-no-match', '--no-cache']
 const INSTALL: Stage = { name: 'install', command: ['pnpm', 'install', '--frozen-lockfile'] }
 const CHROMIUM: Stage = {
   name: 'chromium',
@@ -123,8 +124,13 @@ function only(full: Inventory, current: Inventory): Inventory {
     ...full,
     stages: full.stages.filter(({ name }) => current.stages.some((stage) => stage.name === name)),
     tests: Object.fromEntries(Object.entries(full.tests)
-      .filter(([task]) => task in current.tests || options.package.includes(task.split('#')[0]))),
+      .filter(([task]) => task in current.tests || options.package.includes(splitTask(task).packageName))),
   }
+}
+
+function splitTask(name: string): { packageName: string; task: string } {
+  const at = name.indexOf('#')
+  return { packageName: name.slice(0, at), task: name.slice(at + 1) }
 }
 
 /** The legs to run: all of them, or those that hold the `--package` packages. */
@@ -133,7 +139,7 @@ function testGroups(): TestGroup[] {
   const rest = options.package.filter((name) => !OWN_LEG.includes(name))
   return TEST_GROUPS.flatMap((group) => {
     if (group.name === 'test-other-packages') return rest.length > 0 ? [{ ...group, filters: rest }] : []
-    return options.package.includes(group.filters[0]) ? [group] : []
+    return group.filters.some((name) => options.package.includes(name)) ? [group] : []
   })
 }
 
@@ -154,10 +160,11 @@ async function runTests(group: TestGroup): Promise<{ stage: StageResult; tasks: 
   const stage = await run(first, options.offline)
   const tasks = parseTestLog(readLog(first), expected)
   for (let round = 2; ; round++) {
-    const rest = expected.filter(({ name }) => tasks[name].status === 'incomplete')
-    if (rest.length === 0) break
-    const task = rest[0].name.split('#')[1]
-    const filters = rest.filter(({ name }) => name.endsWith(`#${task}`)).map(({ name }) => name.split('#')[0])
+    const rest = expected.filter(({ name }) => tasks[name]?.status === 'incomplete')
+    const [next] = rest
+    if (!next) break
+    const { task } = splitTask(next.name)
+    const filters = rest.filter(({ name }) => name.endsWith(`#${task}`)).map(({ name }) => splitTask(name).packageName)
     const again = testStage({ ...group, name: `${group.name}-${round}`, filters, task })
     stage.seconds += (await run(again, options.offline)).seconds
     const finished = Object.entries(parseTestLog(readLog(again), rest)).filter(([, { status }]) => status !== 'incomplete')
@@ -207,12 +214,12 @@ function display({ command }: Stage): string {
   return command.join(' ').replace(out, '<out>')
 }
 
-function capture([command, ...args]: string[]): string {
+function capture([command, ...args]: Command): string {
   return execFileSync(command, args, { cwd: checkout, env, encoding: 'utf8', maxBuffer: 1 << 28 })
 }
 
 function run(stage: Stage, offline: boolean): Promise<StageResult> {
-  const [command, ...args] = offline
+  const [command, ...args]: Command = offline
     // A network namespace with only loopback: local servers work and nothing else is reachable.
     ? ['unshare', '-Un', '--map-current-user', '--keep-caps', 'sh', '-c', 'ip link set lo up && exec "$@"', 'sh', ...stage.command]
     : stage.command
@@ -243,8 +250,9 @@ function testTasks(group: TestGroup): TestTask[] {
   const { plan: tasks } = JSON.parse(plan.slice(plan.indexOf('{"$schema"'))) as {
     plan: Record<string, { package: string; name: string; steps?: unknown[] }>
   }
-  return Object.values(tasks).filter(({ name, steps }) => name.startsWith('test') && steps?.length).map((task) => {
+  return Object.values(tasks).flatMap((task) => {
+    if (!task.name.startsWith('test') || !task.steps?.length) return []
     const manifest = JSON.parse(readFileSync(join(checkout, task.package, 'package.json'), 'utf8')) as { name: string }
-    return { name: `${manifest.name}#${task.name}`, steps: task.steps!.length }
+    return [{ name: `${manifest.name}#${task.name}`, steps: task.steps.length }]
   })
 }
