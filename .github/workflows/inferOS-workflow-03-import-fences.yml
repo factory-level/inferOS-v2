@@ -12,7 +12,6 @@ permissions:
 
 env:
   NODE_VERSION: "24.19.0"
-  APPROVAL_LABEL: protected-change-approved
 
 # No `concurrency` group: a cancelled run could leave an old approval in place. No job that decides
 # has an `if`: GitHub counts a skipped required check as passed.
@@ -61,22 +60,14 @@ jobs:
           cache: false
           run-install: false
 
-      # Approval covers one exact diff. A push or a new base ends it, and `withdraw-approval` takes
-      # the label off. A fork's token cannot remove labels, so a fork's pull request cannot use one.
+      # The label approves one exact diff: event.ts ignores it after a push or a new base, and
+      # `withdraw-approval` takes it off.
       - name: Check protected files
         env:
-          BASE: ${{ github.event.pull_request.base.sha }}
           HEAD: ${{ github.event.pull_request.head.sha }}
-          APPROVED: >-
-            ${{ contains(github.event.pull_request.labels.*.name, env.APPROVAL_LABEL)
-            && github.event.action != 'synchronize'
-            && !github.event.changes.base
-            && github.event.pull_request.head.repo.full_name == github.repository }}
         run: |
           git fetch --no-tags origin "$HEAD"
-          approved=()
-          if [ "$APPROVED" = true ]; then approved=(--approved); fi
-          node inferOS/tooling/protected-files/cli.ts --base "$BASE" --head "$HEAD" "${approved[@]}"
+          node inferOS/tooling/protected-files/cli.ts --event "$GITHUB_EVENT_PATH"
 
   withdraw-approval:
     name: Withdraw approval after a change
@@ -93,4 +84,4 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           LABELS: repos/${{ github.repository }}/issues/${{ github.event.pull_request.number }}/labels
-        run: gh api --method DELETE "$LABELS/$APPROVAL_LABEL"
+        run: gh api --method DELETE "$LABELS/protected-change-approved"

@@ -50,6 +50,11 @@ describe('runCheck', () => {
     expect(check().code).toBe(EXIT.clean)
   })
 
+  it('leaves sample projects in tooling alone', () => {
+    fixture.put('inferOS/tooling/fixtures/package.json', '{ "name": "sample" }')
+    expect(check().code).toBe(EXIT.clean)
+  })
+
   it('rejects a symbolic link', () => {
     symlinkSync(join(fixture.root, 'packages/kernel/src'), join(fixture.root, 'inferOS/libs/kernel'))
     expect(check()).toMatchObject({ code: EXIT.violation, output: expect.stringContaining('inferOS/libs/kernel:1 hidden-alias') })

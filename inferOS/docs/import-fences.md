@@ -39,7 +39,7 @@ exceptions get removed. There are none today.
 ## Protected files
 
 ```sh
-node inferOS/tooling/protected-files/cli.ts --base origin/main    # check your changes
+node inferOS/tooling/protected-files/cli.ts --base origin/m0      # check your changes
 node inferOS/tooling/protected-files/demo.ts                      # watch it pass and fail
 ```
 
@@ -47,7 +47,8 @@ The list, with reasons, is in
 [`protected.ts`](../tooling/protected-files/protected.ts). It covers agent policy,
 checks and CI, dependencies, deployment, key upstream interfaces, acceptance
 expectations and generated-file manifests. New `Stryker disable` comments also need
-approval, in any source file.
+approval, in any source file. Without `--head`, the command also reads changes you have
+not committed yet.
 
 ### Approving a change
 
@@ -58,6 +59,8 @@ approval, in any source file.
 The check runs again and passes, still listing what was approved. A new push or a
 changed base branch ends the approval and removes the label. A pull request from
 another fork can't be approved this way; push its branch to this repo first.
+[`event.test.ts`](../tooling/protected-files/event.test.ts) proves these rules with
+made-up events, so nobody has to label a real pull request to test them.
 
 ## What this does not stop
 

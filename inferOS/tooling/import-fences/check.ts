@@ -79,7 +79,8 @@ function checkRepository(root: string): { checked: number; findings: Finding[] }
       findings.push({ file, line: 1, rule: 'hidden-alias', message: 'a symbolic link gives a file a second path; import the real one' })
     }
     if (!entry.isFile()) continue
-    if (isOurs) findings.push(...aliasProblems(root, file).map((problem) => ({ file, line: 1, ...problem })))
+    // Tooling may import anything in the fork, and keeps whole sample projects as fixtures.
+    if (isOurs && placeOf(file) !== 'tooling') findings.push(...aliasProblems(root, file).map((problem) => ({ file, line: 1, ...problem })))
     if (!SOURCE.test(file)) continue
     const text = readFileSync(join(root, file), 'utf8')
     if (isOurs) checked++
