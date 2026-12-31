@@ -40,9 +40,12 @@ export type SaveDraftResult =
   | { ok: false; error: SaveDraftError }
 
 export interface DraftsOptions {
-  /** Whether the caller may save this draft. Asked on every save. Leave it out to allow all saves. */
-  maySave?: (draftId: string) => boolean
+  /** Whether the caller may save this draft. Asked on every save. */
+  maySave: (draftId: string) => boolean
 }
+
+/** A `maySave` for when every caller may save every draft. */
+export const allowAll = () => true
 
 export interface Drafts {
   /**

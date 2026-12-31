@@ -33,7 +33,7 @@ export function openDraftDatabase(path: string): DatabaseSync {
   return db
 }
 
-export function createSqliteDrafts(db: DatabaseSync, options?: DraftsOptions): Drafts {
+export function createSqliteDrafts(db: DatabaseSync, options: DraftsOptions): Drafts {
   return createDrafts(createSqliteDraftStore(db), options)
 }
 

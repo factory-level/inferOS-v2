@@ -1,5 +1,5 @@
 import type { ContractSession } from './contract.ts'
-import type { SaveDraftResult } from '../../domains/drafts/index.ts'
+import { allowAll, type SaveDraftResult } from '../../domains/drafts/index.ts'
 import {
   createDrafts,
   type Drafts,
@@ -100,7 +100,7 @@ export const knownBad: Record<string, { open: Open; caughtBy: string[] }> = {
     caughtBy: ['reusing a key for a different save is refused and writes nothing'],
   },
   'bad-skips-permission': {
-    open: () => openMemory({ options: { maySave: () => true } }),
+    open: () => openMemory({ options: { maySave: allowAll } }),
     caughtBy: ['a denied save writes nothing and cannot replay an earlier result'],
   },
   'bad-replays-before-permission': {

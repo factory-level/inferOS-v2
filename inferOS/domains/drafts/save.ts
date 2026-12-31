@@ -8,7 +8,7 @@ import {
 } from './types.ts'
 
 /** The drafts operations over any store. The order of the steps in a save lives only here. */
-export function createDrafts(store: DraftStore, { maySave = () => true }: DraftsOptions = {}): Drafts {
+export function createDrafts(store: DraftStore, { maySave }: DraftsOptions): Drafts {
   return {
     async saveDraft(input) {
       const parsed = saveDraftInput.safeParse(input)

@@ -12,7 +12,7 @@ export interface MemoryDraftState {
   operations: Map<string, SavedOperation>
 }
 
-export function createMemoryDrafts(options?: DraftsOptions): Drafts {
+export function createMemoryDrafts(options: DraftsOptions): Drafts {
   return createDrafts(createMemoryDraftStore({ drafts: new Map(), operations: new Map() }), options)
 }
 

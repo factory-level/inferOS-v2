@@ -48,14 +48,15 @@ bodies are at most 100,000.
 
 ## Decide who may save
 
-Whoever builds the service passes `maySave`, a function that gets the draft ID and returns
+Whoever builds the service must pass `maySave`, a function that gets the draft ID and returns
 true or false:
 
 ```ts
 createSqliteDrafts(db, { maySave: (draftId) => editable.has(draftId) })
 ```
 
-Without it every save is allowed. It covers saving only: `loadDraft` is not restricted.
+Leaving it out does not compile. If everyone may save, say so with `maySave: allowAll`, from
+`index.ts`. Permission covers saving only: `loadDraft` is not restricted.
 
 ## Where things are
 
