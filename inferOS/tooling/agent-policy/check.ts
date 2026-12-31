@@ -9,7 +9,12 @@ import { join, resolve } from 'node:path'
 import type { ProtectedPaths } from './policy.ts'
 
 interface ClaudeSettings {
-  permissions: { allow: string[]; ask: string[]; deny: string[] }
+  permissions: {
+    disableBypassPermissionsMode?: string
+    allow: string[]
+    ask: string[]
+    deny: string[]
+  }
   sandbox: {
     enabled: boolean
     failIfUnavailable: boolean
@@ -53,6 +58,8 @@ export function findGaps(
   for (const path of list.upstream) {
     need(permissions.ask.includes(`Edit(/${path})`), `Claude Code edits ${path} without asking`)
   }
+  need(permissions.disableBypassPermissionsMode === 'disable', 'Claude Code can skip approvals')
+  need(codex.has('approvals_reviewer = "user"'), 'Codex can approve its own requests')
   need(sandbox.enabled && sandbox.failIfUnavailable, 'Claude Code can run without its sandbox')
   need(permissions.ask.includes('Bash(dangerouslyDisableSandbox:true)'),
     'Claude Code can leave its sandbox without asking')

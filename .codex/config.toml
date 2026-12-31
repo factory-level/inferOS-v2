@@ -2,6 +2,8 @@
 # Loads only after you trust the project.
 
 default_permissions = "inferos"
+# Approval requests go to a person, whatever the user settings say.
+approvals_reviewer = "user"
 
 [permissions.inferos]
 description = "Edit the workspace. No secrets, no network, no policy, CI or deployment changes."

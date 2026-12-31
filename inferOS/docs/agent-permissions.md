@@ -22,6 +22,17 @@ data. The sandbox ignores a folder that does not exist yet, so create it first.
 
 To change a denied file, edit it yourself in your editor or shell.
 
+## Who approves
+
+You do, not a model. Two settings in this repo override your own for sessions here:
+
+- `disableBypassPermissionsMode` in `.claude/settings.json` turns off bypass mode.
+- `approvals_reviewer = "user"` in `.codex/config.toml` sends requests to you instead of Codex's AI
+  reviewer.
+
+Claude Code's auto mode still lets a model decide calls that no ask or deny rule covers.
+Expect more prompts here than in your other projects.
+
 ## Where it lives
 
 - [`protected-paths.json`](../tooling/agent-policy/protected-paths.json): the path list.
@@ -56,26 +67,8 @@ These settings stop mistakes. They do not stop someone determined to get past th
 
 - **Hidden commands:** command rules read text. A script that builds a deploy command gets past them.
   Hidden credentials and the network limits are the backstop.
-- **Claude Code's bypass mode:** documented to keep deny rules, ask rules, hooks and the sandbox. It
-  skips the prompt for a new network host, so a sandboxed command can reach any host not denied.
-- **Codex's `auto_review`:** if your user settings have it, an AI reviewer answers approval requests,
-  not you. Denied actions stay denied.
 - **Launch flags:** either client can be started without these settings.
 - **Shell writes to `packages/`** stay possible because builds need them. CI has to catch those.
-
-The repo does not change your own preferences. To close the bypass and `auto_review` gaps, you can add
-one line for each client:
-
-```json
-"permissions": { "disableBypassPermissionsMode": "disable" }
-```
-
-```toml
-approvals_reviewer = "user"
-```
-
-The first goes in `.claude/settings.json`, inside the existing `permissions` block. The second goes at the
-top of `.codex/config.toml`.
 
 ## Live results
 
