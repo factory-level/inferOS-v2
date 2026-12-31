@@ -58,6 +58,8 @@ The [agent policy hook](agent-permissions.md) uses the same list before every ed
 - **Everything else on the list, and new `Stryker disable` comments:** Claude Code asks
   you first, and Codex refuses.
 
+`node inferOS/tooling/protected-files/hook-demo.ts` shows this without starting a client.
+
 The hook gives early feedback. A script can still write to a file behind its back, so
 the CI check decides.
 
