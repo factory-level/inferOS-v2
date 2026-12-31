@@ -5,15 +5,14 @@
 // Mistakes are planted together and each is judged by its own stage, as if it were the only red one.
 // Exits 0 if every case went as expected, 1 if one did not, 2 if something could not be shown.
 
-import { spawn } from 'node:child_process'
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { parseArgs } from 'node:util'
 import { z } from 'zod'
+import { makeClone, run } from './clone.ts'
 import { verify } from './command.ts'
 import { EXIT, overallStatus } from './pipeline.ts'
-import { stageEnvironment } from './process.ts'
 import { formatMarkdown, formatStage } from './report.ts'
 import { git, repositoryRoot, resolveBase } from './repository.ts'
 import { PLANTED_SECRET, SEEDS, type Seed } from './seeds.ts'
@@ -22,28 +21,6 @@ import { STAGES } from './stages.ts'
 const savedReport = z.object({ stages: z.array(z.object({ id: z.string(), status: z.string() })) })
 
 const WAITING = new Set(STAGES.flatMap((stage) => ('waitingFor' in stage ? [stage.id] : [])))
-
-function run(command: string, args: string[], cwd: string): Promise<{ code: number | null; output: string }> {
-  const child = spawn(command, args, { cwd, env: stageEnvironment(), stdio: ['ignore', 'pipe', 'pipe'] })
-  let output = ''
-  child.stdout.setEncoding('utf8').on('data', (chunk: string) => { output += chunk })
-  child.stderr.setEncoding('utf8').on('data', (chunk: string) => { output += chunk })
-  return new Promise((resolve, reject) => {
-    child.on('error', reject)
-    child.on('close', (code) => resolve({ code, output }))
-  })
-}
-
-/** Checks out the committed HEAD of `root` at `clone`, with the packages the checks need. */
-async function makeClone(root: string, clone: string): Promise<string> {
-  git(root, 'clone', '--quiet', '--shared', '--no-checkout', root, clone)
-  git(clone, 'checkout', '--quiet', '--detach', git(root, 'rev-parse', 'HEAD').trimEnd())
-  const install = await run('pnpm', [
-    'install', '--frozen-lockfile', '--prefer-offline', '--filter', 'cloudflare-os', '--filter', '@inferos/core...',
-  ], clone)
-  if (install.code !== 0) throw new Error(`pnpm install failed: ${install.output.slice(-500)}`)
-  return clone
-}
 
 let unexpected = 0
 let notShown = 0
