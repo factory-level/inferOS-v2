@@ -21,6 +21,7 @@ This policy applies to repository work by people, Codex, Claude Code and automat
 | **CI, checks and exceptions** including workflow definitions, review rules, suppression comments, accepted findings and verifier configuration | A change can turn the same defective implementation green. A permanent exception can also conceal future defects. | Identify the guarantee being changed. Replay a planted failure under the proposed rule. For an exception, record its exact scope, justification and invalidation condition. |
 | **Acceptance requirements, golden outputs and generation manifests** | If one change rewrites both the implementation and its expected answer, a regression can become the new specification. A changed manifest can hide output drift. | Confirm the intended behavior independently. Compare old and new examples, review provenance and demonstrate regeneration or replay. |
 | **Dependencies, install scripts, lockfiles and upstream baseline** | A small diff may change executable code across the workspace or redefine which inherited findings are accepted. | Review source, versions, transitive changes, install behavior, compatibility and rollback. Decide whether the new dependency or baseline is warranted. |
+| **Curated library additions, changes, retirement or exceptions** | Reuse can bring third-party code into a new trust boundary. A server helper may collect data, run install scripts or ship different bytes in a browser. | Review the exact package, target, capabilities, artifact and evidence below. A maintainer decides whether to add, narrow, renew, deprecate or revoke the entry. |
 | **Kernel, shared RPC interfaces and breaking domain contracts** | A change can pass locally while breaking an older app, stored record or Gatekeeper that relies on the existing contract. | Identify affected consumers. Review interface changes, old-client tests, migration order and rollback. Keep kernel changes small enough for line-by-line review. |
 | **Authentication, Gatekeeper grants and cross-user access** | A working permission check can implement the wrong entitlement. Only an authorized owner can decide whose data should be accessible. | State the actor, resource, operation and purpose. Demonstrate permitted access, a second user being refused and revocation taking effect. |
 | **Sensitive location sharing, precision, retention or telemetry** | Linked visits can reveal routines even when individual records appear harmless. A valid grant need not justify indefinite storage or precise coordinates. | Decide the minimum useful precision, audience and retention. Show deletion, log redaction and the behavior after a grant is revoked. |
@@ -29,7 +30,18 @@ This policy applies to repository work by people, Codex, Claude Code and automat
 | **Release settings, production rollouts and credentials** | A valid build can target the wrong environment or expose a change to every user. Secret exposure can persist after a rollback. | Review the target, cohort, stop conditions and recovery plan. A human performs the live action. Reference credential names only. Never paste values into requests. |
 | **Unclear requirements, exhausted retries or a budget extension** | More attempts cannot resolve conflicting intentions. Continuing after a limit spends resources beyond the agreed scope. | Summarize the uncertainty or repeated failure, attempts, time and known spend. The task owner clarifies, stops or grants a bounded extension with a reason. Never reset the counter by renaming the task. |
 
-The first ten rows govern changes or actions. The last row is a task handoff. A budget extension does not approve a protected change. Existing client prompts for pushes, network access and installs still apply. A routine edit to an implementation needs no additional escalation just because it has tests.
+The final row is a task handoff. The other rows govern changes or actions. A budget extension does not approve a protected change. Existing client prompts for pushes, network access and installs still apply. A routine edit to an implementation needs no additional escalation just because it has tests.
+
+## Selecting a curated library
+
+Use the [catalog and request template](https://github.com/factory-level/inferOS-v2/pull/26) for new selections. Until the catalog is available, keep the existing dependency rules and review new selections manually.
+
+- **Proceed** when an already available, active entry covers the exact release, integrity, export, license, purpose, target, runtime, capabilities and any shipped bundle. Confirm a current reviewed base and all applicable checks. Ordinary reuse within scope needs no extra selection prompt.
+- **Escalate once** for a new library, upgrade, catalog edit, expired review, exception or changed use. Include copied or bundled third-party code even when the lockfile is unchanged. Group this with any related dependency or access change for the same task and revision. Keep install permission, merge review and product consent separate.
+- **Provide evidence** of the existing alternatives, maintainer health, source, license obligations, install scripts, dependency changes, advisory status, size, compatibility and rollback. Name the owner, affected consumers, review date and any exception expiry. For redistribution, include the artifact digest, SBOM, provenance, allowed API and evidence that out-of-scope access stays denied.
+- **Stop** on a revoked version, deprecated selection, integrity mismatch, missing mandatory evidence or a failed check. Restore evidence or use a reviewed replacement. Identify existing copies and verify migration or rollback. Changing a catalog entry cannot recall shipped code.
+
+For example, approving offline geometry calculations in a repository adapter does not authorize exposing the library to a generated map. A Gadget client, Gadget server and bundled blueprint each need their own scoped decision. Sharing precise coordinates or contacting a tile provider also requires the relevant product authorization.
 
 ## Ask once and resume safely
 
@@ -62,6 +74,7 @@ The following work applies [Lauren Tan’s engineering checklist](https://x.com/
 | Formal methods | Bounded approval model and a focused proof experiment with explicit assumptions | FAC-546, FAC-547 |
 | Runtime | Invariants, sanitized traces, deterministic replay, flags and simulated canary rollback | FAC-543, FAC-544, FAC-545 |
 | Feedback | Isolated builds, edit latency, actionable failures and evidence tied to one revision | FAC-536, FAC-537, FAC-549 |
+| Curated libraries | Exact-scope reuse, human review for changes, artifact reconciliation, expiration and revocation | FAC-534, FAC-556, FAC-558 |
 | Agent judgment | Held-out comparisons of rules, skills and handoff behavior in both clients | FAC-548 |
 
 Use synthetic fixtures in M0.1. Each required check needs a passing example, a deliberate failure, a corrected rerun and an unavailable case. Preserve the distinction between an advisory result, an incomplete run and a passing check. A proof about a model only covers its stated assumptions.
