@@ -11,6 +11,9 @@ import {
 
 const FOLDER = 'generated'
 
+/** Leaves out the copies of our files that a failed mutation run (law 07) can leave behind. */
+const listOwnFiles = (root: string) => listFiles(root, '', (name) => name === '.stryker-tmp')
+
 export interface Problem {
   /** Relative to the root that was checked. */
   file: string
@@ -34,7 +37,7 @@ interface Listed {
  * is set. Never changes a file that no manifest lists. Throws if it cannot reach a verdict.
  */
 export async function processOutputs(root: string, { write }: { write: boolean }): Promise<Report> {
-  const files = listFiles(root)
+  const files = listOwnFiles(root)
   const listed = listOutputs(root, files)
   const report: Report = { outputs: listed.length, written: [], problems: [] }
 
@@ -75,7 +78,7 @@ export async function processOutputs(root: string, { write }: { write: boolean }
 
 /** The files a regeneration can rebuild from nothing, relative to `root`. */
 export function renderedFiles(root: string): string[] {
-  return listOutputs(root, listFiles(root))
+  return listOutputs(root, listOwnFiles(root))
     .filter(({ output }) => output.kind === 'rendered')
     .map(({ folder, output }) => toPath(relative(root, join(folder, output.output))))
 }

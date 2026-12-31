@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { z } from 'zod'
@@ -14,13 +14,18 @@ const APPROVED = [
   'Bash(node inferOS/tooling/mutation-report/cli.ts *)', 'Bash(node inferOS/tooling/duplicates/src/cli.ts check *)',
 ]
 
+/** Drops paths inside another one. Codex's sandbox cannot start when it has to hide both. */
+export const outermost = (paths: readonly string[]): string[] =>
+  paths.filter((path) => !paths.some((other) => path.startsWith(`${other}/`)))
+
 /** Places that hold the original code or another client's work: every other checkout, and old sessions. */
 export function otherCheckouts(): string[] {
   const root = repositoryRoot(process.cwd())
   const worktrees = git(root, 'worktree', 'list', '--porcelain').split('\n')
     .filter((line) => line.startsWith('worktree ')).map((line) => line.slice('worktree '.length))
-  return [...worktrees, git(root, 'rev-parse', '--path-format=absolute', '--git-common-dir'),
+  const all = [...worktrees, git(root, 'rev-parse', '--path-format=absolute', '--git-common-dir'),
     join(homedir(), '.claude', 'projects'), join(homedir(), '.codex', 'sessions')]
+  return outermost(all.filter((path) => existsSync(path)))
 }
 
 /**

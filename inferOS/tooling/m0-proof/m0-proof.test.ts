@@ -2,6 +2,7 @@ import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { expect, it } from 'vitest'
+import { outermost } from './client-args.ts'
 import { LAWS } from './matrix.ts'
 import { readRecords, saveRecord, type RunRecord } from './records.ts'
 import { formatResults } from './report.ts'
@@ -94,4 +95,8 @@ it('proves a law only when nothing is open, here or elsewhere', () => {
   expect(open.proven).toBe(false)
   expect(open.lines.at(-2)).toContain('unverified: live run')
   expect(open.lines.at(-1)).toMatch(/^NOT PROVEN/)
+})
+
+it('hides a folder once, not also what is inside it', () => {
+  expect(outermost(['/a', '/a/.git', '/ab', '/c/d'])).toEqual(['/a', '/ab', '/c/d'])
 })
