@@ -1,6 +1,7 @@
 import { execFileSync } from 'node:child_process'
 import { lstatSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
+import type { Release } from '../../domains/change-approval/index.ts'
 import { EXIT } from '../shared/verdict.ts'
 import { findProtectedEdits, isSource, type Edit } from './protected.ts'
 
@@ -17,8 +18,13 @@ export interface Range {
   approved?: boolean
 }
 
-/** Checks everything that changed since `head` left `base`, and returns an exit code. */
-export function runDiffCheck(root: string, { base, head, approved = false }: Range, print: (line: string) => void): number {
+/**
+ * Checks everything that changed since `head` left `base`, and returns an exit code. With `decide`,
+ * only its answer can release a protected change.
+ */
+export function runDiffCheck(
+  root: string, { base, head, approved = false }: Range, print: (line: string) => void, decide?: () => Release,
+): number {
   try {
     const edits = readEdits(root, base, head)
     const findings = findProtectedEdits(edits)
@@ -26,6 +32,16 @@ export function runDiffCheck(root: string, { base, head, approved = false }: Ran
     if (findings.length === 0) {
       print(`${LAW}: passed, no protected change in ${edits.length} files`)
       return EXIT.clean
+    }
+    if (decide !== undefined) {
+      const answer = decide()
+      if (answer.release) {
+        print(`${LAW}: passed, a signed decision approved ${findings.length} protected change(s), operation ${answer.operationId}`)
+        return EXIT.clean
+      }
+      if (answer.reason === 'state-unavailable') throw new Error('the state of the pull request is not known')
+      print(`${LAW}: failed, ${findings.length} protected change(s) without a valid approval: ${answer.reason}. See inferOS/docs/change-approval.md`)
+      return EXIT.violation
     }
     if (approved) {
       print(`${LAW}: passed, a maintainer approved ${findings.length} protected change(s)`)

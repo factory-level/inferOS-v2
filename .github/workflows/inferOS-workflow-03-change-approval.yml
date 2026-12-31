@@ -1,0 +1,62 @@
+# Law 03: a protected change needs an approval signed by a registered key.
+# inferOS/docs/change-approval.md says how to sign, and what this cannot stop.
+name: inferOS-workflow-03-change-approval
+
+# `pull_request_target` runs this file as it is on the base side, so a pull request cannot change it for
+# itself. For that reason, never run, install or build anything from the pull request here.
+on:
+  pull_request_target:
+    branches: [main]
+    types: [opened, reopened, synchronize, edited]
+
+permissions:
+  contents: read
+  pull-requests: read
+  checks: read
+
+env:
+  NODE_VERSION: "24.19.0"
+
+jobs:
+  # No `if`: GitHub counts a skipped required check as passed.
+  approval:
+    name: inferOS-workflow-03-change-approval
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      # The branch and not the event's commit, so that a later run sees the current keys and rules.
+      - name: Check out the tip of main
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/heads/main
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: voidzero-dev/setup-vp@cab1ab9eaff52d4857875f4f2c016e36af8f2c76 # v1.22.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: false
+          run-install: false
+
+      - name: Save what GitHub knows about the pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: repos/${{ github.repository }}
+          NUMBER: ${{ github.event.pull_request.number }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+          EVIDENCE: ${{ runner.temp }}/evidence
+        run: |
+          mkdir "$EVIDENCE"
+          gh api "$REPOSITORY/pulls/$NUMBER" > "$EVIDENCE/pull.json"
+          gh api --paginate --slurp "$REPOSITORY/issues/$NUMBER/comments?per_page=100" > "$EVIDENCE/comments.json"
+          gh api --paginate --slurp "$REPOSITORY/commits/$HEAD/check-runs?per_page=100" > "$EVIDENCE/checks.json"
+
+      # The pull request's commits are only read, never checked out.
+      - name: Check protected files
+        env:
+          HEAD: ${{ github.event.pull_request.head.sha }}
+          EVIDENCE: ${{ runner.temp }}/evidence
+        run: |
+          git fetch --no-tags origin "$HEAD"
+          node inferOS/tooling/protected-files/cli.ts --event "$GITHUB_EVENT_PATH" --evidence "$EVIDENCE"

@@ -4,9 +4,9 @@ The rule that decides whether a reviewed change may go ahead, in
 [`domains/change-approval`](../domains/change-approval/index.ts). It belongs to FAC-534 and follows the
 [escalation rules](../../ESCALATION_RULES.md).
 
-**Nothing enforces it yet.** No hook, command or CI job calls it, so it cannot stop a merge. Until a
-maintainer lands those parts and the branch settings, the label described under
-[protected files](import-fences.md#approving-a-change) still decides.
+**It does not decide merges yet.** The CI job `inferOS-workflow-03-change-approval` applies it and shows
+the result, but the label described under [protected files](import-fences.md#approving-a-change) still
+decides. [Switching over](#switching-over) says what has to happen first.
 
 ## The rule
 
@@ -47,12 +47,41 @@ caller that calls an agent a human, or a missing check passed. The caller must:
 An approval covers one operation. It never permits deploying, reading secrets or anything else that
 agents are denied.
 
-## How a person will decide
+## How a person decides
 
 One person maintains this fork, with one GitHub account that the agents' pull requests also use. GitHub
-therefore cannot tell reviewer and author apart. The plan is a **signature** instead: the person signs
-the verdict, scope, time and reason with an SSH key that has a passphrase and is kept for this only. The
-checker reads the registered keys from the base commit. How the signature travels does not matter.
+therefore cannot tell reviewer and author apart. A **signature** can: the person signs the verdict,
+scope, time and reason with an SSH key that has a passphrase and is kept for this only.
+
+Make the key once, in your own terminal, never through an agent:
+
+```sh
+install -d -m 700 ~/.ssh/inferos-approval
+ssh-keygen -t ed25519 -a 100 -C inferos-approval -f ~/.ssh/inferos-approval/key
+printf 'maintainer namespaces="inferos-change-approval" %s\n' "$(cat ~/.ssh/inferos-approval/key.pub)"
+```
+
+Add the printed line to
+[`allowed-signers`](../tooling/protected-files/approvals/allowed-signers). Make a second key the same way,
+keep it offline and register it too. It is the way back if you lose the first.
+
+To decide about a pull request, wait for its other checks. Then, from a clean checkout of `main`:
+
+```sh
+git fetch origin main <head commit> && git checkout --detach origin/main
+git diff origin/main...<head commit>
+node inferOS/tooling/protected-files/statement-cli.ts --pull <number> --head <head commit> --reason "<why>" > decision.txt
+cat decision.txt
+env -u SSH_AUTH_SOCK ssh-keygen -Y sign -n inferos-change-approval -f ~/.ssh/inferos-approval/key decision.txt
+```
+
+Paste `decision.txt` and `decision.txt.sig` into one comment on the pull request, inside a code block.
+Then run the job again from the pull request's checks. A comment does not start it. Use
+`--verdict reject` or `request-changes` to refuse. A signed refusal outranks an approval of the same scope.
+
+The job reads the keys, the checker and this rule from the tip of `main`, so a pull request cannot
+register its own key or relax the check for itself. It works out the scope again and believes nothing in
+the comment but a valid signature.
 
 This differs from FAC-534, which asks for a separate identity for the agent's pull requests. A signature
 shows that **someone with the passphrase approved this exact scope**, and no more:
@@ -64,6 +93,45 @@ shows that **someone with the passphrase approved this exact scope**, and no mor
 - Whoever can use the GitHub account can delete a comment, and with it a signed rejection. To withdraw
   an approval for certain, push a new commit or withdraw the key.
 - No program can tell whether a key belongs to a person. Never register one that an agent can use.
+
+## Using an approval once
+
+GitHub's own record of the pull request is the claim for a merge. Open means unused and merged means
+used. Anything else, or an answer that cannot be read, stops the merge. GitHub merges a pull request only
+once, and the scope names one pull request, so a copied signature is worth nothing elsewhere.
+
+No other operation has a claim store. A file on this computer would not do, because an agent could write
+it. FAC-547 and FAC-548 have to settle that before anything but a merge relies on `operationId`.
+
+## What only GitHub settings can guarantee
+
+- **That a failed check stops a merge.** Require this job on `main`, without bypass.
+- **That the base is still the reviewed one.** A passed check stays green when `main` moves. Require
+  branches to be up to date before merging.
+- **That the check of this name is this job.** A pull request can add its own workflow with a job of the
+  same name. That is an edit under `.github/`, so read it before you sign. The ruleset rule **Require
+  workflows to pass before merging** closes it, if our plan has it.
+
+Whoever can use the maintainer's account can also change these settings. So keep an agent away from it.
+
+## Switching over
+
+1. Merge the checker with an empty key list. The label still decides.
+2. Register your two public keys in a pull request of their own, still by label.
+3. Open a pull request with a protected change, sign it, and see the job pass. Push once more and see it fail.
+4. Require the job on `main`. Stop requiring the old protected files job, if you did.
+5. Merge the pull request that takes the label's power away. It needs a signature itself.
+
+## If you lose a key
+
+- **You have the other key.** Open a pull request that puts the lost public key in
+  [`revoked-keys`](../tooling/protected-files/approvals/revoked-keys) and registers a new one. Sign it with
+  the key you still have.
+- **You have neither.** No signature can approve anything, not even a new key. Stop requiring the job in the
+  settings of `main`, merge one pull request that only revokes the old keys and registers new ones, and
+  require the job again at once. Then sign a test pull request. Only someone who administers the
+  repository can do this, and it leaves a trace in its audit log.
+- **Somebody else may have it.** Revoke it first, then look at what was merged since you last had it alone.
 
 ## When the base branch moves
 

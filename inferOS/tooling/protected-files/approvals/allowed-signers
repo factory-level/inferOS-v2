@@ -1,0 +1,3 @@
+# Keys that may approve protected changes. While this lists none, no signature can approve anything.
+# One per line: maintainer namespaces="inferos-change-approval" ssh-ed25519 AAAA...
+# Never add a key that an agent can use. inferOS/docs/change-approval.md says how to make one.
