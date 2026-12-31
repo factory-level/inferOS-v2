@@ -1,0 +1,68 @@
+name: inferOS-workflow-11-one-pipeline
+
+# Runs the same command as a developer: `make check`. See inferOS/docs/verification.md.
+# `pull_request` only: it gives code from a fork no secrets and a read-only token.
+on:
+  pull_request:
+  push:
+    branches: [main, m0]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: inferos-one-pipeline-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
+
+jobs:
+  # One job without an `if`, because GitHub counts a skipped required check as passed.
+  verify:
+    name: inferOS-workflow-11-one-pipeline
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # The checks compare with the base commit and with the pinned upstream commit.
+          fetch-depth: 0
+
+      - name: Enable Corepack
+        run: corepack enable
+
+      - name: Set up Vite+, Node.js and dependencies
+        uses: voidzero-dev/setup-vp@cab1ab9eaff52d4857875f4f2c016e36af8f2c76 # v1.22.0
+        with:
+          node-version: "24.19.0"
+          cache: false
+          run-install: true
+
+      - name: Install the pinned Gitleaks
+        run: node inferOS/tooling/verify/gitleaks.ts
+
+      # The index grows with the code, so each run saves its own and starts from the newest.
+      - name: Restore the duplicate index and its model
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/inferos/duplicates
+          key: inferos-duplicates-${{ hashFiles('inferOS/tooling/duplicates/src/models.ts') }}-${{ github.sha }}
+          restore-keys: inferos-duplicates-${{ hashFiles('inferOS/tooling/duplicates/src/models.ts') }}-
+
+      - name: Download the duplicate model
+        run: node inferOS/tooling/duplicates/src/cli.ts download
+
+      - name: Run every check
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: >-
+          node inferOS/tooling/verify/cli.ts full --base "$BASE"
+          --report "$RUNNER_TEMP/inferos-checks.json" --summary "$GITHUB_STEP_SUMMARY"
+
+      - name: Publish the redacted report
+        if: ${{ always() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: inferos-checks
+          path: ${{ runner.temp }}/inferos-checks.json
+          if-no-files-found: error

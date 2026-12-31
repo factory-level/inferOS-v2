@@ -12,6 +12,7 @@ first of these that works, and keep the edit to the few lines needed.
 - **New files in `.github/workflows/`**: add ours beside upstream's, with an
   `inferOS-workflow-` prefix. Checks for a law use its ID from the
   [README](../README.md#the-12-laws).
+- **`Makefile`**: `make check` and `make check-fast`. Upstream has no Makefile.
 
 ## Small edits to upstream files
 

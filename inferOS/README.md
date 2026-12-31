@@ -65,6 +65,7 @@ name, so ours are easy to tell apart from upstream's.
 11. **`inferOS-workflow-11-one-pipeline`**
     **One feedback loop.** Hooks and CI run the same pipeline: types, imports,
     duplicates, tests and security. A skipped check is never a pass. (FAC-505)
+    See [verification](docs/verification.md).
 12. **`inferOS-workflow-12-retry-limits`**
     **No infinite retries.** Attempts, time and spend are capped. At the limit,
     the agent stops and hands over its diff and errors. (FAC-506)
