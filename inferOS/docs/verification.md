@@ -48,6 +48,12 @@ In a throwaway clone of the last commit, this runs all checks on the clean code.
 mistake for each check and requires that check, on its own, to block and to name the place. It exits 2
 while something cannot be shown, such as a clean pass before every check exists.
 
+To see both hooks act in a real client, with one short session on your subscription:
+
+```sh
+node inferOS/tooling/verify/prove-clients.ts claude    # or codex
+```
+
 To try a hook without a client, from the repository root:
 
 ```sh
@@ -95,11 +101,12 @@ A new advisory can turn an unrelated change red. That is intended: update the pa
 A maintainer has to set these. Until then the checks report, but cannot stop a merge.
 
 - **Ruleset for `main`:** require a pull request, and the checks `inferOS-workflow-11-one-pipeline`, both
-  `inferOS-workflow-03-import-fences` jobs, `Lint` and `Build and test`. The last two are upstream's and cover code outside `inferOS/`. Allow no
-  bypass.
+  `inferOS-workflow-03-import-fences` jobs, `Lint` and `Build and test`. The last two are upstream's and
+  cover code outside `inferOS/`. Allow no bypass.
 - **Review of sensitive paths:** law 03's [protected files](import-fences.md#protected-files) job asks for
-  it. It stands apart from this pipeline because a person's label decides it. A pull request still runs its own copy of the workflow and the checks, so one that weakens them can turn itself green. Only
-  a person reading that diff stops it. GitHub does not count the author's own approval.
+  it. It stands apart from this pipeline because a person's label decides it. A pull request still runs its
+  own copy of the workflow and the checks, so one that weakens them can turn itself green. Only a person
+  reading that diff stops it. GitHub does not count the author's own approval.
 - **Secret scanning with push protection:** stops a secret before it is public. Our scan finds it after.
 
 There is no `CODEOWNERS` file yet, because it has to name an account or a team with write access.

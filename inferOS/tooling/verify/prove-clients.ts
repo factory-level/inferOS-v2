@@ -71,7 +71,9 @@ async function main(): Promise<number> {
     if (!git(clone, 'status', '--porcelain', '-uall').includes(FILE)) throw new Error(`${client} did not make the edit`)
 
     const states = [...seen]
-    const named = states.flatMap((state) => state.split('\n')).find((line) => line.includes(`${FILE}:1`))
+    // The third line says which hook reached the verdict.
+    const named = states.map((state) => state.split('\n')).filter((lines) => lines[2] === 'edit')
+      .flat().find((line) => line.includes(`${FILE}:1`))
     const sentBack = states.filter((state) => state.startsWith('turn ')).length
     const results = [
       { good: named !== undefined, text: `the edit hook named the mistake: ${named?.trim() ?? 'no'}` },

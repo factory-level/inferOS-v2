@@ -66,23 +66,23 @@ function readVerdict(root: string): Verdict | undefined {
   } catch {
     return undefined
   }
-  const [state = '', status, ...message] = lines
+  const [state = '', status, _event, ...message] = lines
   // A check that could not run may work the next time, so that verdict is never reused.
   if (status !== 'passed' && status !== 'failed') return undefined
   return { fingerprint: state, status, message: message.join('\n') }
 }
 
-function saveVerdict(root: string, verdict: Verdict): void {
+/** Also records which hook reached the verdict, so that prove-clients.ts can tell them apart. */
+function saveVerdict(root: string, event: HookEvent, { fingerprint: state, status, message }: Verdict): void {
   try {
-    writeFileSync(
-      stateFile('verdict', root), [verdict.fingerprint, verdict.status, verdict.message].join('\n'), { mode: 0o600 })
+    writeFileSync(stateFile('verdict', root), [state, status, event, message].join('\n'), { mode: 0o600 })
   } catch {
     // It only saves time. Without it, the next hook runs the checks again.
   }
 }
 
 /** Runs the fast checks, or reuses the last verdict if nothing changed since. */
-async function judge(root: string): Promise<{ verdict: Verdict; repeated: boolean }> {
+async function judge(root: string, event: HookEvent): Promise<{ verdict: Verdict; repeated: boolean }> {
   const state = fingerprint(root)
   const known = readVerdict(root)
   if (known?.fingerprint === state) return { verdict: known, repeated: true }
@@ -92,7 +92,7 @@ async function judge(root: string): Promise<{ verdict: Verdict; repeated: boolea
   }
   const report = await verify(root, 'fast', { base, signal: AbortSignal.timeout(TIME_LIMIT_MILLISECONDS) })
   const verdict: Verdict = { fingerprint: state, status: report.status, message: describe(report) }
-  saveVerdict(root, verdict)
+  saveVerdict(root, event, verdict)
   return { verdict, repeated: false }
 }
 
@@ -103,7 +103,7 @@ export async function respond(event: HookEvent, input: string): Promise<HookResp
   // would add attempts that nobody counts.
   if (event === 'stop' && process.env[INSIDE_AGENT_TASK] !== undefined) return SILENT
   const root = repositoryRoot(cwd)
-  const { verdict, repeated } = await judge(root)
+  const { verdict, repeated } = await judge(root, event)
   // Most shell commands change nothing, and the agent has already heard this verdict.
   if (event === 'edit') return verdict.status === 'passed' || repeated ? SILENT : sendBack(verdict.message)
 
