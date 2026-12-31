@@ -3,13 +3,12 @@
 Law 11, `inferOS-workflow-11-one-pipeline`: hooks, people and CI run the same checks, and a check
 that did not run is never a pass.
 
-> Three checks do not exist yet: `duplicates` (FAC-496), `regressions` and `mutation` (FAC-501). They
-> count as not run, so the whole set stays red until they land.
-
 ## Run it
 
 ```sh
-node inferOS/tooling/verify/gitleaks.ts    # once: installs the pinned secret scanner
+node inferOS/tooling/verify/gitleaks.ts                # once: installs the pinned secret scanner
+node inferOS/tooling/duplicates/src/cli.ts download    # once: the model of the duplicate check
+node inferOS/tooling/duplicates/src/cli.ts index       # once: takes over an hour, can be resumed
 
 make check-fast    # what runs after an edit
 make check         # everything, as in CI
@@ -46,7 +45,7 @@ node inferOS/tooling/verify/prove.ts --stage types    # one check
 
 In a throwaway clone of the last commit, this runs all checks on the clean code. It then plants a
 mistake for each check and requires that check, on its own, to block and to name the place. It exits 2
-while something cannot be shown, such as a clean pass before every check exists.
+while a check has no planted mistake.
 
 To see both hooks act in a real client, with one short session on your subscription:
 
@@ -75,6 +74,16 @@ the shell counts too.
 
 Hooks are quick feedback, not the gate. They can be switched off, and Codex skips a hook until you
 approve it with `/hooks`. CI does not depend on them.
+
+## In CI
+
+- **Our tests** run only in this pipeline's job. `inferOS/vite.config.ts` declares no `test` task, so
+  upstream's test jobs and `pnpm test` leave them out. A failing, skipped or missing test blocks.
+- **The duplicate index** takes over an hour to build, so `inferOS-workflow-11-duplicate-index` builds it
+  after each merge and caches it. Pull requests embed only what is new. Without a cached index the check
+  reports that it did not run, which blocks. Start that workflow by hand if the cache is gone.
+- **Mutation tests** cover only the files listed in `inferOS/stryker.config.json`, about 20 seconds
+  today. If they pass 5 minutes, move them to a second required job.
 
 ## What gets published
 

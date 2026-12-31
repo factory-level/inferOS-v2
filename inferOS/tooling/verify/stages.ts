@@ -12,31 +12,25 @@ export interface StageContext {
   base: string
 }
 
-interface StageBase {
+/**
+ * The command is a Node script and its arguments, from the repository root. It exits 0 for a pass, 1 for
+ * a violation and 2 when it could not run.
+ */
+export interface Stage {
   id: string
   /** The law it enforces, by its number in inferOS/README.md. */
   law: string
   set: StageSet
-}
-
-/**
- * A stage with a command. The command is a Node script and its arguments, from the repository root.
- * It exits 0 for a pass, 1 for a violation and 2 when it could not run.
- */
-export interface ReadyStage extends StageBase {
   command: (context: StageContext) => [script: string, ...args: string[]]
   timeoutSeconds: number
 }
 
-/** A required stage whose check has not landed. It blocks like any stage that could not run. */
-export interface WaitingStage extends StageBase {
-  waitingFor: string
-}
-
-export type Stage = ReadyStage | WaitingStage
-
 const TOOLING = 'inferOS/tooling'
-const adapter = (name: string): ReadyStage['command'] =>
+
+/** A change this large is rare. More than that means the index is missing, which takes over an hour to build. */
+const MAX_NEW_FUNCTIONS = '1000'
+
+const adapter = (name: string): Stage['command'] =>
   ({ base }) => [`${TOOLING}/verify/adapter.ts`, name, base]
 
 export const STAGES: readonly Stage[] = [
@@ -50,7 +44,13 @@ export const STAGES: readonly Stage[] = [
     id: 'entry-points', law: '05-deep-interfaces', set: 'fast', timeoutSeconds: 30,
     command: () => [`${TOOLING}/deep-interfaces/check-entry-points.ts`],
   },
-  { id: 'duplicates', law: '02-no-duplicates', set: 'fast', waitingFor: 'FAC-496' },
+  {
+    id: 'duplicates', law: '02-no-duplicates', set: 'fast', timeoutSeconds: 1200,
+    command: ({ set, base }) => [
+      `${TOOLING}/duplicates/src/cli.ts`, 'check',
+      ...(set === 'full' ? ['--all', '--max-new', MAX_NEW_FUNCTIONS] : ['--changed', base]),
+    ],
+  },
   {
     id: 'imports', law: '03-import-fences', set: 'fast', timeoutSeconds: 60,
     command: () => [`${TOOLING}/import-fences/cli.ts`],
@@ -71,8 +71,14 @@ export const STAGES: readonly Stage[] = [
     id: 'generated', law: '06-regenerate', set: 'full', timeoutSeconds: 60,
     command: () => [`${TOOLING}/regenerate/cli.ts`, '--check'],
   },
-  { id: 'regressions', law: '07-test-the-tests', set: 'full', waitingFor: 'FAC-501' },
-  { id: 'mutation', law: '07-test-the-tests', set: 'full', waitingFor: 'FAC-501' },
+  {
+    id: 'regressions', law: '07-test-the-tests', set: 'full', timeoutSeconds: 60,
+    command: () => [`${TOOLING}/test-the-tests/cli.ts`, 'replay'],
+  },
+  {
+    id: 'mutation', law: '07-test-the-tests', set: 'full', timeoutSeconds: 600,
+    command: () => [`${TOOLING}/mutation-report/cli.ts`],
+  },
   {
     id: 'acceptance', law: '08-acceptance-tests', set: 'full', timeoutSeconds: 60,
     command: () => [`${TOOLING}/acceptance/cli.ts`],

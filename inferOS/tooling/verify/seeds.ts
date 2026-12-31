@@ -11,7 +11,7 @@ export interface Seed {
   names: string
   plant: (root: string) => void
   /** Mistakes of one round are planted together, so they must not hide each other. */
-  round: 1 | 2 | 3
+  round: 1 | 2 | 3 | 4
 }
 
 const write = (file: string, text: string) => (root: string) => {
@@ -61,6 +61,18 @@ snapshots:
   lodash@4.17.20: {}
 `
 
+// The same work as `privatePart` in the entry-point check, written another way.
+const RESTRUCTURED_COPY = `export function mayReach(source: string, wanted: string): boolean {
+  const hit = /(?:^|\\/)domains\\/([^/]+)(?:\\/(.+))?$/.exec(wanted)
+  if (hit === null) return true
+  const area = hit[1] ?? ''
+  const name = (hit[2] ?? 'index').replace(/\\.[cm]?[jt]s$/, '')
+  if (source.startsWith(\`domains/\${area}/\`) || name === 'index') return true
+  if (name === 'adapter') return source.startsWith('infra/')
+  return name === 'contract' && /\\.test\\.[jt]sx?$/.test(source)
+}
+`
+
 export const SEEDS: readonly Seed[] = [
   {
     round: 1, stage: 'types', mistake: 'a string where a number belongs', expected: 'failed',
@@ -80,6 +92,11 @@ export const SEEDS: readonly Seed[] = [
     round: 1, stage: 'imports', mistake: 'a library that imports from apps', expected: 'failed',
     names: `${PLANTED}-import.ts`,
     plant: write(`${PLANTED}-import.ts`, "export * from '../apps/draft-form/save-form.ts'\n"),
+  },
+  {
+    round: 1, stage: 'duplicates', mistake: 'a renamed and restructured copy of a function', expected: 'failed',
+    names: `${PLANTED}-copy.ts`,
+    plant: write(`${PLANTED}-copy.ts`, RESTRUCTURED_COPY),
   },
   {
     round: 1, stage: 'lint', mistake: 'an unused variable', expected: 'failed', names: `${PLANTED}-lint.ts:1`,
@@ -147,6 +164,16 @@ export const SEEDS: readonly Seed[] = [
     names: 'FAIL  DRAFT-004',
     plant: replace('inferOS/domains/drafts/save.ts',
       "      if (!maySave(parsed.data.draftId)) return { ok: false, error: { code: 'denied' } }\n", ''),
+  },
+  {
+    round: 3, stage: 'regressions', mistake: 'an old bug that came back', expected: 'failed',
+    names: 'memory: the case found on bad-skips-permission',
+    plant: () => { /* The missing permission check above is that bug. */ },
+  },
+  {
+    round: 4, stage: 'mutation', mistake: 'code that no test looks at', expected: 'failed',
+    names: 'domains/drafts/save.ts:',
+    plant: append('inferOS/domains/drafts/save.ts', '\nexport const planted = (count: number): boolean => count > 1\n'),
   },
   {
     round: 3, stage: 'instructions', mistake: 'a check that is missing', expected: 'incomplete', names: 'is missing',

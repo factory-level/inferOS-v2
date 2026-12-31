@@ -41,17 +41,16 @@ jobs:
       - name: Install the pinned Gitleaks
         run: node inferOS/tooling/verify/gitleaks.ts
 
-      # The index grows with the code, so each run saves its own and starts from the newest.
+      # inferOS-workflow-11-duplicate-index.yml builds the index. Without it, the check reports that it
+      # did not run, because building it here would take over an hour.
       - name: Restore the duplicate index and its model
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/inferos/duplicates
-          key: inferos-duplicates-${{ hashFiles('inferOS/tooling/duplicates/src/models.ts') }}-${{ github.sha }}
+          key: inferos-duplicates-${{ hashFiles('inferOS/tooling/duplicates/src/models.ts') }}-none
           restore-keys: inferos-duplicates-${{ hashFiles('inferOS/tooling/duplicates/src/models.ts') }}-
 
-      # Until FAC-496 lands there is nothing to download, and its check reports that it did not run.
       - name: Download the duplicate model
-        if: ${{ hashFiles('inferOS/tooling/duplicates/src/models.ts') != '' }}
         run: node inferOS/tooling/duplicates/src/cli.ts download
 
       - name: Run every check

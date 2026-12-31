@@ -49,7 +49,6 @@ export async function verify(
 function runOneStage(root: string, id: string | undefined, requestedBase?: string): number {
   const stage = STAGES.find((candidate) => candidate.id === id)
   if (stage === undefined) throw new Error(`choose a stage: ${STAGES.map((each) => each.id).join(', ')}`)
-  if ('waitingFor' in stage) throw new Error(`${stage.id} does not exist yet (${stage.waitingFor})`)
   const command = stage.command({ set: 'full', base: resolveBase(root, requestedBase) })
   const { status, error } = spawnSync(process.execPath, command, {
     cwd: root, env: stageEnvironment(), stdio: 'inherit', timeout: stage.timeoutSeconds * 1000,
@@ -69,8 +68,7 @@ export async function main(args: string[]): Promise<number> {
   if (rest.length > 0 || (id !== undefined && action !== 'stage')) throw new Error(USAGE)
   if (action === 'list') {
     for (const stage of STAGES) {
-      const note = 'waitingFor' in stage ? `  waiting for ${stage.waitingFor}` : ''
-      console.log(`${stage.id.padEnd(17)}${stage.set}  inferOS-workflow-${stage.law}${note}`)
+      console.log(`${stage.id.padEnd(17)}${stage.set}  inferOS-workflow-${stage.law}`)
     }
     return EXIT.passed
   }

@@ -5,11 +5,10 @@
 // Mistakes are planted together and each is judged by its own stage, as if it were the only red one.
 // Exits 0 if every case went as expected, 1 if one did not, 2 if something could not be shown.
 
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { parseArgs } from 'node:util'
-import { z } from 'zod'
 import { makeClone, run } from './clone.ts'
 import { verify } from './command.ts'
 import { EXIT, overallStatus } from './pipeline.ts'
@@ -17,10 +16,6 @@ import { formatMarkdown, formatStage } from './report.ts'
 import { git, repositoryRoot, resolveBase } from './repository.ts'
 import { PLANTED_SECRET, SEEDS, type Seed } from './seeds.ts'
 import { STAGES } from './stages.ts'
-
-const savedReport = z.object({ stages: z.array(z.object({ id: z.string(), status: z.string() })) })
-
-const WAITING = new Set(STAGES.flatMap((stage) => ('waitingFor' in stage ? [stage.id] : [])))
 
 let unexpected = 0
 let notShown = 0
@@ -32,16 +27,8 @@ function tell(good: boolean, text: string): void {
 
 /** Runs the real command on the clone as it is. */
 async function proveClean(clone: string, base: string): Promise<void> {
-  const file = join(clone, '..', 'report.json')
   const { code, output } = await run(
-    process.execPath, ['inferOS/tooling/verify/cli.ts', 'full', '--base', base, '--report', file], clone)
-  const json: unknown = JSON.parse(readFileSync(file, 'utf8'))
-  const red = savedReport.parse(json).stages.filter(({ status }) => status !== 'passed')
-  if (code === EXIT.incomplete && red.length > 0 && red.every(({ id }) => WAITING.has(id))) {
-    notShown += 1
-    console.log(`NOT SHOWN   no mistake: exit 2, because these checks do not exist yet: ${red.map(({ id }) => id).join(', ')}`)
-    return
-  }
+    process.execPath, ['inferOS/tooling/verify/cli.ts', 'full', '--base', base], clone)
   tell(code === EXIT.passed, `no mistake: exit ${code}`)
   if (code !== EXIT.passed) console.log(output)
 }
@@ -85,7 +72,7 @@ async function main(): Promise<number> {
       ? makeClone(root, join(scratch, 'clean')).then((clone) => proveClean(clone, base))
       : undefined
     const planted = makeClone(root, join(scratch, 'planted')).then(async (clone) => {
-      for (const round of [1, 2, 3]) {
+      for (const round of [1, 2, 3, 4]) {
         const together = seeds.filter((seed) => seed.round === round)
         if (together.length > 0) await proveRound(clone, base, together)
       }

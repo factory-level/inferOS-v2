@@ -1,0 +1,64 @@
+name: inferOS-workflow-11-duplicate-index
+
+# Embeds every function in the repository and caches the result for inferOS-workflow-11-one-pipeline.
+# The first run takes hours. Later ones add what is new. Pull requests can read the cache of the branch
+# they target. This is not a check: if it fails, the pipeline reports that `duplicates` did not run.
+on:
+  push:
+    branches: [main, m0]
+  pull_request:
+    paths:
+      - .github/workflows/inferOS-workflow-11-duplicate-index.yml
+      - inferOS/tooling/duplicates/src/models.ts
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  # One at a time, and never cancelled halfway, so that each run continues from the last.
+  group: inferos-duplicate-index-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  index:
+    name: inferOS-workflow-11-duplicate-index
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Enable Corepack
+        run: corepack enable
+
+      - name: Set up Vite+, Node.js and dependencies
+        uses: voidzero-dev/setup-vp@cab1ab9eaff52d4857875f4f2c016e36af8f2c76 # v1.22.0
+        with:
+          node-version: "24.19.0"
+          cache: false
+          run-install: true
+
+      - name: Restore the newest index
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/inferos/duplicates
+          key: inferos-duplicates-${{ hashFiles('inferOS/tooling/duplicates/src/models.ts') }}-none
+          restore-keys: inferos-duplicates-${{ hashFiles('inferOS/tooling/duplicates/src/models.ts') }}-
+
+      - name: Download the model
+        run: node inferOS/tooling/duplicates/src/cli.ts download
+
+      - name: Index the repository
+        timeout-minutes: 330
+        run: node inferOS/tooling/duplicates/src/cli.ts index
+
+      # Also after a timeout: the next run continues from here.
+      - name: Save the index
+        if: ${{ always() }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/inferos/duplicates
+          key: inferos-duplicates-${{ hashFiles('inferOS/tooling/duplicates/src/models.ts') }}-${{ github.run_id }}-${{ github.run_attempt }}

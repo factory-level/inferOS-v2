@@ -2,7 +2,7 @@ import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { isCrash, readFindings, readNotes, readReason } from './findings.ts'
 import { type ProcessResult, runNode } from './process.ts'
-import type { ReadyStage, Stage, StageContext } from './stages.ts'
+import type { Stage, StageContext } from './stages.ts'
 
 /** What an exit code says. Only `passed` lets work continue. */
 export const EXIT = { passed: 0, failed: 1, incomplete: 2 } as const
@@ -31,8 +31,6 @@ export interface RunOptions {
   signal?: AbortSignal | undefined
   onResult?: ((result: StageResult) => void) | undefined
 }
-
-const isReady = (stage: Stage): stage is ReadyStage => 'command' in stage
 
 /** One violation fails the run. Without one, any stage lacking a verdict leaves it incomplete. */
 export function overallStatus(results: readonly StageResult[]): Status {
@@ -67,7 +65,6 @@ async function runStage(stage: Stage, { root, context, signal }: RunOptions): Pr
     id: stage.id, rule: `inferOS-workflow-${stage.law}`, exitCode: null, milliseconds: 0,
   }
   const incomplete = (reason: string): StageResult => ({ ...base, ...noVerdict(reason) })
-  if (!isReady(stage)) return incomplete(`this check does not exist yet (${stage.waitingFor})`)
   const command = stage.command(context)
   // Node exits with 1 for a missing script, which would read as a violation.
   if (!existsSync(join(root, command[0]))) return incomplete(`${command[0]} is missing`)

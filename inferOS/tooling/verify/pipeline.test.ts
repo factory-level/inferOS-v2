@@ -4,14 +4,14 @@ import { join } from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { overallStatus, runPipeline } from './pipeline.ts'
-import type { ReadyStage, Stage } from './stages.ts'
+import type { Stage } from './stages.ts'
 
 let root = ''
 beforeEach(() => { root = mkdtempSync(join(tmpdir(), 'inferos-pipeline-')) })
 afterEach(() => rmSync(root, { recursive: true, force: true }))
 
 /** A stage whose check is `source`. */
-function fake(id: string, source: string, timeoutSeconds = 20): ReadyStage {
+function fake(id: string, source: string, timeoutSeconds = 20): Stage {
   writeFileSync(join(root, `${id}.mjs`), source)
   return { id, law: '11-one-pipeline', set: 'fast', timeoutSeconds, command: () => [`${id}.mjs`] }
 }
@@ -48,13 +48,6 @@ describe('one stage', () => {
   it('has no verdict when its script is missing', async () => {
     const stage: Stage = { ...fake('stage', ''), command: () => ['gone.mjs'] }
     expect(await run([stage])).toMatchObject([{ status: 'incomplete', findings: ['gone.mjs is missing'] }])
-  })
-
-  it('has no verdict while its check does not exist', async () => {
-    const stage: Stage = { id: 'later', law: '06-regenerate', set: 'full', waitingFor: 'FAC-500' }
-    expect(await run([stage])).toMatchObject([
-      { status: 'incomplete', findings: ['this check does not exist yet (FAC-500)'] },
-    ])
   })
 
   it('has no verdict when it takes too long, even if a process it started lives on', async () => {
