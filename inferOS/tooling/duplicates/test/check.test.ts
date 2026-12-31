@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { checkDuplicates, updateIndex } from "../src/check.ts";
+import { checkDuplicates, NEAR_LIMIT, updateIndex } from "../src/check.ts";
 import { functionId, type Acceptance, type IndexedFunction } from "../src/matching.ts";
-import { IncompleteCheckError } from "../src/ports.ts";
+import { type Embedder, IncompleteCheckError } from "../src/ports.ts";
+import { formatText } from "../src/report.ts";
 import { fakeFunction, memoryStore, wordEmbedder } from "./fakes.ts";
 
 const existing = fakeFunction("packages/kit/round.ts", "roundUp", "ceil value to step");
@@ -37,6 +38,40 @@ test("a function never matches itself, nor the function it is written inside", a
 
 test("reports a pair once when both functions are checked", async () => {
   assert.equal(pairsIn(await check([copy, { ...copy, file: "inferOS/libs/price.ts" }])).length, 1);
+});
+
+test("a pair just below the threshold is noted without failing, and one further below is not", async () => {
+  // The checked function points along the first axis, so its score is the other's first coordinate.
+  const scoring = (score: number): Embedder => ({
+    modelId: "scores",
+    embed: async (text) =>
+      text === copy.text ? Float32Array.of(1, 0) : Float32Array.of(score, Math.sqrt(1 - score ** 2)),
+  });
+  const upstream = fakeFunction("packages/kit/other.ts", "other", "something else");
+  const checkAt = (score: number, acceptances: Acceptance[] = []) =>
+    checkDuplicates({
+      tree: [copy, upstream],
+      isChecked: (fn) => fn === copy,
+      store: memoryStore(),
+      embedder: scoring(score),
+      threshold: 0.9,
+      acceptances,
+    });
+  const counts = ({ findings, nearLimit }: Awaited<ReturnType<typeof checkAt>>) => [findings.length, nearLimit.length];
+
+  assert.deepEqual(counts(await checkAt(0.901)), [1, 0]);
+  const near = await checkAt(0.899);
+  assert.deepEqual(counts(near), [0, 1]);
+  assert.match(formatText(near), /^note: near the limit, CI may flag this: .*ceilTo resembles .*other \(similarity 0\.899\)$/m);
+  assert.match(formatText(near), /: passed \(/);
+  assert.deepEqual(counts(await checkAt(0.9 - NEAR_LIMIT - 0.001)), [0, 0]);
+
+  const acceptance: Acceptance = {
+    functions: [functionId(copy), functionId(upstream)],
+    fingerprints: [copy.fingerprint, upstream.fingerprint],
+    reason: "they only look alike",
+  };
+  assert.deepEqual(counts(await checkAt(0.899, [acceptance])), [0, 0]);
 });
 
 test("moving or deleting a function leaves no stale match in a reused store", async () => {

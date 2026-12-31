@@ -86,10 +86,11 @@ Client transcripts stay on your machine.
 **Law 2 can give a different answer on another machine.** `openEditor` in the draft fixture and
 `createDraftModel` in the property tests only look alike. They score 0.878 on our machine and 0.882
 in CI, and the limit is 0.88. CI passed them in run 52905691973 and failed them in run 52910071785,
-with an index built separately. Neither function changed in between. The model is quantized, so the
-processor may be the cause; we have not proven that. Until it is settled, CI can fail any pull
-request for this pair. The choices are to accept the pair after review, or to make the score
-the same everywhere.
+with an index built separately. Neither function changed in between. The cause is the processor:
+machines with AVX-512 score differently from those without, and no runtime setting we tried
+removed the difference. This pair is now a proposed entry in `accepted.json`, for a person to
+review. Other pairs just below the limit are printed as notes, because CI may still flag one.
+See [duplicates.md](../duplicates.md).
 
 ## What this does not show
 

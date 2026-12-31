@@ -110,6 +110,15 @@ export function findDuplicates(options: {
   return findings;
 }
 
+/** Separates the matches at or above `threshold` from the ones below it. */
+export function splitAtThreshold(findings: readonly Finding[], threshold: number): { above: Finding[]; below: Finding[] } {
+  const keep = (wanted: (match: Match) => boolean) =>
+    findings
+      .map(({ checked, matches }) => ({ checked, matches: matches.filter(wanted) }))
+      .filter(({ matches }) => matches.length > 0);
+  return { above: keep(({ similarity }) => similarity >= threshold), below: keep(({ similarity }) => similarity < threshold) };
+}
+
 /** Acceptances that no longer describe two functions in the tree, and so should be deleted. */
 export function lapsedAcceptances(
   acceptances: readonly Acceptance[],

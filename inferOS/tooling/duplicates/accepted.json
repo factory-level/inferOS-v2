@@ -296,6 +296,17 @@
         "08d330cd358aeefc01efeee6d527c483dc1338675bba5c08e928d21d52df8ad7"
       ],
       "reason": "runAsync() streams output and rejects on failure. runProcess() captures output, enforces a time limit and kills the whole process group."
+    },
+    {
+      "functions": [
+        "inferOS/apps/draft-fixture/editor.ts#openEditor",
+        "inferOS/tooling/test-the-tests/model.ts#createDraftModel"
+      ],
+      "fingerprints": [
+        "912539b9da3d7650edc9450bf96fc3fe19549354eb6721188dbc6f583dac18c3",
+        "e4d1c24176be2b39f1a9c3195169c570e21732d6f93f169cfb51c19c32566730"
+      ],
+      "reason": "openEditor() is a caller that saves one draft and keeps a save it could not confirm. createDraftModel() is the test oracle: it works out the right answers a second way, so it must not share code with what it checks."
     }
   ]
 }
