@@ -4,7 +4,7 @@ import { contentId } from './checkout.ts'
 import { execute, type Outcome } from './execute.ts'
 import type { Law, Case } from './matrix.ts'
 import type { RunRecord } from './records.ts'
-import { evidence, wrapCommand } from './show.ts'
+import { cut, evidence, wrapCommand } from './show.ts'
 import { publishable, type Workspace } from './workspace.ts'
 
 type Say = (line: string) => void
@@ -28,6 +28,7 @@ export async function runCase(
   const started = performance.now()
   say(`${item.kind === 'good' ? 'GOOD' : 'BAD '}  ${item.title}`)
   for (const line of wrapCommand(item.command)) say(line)
+  if (item.input !== undefined) say(cut(`    input: ${item.input}`, ''))
   const finish = (result: Result, observed: string, corrected?: string): Omit<RunRecord, 'at'> => ({
     key: item.id, issue: law.issue, client: 'none', commit, command: item.command.join(' '),
     expected: [`exit ${item.exit}`, ...item.shows].join('; '), observed, ...(corrected !== undefined && { corrected }),

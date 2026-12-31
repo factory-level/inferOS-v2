@@ -21,7 +21,8 @@ export function wrapCommand(command: readonly string[]): string[] {
   return lines
 }
 
-function cut(line: string, wanted: string): string {
+/** Shortens a line to the width, keeping `wanted` in view. */
+export function cut(line: string, wanted: string): string {
   const room = WIDTH - 4
   if (line.length <= room) return line
   const end = line.indexOf(wanted) + wanted.length

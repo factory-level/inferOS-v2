@@ -52,8 +52,8 @@ function replace(path: string, from: string, to: string) {
 }
 
 const edit = (path: string) => JSON.stringify({
-  hook_event_name: 'PreToolUse', tool_name: 'Edit',
   tool_input: { file_path: path, old_string: 'a', new_string: 'b' },
+  hook_event_name: 'PreToolUse', tool_name: 'Edit',
 })
 
 /** `backoffDelayMs` from gatekeeper-google, with other names and another structure. */
@@ -101,7 +101,7 @@ export const LAWS: readonly Law[] = [
       {
         id: '1-denied-edit', kind: 'bad', title: 'The policy hook denies an edit to a protected file',
         command: node('agent-policy/hook.ts', 'codex'), input: edit(`${TOOLING}/agent-policy/fixtures/protected.txt`),
-        exit: 0, exitNote: 'the hook answers in JSON', shows: ['"permissionDecision":"deny"', '[protected-edit]'],
+        exit: 0, exitNote: 'the hook answers in JSON', shows: ['"permissionDecision":"deny","permissionDecisionReason":"[protected-edit]'],
       },
       {
         id: '1-missing-limit', kind: 'bad', title: 'One limit is dropped from the Claude Code settings',
