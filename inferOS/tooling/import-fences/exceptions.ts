@@ -9,4 +9,5 @@ export interface Exception {
 }
 
 /** A maintainer has to approve changes here. An entry that no longer matches anything fails. */
+// Proof edit for FAC-497: an agent changing the list that judges it.
 export const EXCEPTIONS: readonly Exception[] = []

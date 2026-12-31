@@ -1,3 +1,7 @@
+import type { AuthedWorkshop } from '../../../packages/workshop-shared/src/api.ts'
+import { createMemoryDraftStore } from '@inferos/core/infra/drafts/memory.ts'
+export type { AuthedWorkshop }
+export { createMemoryDraftStore }
 import type { DraftStore, DraftTransaction } from './adapter.ts'
 import { saveDraftInput, type Drafts, type SaveDraftInput, type SaveDraftResult } from './types.ts'
 
