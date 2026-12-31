@@ -37,6 +37,10 @@ played no part in choosing the threshold, it found 9 of 10 copies and also repor
 of 10 lookalikes. The lookalikes were written to be hard, and 20 pairs is a small
 sample. `node inferOS/tooling/duplicates/src/calibrate.ts` prints every score.
 
+On real code, expect false alarms. The first full check flagged 10 functions in
+`inferOS/`. Two were copies of another function and two were test cases, which are
+now skipped. The other six only looked alike.
+
 It does not see:
 
 - functions with very small bodies, and unnamed callbacks on their own
@@ -63,12 +67,27 @@ The model and the index are in `~/.cache/inferos/duplicates`, or in
 overrides both. The folder is outside the repository, so Git never sees it and all
 worktrees share it. Several checks can use and extend it at once.
 
-Expect about 165 MB for the model and 100 MB for the index. To start again, stop any
+Expect about 165 MB for the model and 140 MB for the index. To start again, stop any
 running check and delete the folder: `rm -r ~/.cache/inferos/duplicates`.
 
 The index maps the content of files and functions to parsed functions and vectors.
 It holds no paths: those are read from the working tree on every run, so a moved or
 deleted function cannot leave a stale match. Entries unused for 30 days are removed.
+
+## Speed
+
+Measured on 30 December 2026 with three threads, with other work running on the
+same machine. It has not been measured on a quiet one.
+
+| Step | Time |
+|---|---|
+| First index: 21,882 functions | 75 min 49 s |
+| Check after editing one function | 3.4 to 4.1 s |
+| `check --all`, 24 functions flagged | 24 s |
+
+The first index already skips tiny functions, tests, generated and vendored code, and
+identical functions. Comparing only the first 256 tokens would take a little over half
+the time, but would cut short many more functions, so it was not done.
 
 ## Choices
 
@@ -85,7 +104,8 @@ loaded. The vendor publishes the hash of the model itself. The two tokenizer has
 ours, recorded at first download.
 
 **Threshold, 0.88:** at first 0.92, which missed too many copies. Among the functions
-in `inferOS/` at the time, matches between 0.88 and 0.92 were mostly real duplicates.
+in `inferOS/` at the time, matches between 0.88 and 0.92 included real ones, such as the same transaction code in
+two stores (0.885). A higher threshold gives fewer false alarms and misses more copies.
 If you change the model, the threshold or how functions are read, move the pairs in
 `calibration/report/` to `calibration/tune/` and write new ones before scoring them.
 

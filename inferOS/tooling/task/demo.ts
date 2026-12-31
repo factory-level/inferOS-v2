@@ -8,6 +8,7 @@ import { spawnSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { check } from '../demo-check.ts'
 
 const SCRIPT = join(import.meta.dirname, 'task.ts')
 const sandbox = realpathSync(mkdtempSync(join(tmpdir(), 'inferos-task-demo-')))
@@ -41,11 +42,6 @@ function git(cwd: string, ...args: string[]): string {
   const { status, stdout, stderr } = spawnSync('git', args, { cwd, env, encoding: 'utf8' })
   if (status !== 0) throw new Error(`git ${args.join(' ')}: ${stderr}`)
   return stdout
-}
-
-function check(what: string, holds: boolean): void {
-  console.log(`${holds ? 'ok' : 'WRONG'}: ${what}`)
-  if (!holds) process.exitCode = 1
 }
 
 const stateOf = (cwd: string): string =>

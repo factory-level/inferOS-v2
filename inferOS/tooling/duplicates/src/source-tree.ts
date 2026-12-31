@@ -31,6 +31,7 @@ const EXCLUDED = [
   /^inferOS\/tooling\/duplicates\/calibration\//,
   // Test cases, and implementations that are broken on purpose to prove the tests can fail
   /^inferOS\/tooling\/deep-interfaces\/(contract|subjects)\.ts$/,
+  /^inferOS\/tooling\/acceptance\/save-draft\.ts$/,
 ];
 
 /** A comment near the top of a file saying that a program wrote it. */

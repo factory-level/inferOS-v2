@@ -10,6 +10,7 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
+import { check } from "../demo-check.ts";
 
 const CLI = join(import.meta.dirname, "src", "cli.ts");
 const SOURCE = join(import.meta.dirname, "..", "..", "..");
@@ -51,15 +52,6 @@ export function firstVisibleRow(page: number, anchor: string | null): number {
 const sandbox = mkdtempSync(join(tmpdir(), "inferos-duplicates-demo-"));
 const repo = join(sandbox, "repo");
 
-function say(text: string): void {
-  console.log(`\n# ${text}`);
-}
-
-function expect(what: string, ok: boolean): void {
-  console.log(`${ok ? "ok" : "NOT OK"}: ${what}`);
-  if (!ok) process.exitCode = 1;
-}
-
 function write(path: string, text: string): void {
   const target = join(repo, path);
   mkdirSync(dirname(target), { recursive: true });
@@ -67,7 +59,7 @@ function write(path: string, text: string): void {
 }
 
 /** Runs the check, prints it with its output, and compares its exit code. */
-function check(expected: number, env: Record<string, string> = {}): string {
+function runCheck(expected: number, env: Record<string, string> = {}): string {
   const args = ["check", "--changed", "HEAD", "--max-new", "1000"];
   const { status, stdout } = spawnSync(process.execPath, [CLI, ...args], {
     cwd: repo,
@@ -75,47 +67,47 @@ function check(expected: number, env: Record<string, string> = {}): string {
     encoding: "utf8",
   });
   console.log(`$ duplicates ${args.join(" ")}\n${stdout.trimEnd()}\n[exit ${status}]`);
-  expect(`exit code is ${expected}`, status === expected);
+  check(`exit code is ${expected}`, status === expected);
   return stdout;
 }
 
 const demos: Record<string, () => void> = {
   rename() {
-    say(`The existing helper, in ${EXISTING}`);
+    console.log(`\n# The existing helper, in ${EXISTING}`);
     console.log(/function backoffDelayMs[\s\S]*?\n}/.exec(readFileSync(join(repo, EXISTING), "utf8"))?.[0]);
-    say(`An edit adds a renamed and restructured copy to ${EDITED}`);
+    console.log(`\n# An edit adds a renamed and restructured copy to ${EDITED}`);
     console.log(RESTRUCTURED.trim());
     write(EDITED, RESTRUCTURED);
-    const output = check(1);
-    expect("names both files and the existing function", [EDITED, EXISTING, "backoffDelayMs"].every((s) => output.includes(s)));
-    say("Corrected: an unrelated function of similar shape instead");
+    const output = runCheck(1);
+    check("names both files and the existing function", [EDITED, EXISTING, "backoffDelayMs"].every((s) => output.includes(s)));
+    console.log("\n# Corrected: an unrelated function of similar shape instead");
     console.log(LOOKALIKE.trim());
     write(EDITED, LOOKALIKE);
-    check(0);
+    runCheck(0);
   },
   stale() {
     write(EDITED, RESTRUCTURED);
-    say("The copy is found where the existing function is now");
-    check(1);
+    console.log("\n# The copy is found where the existing function is now");
+    runCheck(1);
     const moved = "packages/gatekeeper-google/src/backoff.ts";
-    say(`Move the existing file to ${moved}`);
+    console.log(`\n# Move the existing file to ${moved}`);
     renameSync(join(repo, EXISTING), join(repo, moved));
-    const output = check(1);
-    expect("names the new place and not the old one", output.includes(moved) && !output.includes(EXISTING));
-    say("Delete it. The remaining function must not match its old self, or itself");
+    const output = runCheck(1);
+    check("names the new place and not the old one", output.includes(moved) && !output.includes(EXISTING));
+    console.log("\n# Delete it. The remaining function must not match its old self, or itself");
     rmSync(join(repo, moved));
-    check(0);
+    runCheck(0);
   },
   incomplete() {
     write(EDITED, RESTRUCTURED);
-    say("With the index and the model available, the check reaches a verdict");
-    check(1);
-    say("With no index and no model on the device, it does not pass");
-    check(2, { INFEROS_DUPLICATES_CACHE: join(sandbox, "empty") });
-    say("With a damaged index, it does not pass either");
+    console.log("\n# With the index and the model available, the check reaches a verdict");
+    runCheck(1);
+    console.log("\n# With no index and no model on the device, it does not pass");
+    runCheck(2, { INFEROS_DUPLICATES_CACHE: join(sandbox, "empty") });
+    console.log("\n# With a damaged index, it does not pass either");
     mkdirSync(join(sandbox, "damaged"));
     writeFileSync(join(sandbox, "damaged", "index-v1.sqlite"), "not a database ".repeat(100));
-    check(2, { INFEROS_DUPLICATES_CACHE: join(sandbox, "damaged") });
+    runCheck(2, { INFEROS_DUPLICATES_CACHE: join(sandbox, "damaged") });
   },
 };
 
