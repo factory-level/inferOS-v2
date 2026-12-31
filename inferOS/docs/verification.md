@@ -82,7 +82,7 @@ approve it with `/hooks`. CI does not depend on them.
 - **The duplicate index** takes over an hour to build, so `inferOS-workflow-11-duplicate-index` builds it
   after each merge and caches it. Pull requests embed only what is new. Without a cached index the check
   reports that it did not run, which blocks. Start that workflow by hand if the cache is gone.
-- **Mutation tests** cover only the files listed in `inferOS/stryker.config.json`, about 20 seconds
+- **Mutation tests** cover only the files listed in the [registry](critical-domains.md), about 20 seconds
   today. If they pass 5 minutes, move them to a second required job.
 
 ## What gets published

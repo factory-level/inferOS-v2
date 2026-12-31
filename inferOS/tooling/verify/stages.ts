@@ -45,6 +45,10 @@ export const STAGES: readonly Stage[] = [
     command: () => [`${TOOLING}/deep-interfaces/check-entry-points.ts`],
   },
   {
+    id: 'domain-coverage', law: '08-acceptance-tests', set: 'fast', timeoutSeconds: 30,
+    command: () => [`${TOOLING}/critical-domains/cli.ts`],
+  },
+  {
     id: 'duplicates', law: '02-no-duplicates', set: 'fast', timeoutSeconds: 1200,
     command: ({ set, base }) => [
       `${TOOLING}/duplicates/src/cli.ts`, 'check',
@@ -66,6 +70,10 @@ export const STAGES: readonly Stage[] = [
   {
     id: 'contract-sqlite', law: '05-deep-interfaces', set: 'full', timeoutSeconds: 60,
     command: () => [`${TOOLING}/deep-interfaces/contract-cli.ts`, 'sqlite'],
+  },
+  {
+    id: 'domain-contracts', law: '05-deep-interfaces', set: 'full', timeoutSeconds: 60,
+    command: () => [`${TOOLING}/deep-interfaces/contract-cli.ts`, '--all'],
   },
   {
     id: 'generated', law: '06-regenerate', set: 'full', timeoutSeconds: 60,

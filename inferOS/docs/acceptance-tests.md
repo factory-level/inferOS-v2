@@ -2,7 +2,8 @@
 
 Law 08, `inferOS-workflow-08-acceptance-tests`: if breaking a requirement would be serious, it
 has an ID and a test. Requirements are in [`requirements/`](requirements/), written before the
-code that meets them. Today there is one set, for [saving a draft](save-draft.md).
+code that meets them. Each [critical domain](critical-domains.md) has one set. The steps below use
+[saving a draft](save-draft.md).
 
 ## Check
 
@@ -10,7 +11,7 @@ From the repository root. Exits 0 when every requirement holds, 1 when one is vi
 it could not run.
 
 ```sh
-node inferOS/tooling/acceptance/cli.ts                        # every real implementation
+node inferOS/tooling/acceptance/cli.ts                        # every critical domain and implementation
 node inferOS/tooling/acceptance/cli.ts bad-forgets-key        # retries save again: exits 1
 node inferOS/tooling/acceptance/cli.ts bad-skips-permission   # denied callers can save: exits 1
 node inferOS/tooling/acceptance/demo.ts                       # weakens a test in a throwaway clone

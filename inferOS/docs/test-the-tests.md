@@ -65,8 +65,8 @@ asks a person to review each new one.
 
 ## Test something else
 
-Add the files to `mutate` in [`stryker.config.json`](../stryker.config.json) and their tests
-to `include` in [`vitest.mutation.config.ts`](../tooling/test-the-tests/vitest.mutation.config.ts).
+Add the files to `mutate` and their tests to `propertyTests` in the
+[registry](../tooling/critical-domains/registry.ts). See [critical domains](critical-domains.md).
 List files in `mutate`, not patterns: a file that yields no mutants then fails the check and
 is not skipped quietly. The report refuses Stryker's own `testFiles`, because with it Stryker
 10.3 reports every change to module-level code as survived.

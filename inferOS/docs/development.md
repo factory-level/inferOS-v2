@@ -25,7 +25,8 @@ pnpm exec vp run --no-cache -F @inferos/core build   # types; caching fails in c
 node inferOS/tooling/strict-types/cli.ts      # no type escapes or unvalidated data
 node inferOS/tooling/import-fences/cli.ts     # imports stay inside the layers
 pnpm lint:check --quiet                       # lint, errors only
-node inferOS/tooling/mutation-report/cli.ts    # drafts tests notice every change to the code
+node inferOS/tooling/critical-domains/cli.ts   # every domain is classified and registered
+node inferOS/tooling/mutation-report/cli.ts    # property tests notice every change to the code
 node inferOS/tooling/check-client-files.ts    # no personal settings, tokens or endpoints
 node inferOS/tooling/instructions/check.ts    # short instruction files, working links
 ```

@@ -165,6 +165,16 @@ export const SEEDS: readonly Seed[] = [
     plant: replace('inferOS/domains/drafts/save.ts', 'if (currentRevision !== expectedRevision)', 'if (currentRevision > expectedRevision)'),
   },
   {
+    round: 3, stage: 'domain-coverage', mistake: 'a new domain that nobody classified', expected: 'failed',
+    names: 'inferOS/domains/planted-domain/index.ts: this domain is not classified',
+    plant: write('inferOS/domains/planted-domain/index.ts', 'export {}\n'),
+  },
+  {
+    round: 3, stage: 'domain-contracts', mistake: 'a second domain whose store forgets every write', expected: 'failed',
+    names: 'FAIL  a parcel is registered, dispatched and delivered',
+    plant: replace('inferOS/infra/parcel-fixture/memory.ts', '      state.parcels = parcels\n', ''),
+  },
+  {
     round: 4, stage: 'mutation', mistake: 'code that no test looks at', expected: 'failed',
     names: 'domains/drafts/save.ts:',
     plant: append('inferOS/domains/drafts/save.ts', '\nexport const planted = (count: number): boolean => count > 1\n'),
