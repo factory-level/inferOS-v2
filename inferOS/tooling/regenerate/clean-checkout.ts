@@ -6,10 +6,10 @@
 // Exits 0 for a pass, 1 for a violation, 2 when it could not run.
 import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync } from 'node:fs'
+import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { renderedFiles } from './outputs.ts'
+import { listFiles, renderedFiles } from './outputs.ts'
 import { FORM } from './fixture.ts'
 
 const REPOSITORY = join(import.meta.dirname, '../../..')
@@ -22,11 +22,8 @@ function run(command: string, args: string[], cwd: string): number {
 }
 
 function hashFiles(root: string): Map<string, string> {
-  const files = readdirSync(root, { recursive: true, withFileTypes: true }).filter((entry) => entry.isFile())
-  return new Map(files.map((entry) => {
-    const path = join(entry.parentPath, entry.name)
-    return [path.slice(root.length + 1), createHash('sha256').update(readFileSync(path)).digest('hex')]
-  }))
+  return new Map(listFiles(root).map((file) =>
+    [file, createHash('sha256').update(readFileSync(join(root, file))).digest('hex')]))
 }
 
 function main(base: string, knownBad: boolean): number {

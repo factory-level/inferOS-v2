@@ -170,8 +170,8 @@ function readManifest(path: string): Manifest {
   }
 }
 
-/** Every file under `root`, relative to it. Links are listed but not followed. */
-function listFiles(root: string, folder = ''): string[] {
+/** Every file under `root` but installed packages, relative to it. Links are listed, not followed. */
+export function listFiles(root: string, folder = ''): string[] {
   return readdirSync(join(root, folder), { withFileTypes: true }).flatMap((entry) => {
     if (entry.name === 'node_modules') return []
     const path = folder === '' ? entry.name : `${folder}/${entry.name}`
