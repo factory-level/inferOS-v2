@@ -1,0 +1,100 @@
+# Duplicate check
+
+Law 2, `inferOS-workflow-02-no-duplicates`: functions in `inferOS/` are compared by
+meaning with every function in the repository, upstream included, so a copy can be
+found after renaming and restructuring.
+
+## Check
+
+```sh
+node inferOS/tooling/duplicates/src/cli.ts download              # once per device: the model, 165 MB
+node inferOS/tooling/duplicates/src/cli.ts index                 # once per device: slow, can be resumed
+node inferOS/tooling/duplicates/src/cli.ts check --changed main  # files changed since main
+node inferOS/tooling/duplicates/src/cli.ts check --all           # everything in inferOS/
+```
+
+It exits 0 when clean, 1 when it finds a duplicate and 2 when it could not reach a
+verdict, which is not a pass. That covers a missing model, a damaged index and a file
+that does not parse. With `--changed` it also covers an index missing more than 200
+functions, so that an edit hook never waits for a first index. `--max-new` changes
+that limit and `--json` prints the result for other programs.
+
+## When it finds a match
+
+1. Open both functions. If the existing one does the job, call it and delete yours.
+2. If yours needs a little more, extend the existing one, unless it is upstream
+   code: wrap that from `infra/` instead.
+3. If both should exist, for example because a domain may not import upstream code,
+   add the printed entry to [`accepted.json`](../tooling/duplicates/accepted.json)
+   with a reason. A person reviews it in the pull request.
+
+An entry stops applying when either function is changed, moved or renamed.
+
+## How far to trust it
+
+It catches most copies, not all, and some matches are false. On 20 labelled pairs that
+played no part in choosing the threshold, it found 9 of 10 copies and also reported 2
+of 10 lookalikes. The lookalikes were written to be hard, and 20 pairs is a small
+sample. `node inferOS/tooling/duplicates/src/calibrate.ts` prints every score.
+
+It does not see:
+
+- functions with very small bodies, and unnamed callbacks on their own
+- tests, declarations, and generated, vendored or bundled-blueprint code
+- the end of long functions: only the first 512 tokens are compared, which cuts
+  short about 3% of them
+- JavaScript files
+
+## Demonstration
+
+Each command uses the real model on copies of real upstream files, and shows a passing
+case and a failing one:
+
+```sh
+node inferOS/tooling/duplicates/demo.ts rename      # a restructured copy fails, a lookalike passes
+node inferOS/tooling/duplicates/demo.ts stale       # moved and deleted functions
+node inferOS/tooling/duplicates/demo.ts incomplete  # no model, no index, damaged index
+```
+
+## The cache folder
+
+The model and the index are in `~/.cache/inferos/duplicates`, or in
+`$XDG_CACHE_HOME/inferos/duplicates` if that is set. `INFEROS_DUPLICATES_CACHE`
+overrides both. The folder is outside the repository, so Git never sees it and all
+worktrees share it. Several checks can use and extend it at once.
+
+Expect about 165 MB for the model and 100 MB for the index. To start again, stop any
+running check and delete the folder: `rm -r ~/.cache/inferos/duplicates`.
+
+The index maps the content of files and functions to parsed functions and vectors.
+It holds no paths: those are read from the working tree on every run, so a moved or
+deleted function cannot leave a stale match. Entries unused for 30 days are removed.
+
+## Choices
+
+**Model:** [`jina-embeddings-v2-base-code`](https://huggingface.co/jinaai/jina-embeddings-v2-base-code),
+quantized, Apache-2.0. It runs on this device and sends no code anywhere. Its maker
+marks it deprecated in favour of newer models, but IBM's newer
+`granite-embedding-small-english-r2`, also quantized, could barely tell the labelled
+copies from the lookalikes: it ranked a copy above a lookalike 52% of the time, against
+80% for Jina.
+
+**Checksums:** every file is pinned to a commit and a SHA-256 in
+[`models.ts`](../tooling/duplicates/src/models.ts) and verified each time the model is
+loaded. The vendor publishes the hash of the model itself. The two tokenizer hashes are
+ours, recorded at first download.
+
+**Threshold, 0.88:** at first 0.92, which missed too many copies. Among the functions
+in `inferOS/` at the time, matches between 0.88 and 0.92 were mostly real duplicates.
+If you change the model, the threshold or how functions are read, move the pairs in
+`calibration/report/` to `calibration/tune/` and write new ones before scoring them.
+
+**One function at a time:** a quantized model scales its numbers by the largest in the
+batch, so in a batch the same function could score differently next to other functions.
+
+**SQLite, not pgvector:** pgvector finds neighbours in tables too large to scan and
+lets many machines share them. This is one device's cache of about 22,000 vectors,
+small enough to compare in full, which is also exact. pgvector would add a database
+server to every device and CI job. This was decided from the size of the data, not from
+a benchmark of pgvector. Storage sits behind the `IndexStore` interface, so it can
+change without touching the rules.
