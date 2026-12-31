@@ -1,4 +1,6 @@
+import { spawnSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { expect, it } from 'vitest'
 import { z } from 'zod'
@@ -35,4 +37,16 @@ it.each([
   // The hook gives up by itself after 100 seconds, with a clear message. The client must wait for that.
   expect(edit?.timeout).toBeGreaterThan(100)
   expect(stop?.timeout).toBeGreaterThan(100)
+})
+
+// Outside a Git repository the hook fails before any check, as it does without installed packages.
+it.each([
+  ['edit', false, 2], ['edit', true, 2], ['stop', false, 2], ['stop', true, 0],
+])('a hook that cannot start answers "%s" (sent back before: %s) with exit %i', (event, continued, exitCode) => {
+  const run = spawnSync('node', [join(import.meta.dirname, 'hook.ts'), event], {
+    encoding: 'utf8', input: JSON.stringify({ cwd: tmpdir(), stop_hook_active: continued }),
+  })
+  expect(run.status).toBe(exitCode)
+  // Never silent: the agent hears it first, then the person.
+  expect(exitCode === 0 ? run.stdout : run.stderr).toContain('could not run, which is not a pass')
 })

@@ -5,14 +5,24 @@
 // Exit 2 sends stderr to the agent. Both clients ignore exit 1, so a crash here must not use it.
 
 const event = process.argv[2]
+let input = ''
 try {
   if (event !== 'edit' && event !== 'stop') throw new Error('usage: hook.ts <edit|stop>')
-  const [{ respond }, { text }] = await Promise.all([import('./hook-response.ts'), import('node:stream/consumers')])
-  const { exitCode, stdout, stderr } = await respond(event, await text(process.stdin))
+  // Read first: a crash below still has to know whether the agent was already sent back.
+  input = await (await import('node:stream/consumers')).text(process.stdin)
+  const { respond } = await import('./hook-response.ts')
+  const { exitCode, stdout, stderr } = await respond(event, input)
   if (stdout !== '') console.log(stdout)
   if (stderr !== '') console.error(stderr)
   process.exitCode = exitCode
 } catch (error) {
-  console.error(`inferOS checks could not run, which is not a pass. ${error instanceof Error ? error.message : String(error)}`)
-  process.exitCode = 2
+  const message = `inferOS checks could not run, which is not a pass. ${error instanceof Error ? error.message : String(error)}`
+  // Once is enough: the agent cannot fix a hook that does not start, and would be sent back forever.
+  // Matched as text, because the packages that parse the input may be what is missing.
+  if (event === 'stop' && /"stop_hook_active"\s*:\s*true/.test(input)) {
+    console.log(JSON.stringify({ systemMessage: `Stopped without a pass. ${message}` }))
+  } else {
+    console.error(message)
+    process.exitCode = 2
+  }
 }
