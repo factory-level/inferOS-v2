@@ -5,11 +5,7 @@ data from outside is validated before use.
 
 ## Check
 
-```sh
-node inferOS/tooling/strict-types/cli.ts
-```
-
-Run it from the repo root. It exits 0 when clean, 1 on a violation and 2 when it
+The command is in the [development guide](development.md#checks). It exits 0 when clean, 1 on a violation and 2 when it
 could not reach a verdict, which is not a pass. It needs installed dependencies
 and the commit in `upstream.json`, so CI has to fetch that commit.
 

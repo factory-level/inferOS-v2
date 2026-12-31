@@ -19,6 +19,7 @@ Run these from the repo root. Each exits with 0 only if it passed.
 ```sh
 pnpm --filter @inferos/core test:run          # tests; add a path to run fewer
 pnpm exec vp run -F @inferos/core build       # types
+node inferOS/tooling/strict-types/cli.ts      # no type escapes or unvalidated data
 pnpm lint:check --quiet                       # lint, errors only
 node inferOS/tooling/check-client-files.ts    # no personal settings, tokens or endpoints
 node inferOS/tooling/instructions/check.ts    # short instruction files, working links
