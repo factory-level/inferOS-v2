@@ -4,9 +4,14 @@ A domain is a folder in `inferOS/domains/`. A critical one holds rules whose fai
 person or their data, so it needs requirements, a contract, property tests, saved regressions and
 mutation tests.
 
-> **Status:** the registry and its check are proposed. They are
-> [protected files](import-fences.md#protected-files), so they need a maintainer's approval. Until they
-> land, nothing enforces this page, and only [drafts](save-draft.md) has the full set of suites.
+The [registry](../tooling/critical-domains/registry.ts) lists every domain. It and the suites are
+[protected files](import-fences.md#protected-files), so a person approves each change.
+
+The [development guide](development.md#checks) has the command that compares the registry with the file
+tree. The contract, [acceptance](acceptance-tests.md), regression and [mutation](test-the-tests.md)
+commands each cover every critical domain. To run one implementation of a domain, add
+`--domain parcel-fixture memory`. A name alone means drafts. The mutation command takes only
+`--domain parcel-fixture`.
 
 ## Rules
 

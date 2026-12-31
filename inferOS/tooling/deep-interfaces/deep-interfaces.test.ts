@@ -22,7 +22,7 @@ describe.each(Object.entries(implementations))('drafts contract on %s', (_name, 
 
 describe('the contract catches broken implementations', () => {
   it.each(Object.entries(knownBad))('%s', async (_name, { open, caughtBy }) => {
-    const failed = (await runContract(open)).filter(({ failure }) => failure !== undefined)
+    const failed = (await runContract(draftsContract, open)).filter(({ failure }) => failure !== undefined)
     expect(failed.map(({ name }) => name)).toEqual(expect.arrayContaining(caughtBy))
   })
 })

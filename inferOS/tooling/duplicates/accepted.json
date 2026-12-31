@@ -307,6 +307,28 @@
         "e4d1c24176be2b39f1a9c3195169c570e21732d6f93f169cfb51c19c32566730"
       ],
       "reason": "openEditor() is a caller that saves one draft and keeps a save it could not confirm. createDraftModel() is the test oracle: it works out the right answers a second way, so it must not share code with what it checks."
+    },
+    {
+      "functions": [
+        "inferOS/infra/parcel-fixture/memory.ts#createMemoryParcelStore",
+        "inferOS/tooling/critical-domains/parcel-fixture/subjects.ts#commitEachWrite"
+      ],
+      "fingerprints": [
+        "f94ab6ef5534e94023f283d0cad8fd6d6ac9ba9a9f72d78e6c73012529b37ecb",
+        "a4d4bc294a9b4853900e8efed7bbf2d7017626515755b6c5856d10c20dbab7ee"
+      ],
+      "reason": "The store keeps all of a transaction or none. commitEachWrite() breaks that on purpose, to prove that the contract notices."
+    },
+    {
+      "functions": [
+        "inferOS/tooling/critical-domains/parcel-fixture/subjects.ts#knownBad.bad-repairs-swapped-ids.open",
+        "inferOS/tooling/critical-domains/parcel-fixture/subjects.ts#knownBad.bad-accepts-any-courier.open"
+      ],
+      "fingerprints": [
+        "e2b8c761e57ec1a04b8ed9d28ded9653ee7f85647bed058f543b1e43c2f7c252",
+        "1e4cb741ab0203ea42e95d71c53dbbc2e32be562ae0c8fc83f5311a549bcbe1e"
+      ],
+      "reason": "Two implementations broken on purpose, each with its own fault. Sharing code would tie one proof to the other."
     }
   ]
 }

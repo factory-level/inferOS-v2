@@ -1,4 +1,7 @@
-import { draftsContract, type ContractSession } from './contract.ts'
+export interface ContractCase<Session> {
+  name: string
+  run(session: Session): Promise<void>
+}
 
 export interface CaseResult {
   name: string
@@ -6,10 +9,13 @@ export interface CaseResult {
   failure?: string
 }
 
-/** Runs every contract case, each against its own fresh session. */
-export async function runContract(open: () => ContractSession): Promise<CaseResult[]> {
+/** Runs every case, each against its own fresh session. Throws if there is none, as that proves nothing. */
+export async function runContract<Session extends { close(): void }>(
+  cases: readonly ContractCase<Session>[], open: () => Session,
+): Promise<CaseResult[]> {
+  if (cases.length === 0) throw new Error('the contract has no cases')
   const results: CaseResult[] = []
-  for (const { name, run } of draftsContract) {
+  for (const { name, run } of cases) {
     const session = open()
     try {
       await run(session)

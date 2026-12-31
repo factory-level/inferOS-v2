@@ -1,0 +1,24 @@
+{
+  "requirements": [
+    {
+      "id": "PARCEL-001",
+      "statement": "A parcel is registered, then dispatched, then delivered. Any other change is refused and changes nothing.",
+      "example": "A registered parcel is sent straight to delivered. The answer is invalid_transition and it is still registered."
+    },
+    {
+      "id": "PARCEL-002",
+      "statement": "An ID that is malformed or of the wrong kind is refused and changes nothing.",
+      "example": "The parcel ID and the courier ID are swapped in a dispatch. The answer is invalid_payload and names both fields."
+    },
+    {
+      "id": "PARCEL-003",
+      "statement": "Only the courier who holds a parcel can deliver it.",
+      "example": "Courier 1 holds a parcel and courier 2 delivers it. The answer is wrong_courier and courier 1 still holds it."
+    },
+    {
+      "id": "PARCEL-004",
+      "statement": "If storage keeps something other than what was asked, the operation fails and leaves nothing behind.",
+      "example": "Storage drops a delivery without an error. The delivery throws, and the parcel is still with its courier."
+    }
+  ]
+}
