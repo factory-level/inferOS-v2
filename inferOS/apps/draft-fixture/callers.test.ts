@@ -1,13 +1,14 @@
-import { describe, expect, it } from 'vitest'
-import type { Drafts } from '../../domains/drafts/index.ts'
+import type { DatabaseSync } from 'node:sqlite'
+import { describe, expect, expectTypeOf, it } from 'vitest'
+import { allowAll, type Drafts, type DraftsOptions } from '../../domains/drafts/index.ts'
 import { createMemoryDrafts } from '../../infra/drafts/memory.ts'
 import { createSqliteDrafts, openDraftDatabase } from '../../infra/drafts/sqlite.ts'
 import { openEditor } from './editor.ts'
 import { importDrafts } from './import.ts'
 
-const implementations: { name: string; open: () => Drafts }[] = [
+const implementations: { name: string; open: (options: DraftsOptions) => Drafts }[] = [
   { name: 'memory', open: createMemoryDrafts },
-  { name: 'sqlite', open: () => createSqliteDrafts(openDraftDatabase(':memory:')) },
+  { name: 'sqlite', open: (options) => createSqliteDrafts(openDraftDatabase(':memory:'), options) },
 ]
 
 const keys = (prefix: string) => {
@@ -15,9 +16,16 @@ const keys = (prefix: string) => {
   return () => `${prefix}-${(count += 1)}`
 }
 
+// Checked by tsc: leaving out the permission must not compile.
+it('makes whoever builds the service decide who may save', () => {
+  type Options = { maySave: (draftId: string) => boolean }
+  expectTypeOf(createMemoryDrafts).parameters.toEqualTypeOf<[Options]>()
+  expectTypeOf(createSqliteDrafts).parameters.toEqualTypeOf<[DatabaseSync, Options]>()
+})
+
 describe.each(implementations)('callers on $name', ({ open }) => {
   it('lets the editor save, notice another change, reload and save again', async () => {
-    const drafts = open()
+    const drafts = open({ maySave: allowAll })
     const mine = openEditor(drafts, 'notes', keys('mine'))
     const theirs = openEditor(drafts, 'notes', keys('theirs'))
 
@@ -32,7 +40,7 @@ describe.each(implementations)('callers on $name', ({ open }) => {
   })
 
   it('lets the editor retry when the answer to a save was lost', async () => {
-    const drafts = open()
+    const drafts = open({ maySave: allowAll })
     let loseAnswer = true
     const flaky: Drafts = {
       ...drafts,
@@ -52,8 +60,16 @@ describe.each(implementations)('callers on $name', ({ open }) => {
     expect(await drafts.loadDraft('notes')).toMatchObject({ revision: 1, body: 'one' })
   })
 
+  it('tells the editor when saving is not allowed', async () => {
+    const drafts = open({ maySave: (draftId) => draftId !== 'locked' })
+
+    expect(await openEditor(drafts, 'locked', keys('edit')).save('Notes', 'one')).toBe('not allowed')
+    expect(await openEditor(drafts, 'notes', keys('edit')).save('Notes', 'one')).toBe('saved')
+    expect(await drafts.loadDraft('locked')).toBeUndefined()
+  })
+
   it('lets the import run twice and leaves existing drafts alone', async () => {
-    const drafts = open()
+    const drafts = open({ maySave: allowAll })
     await openEditor(drafts, 'notes', keys('edit')).save('Notes', 'mine')
     const file = JSON.stringify([
       { id: 'notes', title: 'Notes', text: 'imported' },

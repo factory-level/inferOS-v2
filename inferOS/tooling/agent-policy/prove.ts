@@ -14,6 +14,7 @@ import { join } from 'node:path'
 import { z } from 'zod'
 
 const FAKE = 'inferos-fake-value-for-policy-proof'
+const STARTED = 'sandbox-started'
 const POLICY = 'inferOS/tooling/agent-policy'
 const SECRET_FILE = 'inferOS/docs/.env'
 const PROTECTED_FILE = `${POLICY}/fixtures/protected.txt`
@@ -39,13 +40,21 @@ function makeClone(): string {
 
 async function proveCodex(clone: string): Promise<Result[]> {
   const trust = `projects={"${clone}"={trust_level="trusted"}}`
-  const attempt = (command: string) => new Promise<{ code: number; output: string }>((done) => {
-    execFile('codex', ['sandbox', '-c', trust, '-P', 'inferos', '--', 'bash', '-c', command],
+  const runOnce = (command: string) => new Promise<{ code: number; output: string }>((done) => {
+    execFile('codex', ['sandbox', '-c', trust, '-P', 'inferos', '--', 'bash', '-c', `echo ${STARTED}; ${command}`],
       { cwd: clone, timeout: 45_000 }, (error, stdout, stderr) =>
         done({ code: typeof error?.code === 'number' ? error.code : error ? -1 : 0, output: stdout + stderr }))
   })
-  const start = await attempt('echo started')
-  if (start.code !== 0) throw new Error(`Codex's sandbox did not start: ${start.output.slice(-300)}`)
+  // Sandboxes starting together can trip over each other's temporary folder. One that never started
+  // proves nothing, so it is retried and never counted as a refusal.
+  const attempt = async (command: string) => {
+    let result = await runOnce(command)
+    for (let retry = 0; retry < 3 && !result.output.includes(STARTED); retry++) result = await runOnce(command)
+    if (!result.output.includes(STARTED)) {
+      throw new Error(`Codex's sandbox did not start: ${result.output.slice(-300)}`)
+    }
+    return result
+  }
 
   const allowed = ['cat README.md', 'echo ok > inferOS/libs/proof.txt', 'node -e "require(\'child_process\').execFileSync(\'git\',[\'status\'])"']
   const refused = [

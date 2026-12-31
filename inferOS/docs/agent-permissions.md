@@ -57,6 +57,9 @@ hook could not tell what it would do.
   keeps Git's hooks and config read-only.
 - **Local servers:** in Codex, a test that calls its own server through `fetch` is sent to the proxy and
   refused. It needs approval to run outside the sandbox.
+- **Starting Codex twice at once in one folder:** one may stop with `failed to enumerate unreadable glob
+  paths`. Codex makes a temporary `.aws` folder as it starts, and the `.env` rules make it scan the folder
+  tree. Nothing runs unprotected. Start it again, or use one worktree per session.
 
 **In both sandboxes**, `vp run` needs `--no-cache`. An `.env` at the repo root stops Vite, and so lint,
 because neither client may open it. Use `.dev.vars` instead.
