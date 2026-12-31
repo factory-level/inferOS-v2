@@ -106,7 +106,8 @@ Last checked with Codex 0.177.3 and Claude Code 2.1.358.
 **What the repo has to check.** Hooks can be skipped, untrusted or bypassed by a shell
 command, so they only give early feedback. A rule that matters needs a command that
 runs in CI, where neither client's settings count. Limits on attempts and time also
-have to sit outside the clients, because their controls differ.
+have to sit outside the clients, because their controls differ: see
+[retry limits](retry-limits.md).
 
 ## Change the instructions
 
