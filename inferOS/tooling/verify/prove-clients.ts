@@ -5,10 +5,9 @@
 // model says. This is one short session on your subscription. Your own settings are not used or changed.
 // Exits 0 if the hooks acted, 1 if they did not, 2 if the proof could not run.
 
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs'
-import { homedir } from 'node:os'
+import { mkdirSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { makeClone } from './clone.ts'
+import { withProofClone } from './clone.ts'
 import { git, repositoryRoot, resolveBase } from './repository.ts'
 import { runProcess, stageEnvironment } from './process.ts'
 
@@ -54,12 +53,7 @@ async function main(): Promise<number> {
   const args = CLIENTS[client]
   if (args === undefined) throw new Error('say which client: claude or codex')
   const root = repositoryRoot(process.cwd())
-  const cache = join(homedir(), '.cache', 'inferos')
-  mkdirSync(cache, { recursive: true })
-  // Not in the temp folder, which both sandboxes treat differently from a project.
-  const scratch = mkdtempSync(join(cache, 'client-proof-'))
-  try {
-    const clone = await makeClone(root, join(scratch, 'clone'))
+  return await withProofClone(root, 'client-proof', async (clone, scratch) => {
     git(clone, 'update-ref', 'refs/remotes/origin/main', resolveBase(root))
     const records = join(scratch, 'tmp')
     mkdirSync(records)
@@ -82,9 +76,7 @@ async function main(): Promise<number> {
     ]
     for (const { good, text } of results) console.log(`${good ? 'ok  ' : 'FAIL'}  ${client}: ${text}`)
     return results.every(({ good }) => good) ? 0 : 1
-  } finally {
-    rmSync(scratch, { recursive: true, force: true })
-  }
+  })
 }
 
 try {

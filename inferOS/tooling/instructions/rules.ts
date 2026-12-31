@@ -1,6 +1,7 @@
 // The rules for instruction files (law 09). Pure: callers supply the files.
 
 import { posix } from 'node:path'
+import { matchesRule, parseRule, RULES_FOLDER } from './scoped-rules.ts'
 
 /** The repository's files, by path from its root. */
 export interface Files {
@@ -14,6 +15,7 @@ export interface Finding {
   rule:
     | 'missing-file' | 'missing-pointer' | 'missing-section' | 'too-long' | 'over-codex-limit'
     | 'claude-copy' | 'hides-agents' | 'command-outside-guide' | 'broken-link' | 'missing-script'
+    | 'bad-rule' | 'unused-rule' | 'codex-misses-rules'
   message: string
 }
 
@@ -26,6 +28,10 @@ export const SECTIONS = ['Where to edit', 'Checks', 'Protected files', 'When to 
 
 const MAX_LINES = 60
 const MAX_BYTES = 4096
+/** A scoped rule is repeated on every matching call in Codex, so it has to be much shorter. */
+const MAX_RULE_LINES = 30
+const MAX_RULE_BYTES = 1536
+const CODEX_HOOKS = '.codex/hooks.json'
 /** Codex's default `project_doc_max_bytes`, shared by every AGENTS.md from the root down. */
 const CODEX_BYTES = 32 * 1024
 const IMPORT = '@AGENTS.md'
@@ -48,6 +54,7 @@ export function checkInstructions(files: Files): Finding[] {
     ...entries.flatMap((path) => checkEntrySize(files, path)),
     ...entries.flatMap((path) => findCommands(path, files.read(path))),
     ...checkClaudeFiles(files, entries),
+    ...checkScopedRules(files),
     ...inFork.flatMap((path) => [...findBrokenLinks(files, path), ...findMissingScripts(files, path)]),
     ...findCopiedCommands(files, inFork.filter((path) => path !== GUIDE && !entries.includes(path))),
   ]
@@ -124,6 +131,36 @@ function checkClaudeFiles(files: Files, entries: readonly string[]): Finding[] {
     .filter((path) => !beside.includes(path) || files.read(path).trim() !== IMPORT)
     .map((path) => finding(path, 1, 'claude-copy', `it may only hold ${IMPORT}, beside an AGENTS.md`))
   return [...missing, ...copies]
+}
+
+/** Each rule has to mean the same to both clients, match something, and reach Codex. */
+function checkScopedRules(files: Files): Finding[] {
+  const rules = [...files.paths].filter((path) => /(?:^|\/)\.claude\/rules\/.*\.md$/.test(path))
+  const findings = rules.flatMap((path) => {
+    const text = files.read(path)
+    const rule = parseRule(text)
+    if (rule === undefined || !path.startsWith(`${RULES_FOLDER}/`)) {
+      return [finding(path, 1, 'bad-rule',
+        `put it in ${RULES_FOLDER}/ and start it with a "paths:" list of quoted globs that name a folder`)]
+    }
+    const lines = text.trimEnd().split('\n').length
+    const bytes = Buffer.byteLength(text)
+    return [
+      ...(lines > MAX_RULE_LINES || bytes > MAX_RULE_BYTES
+        ? [finding(path, 1, 'too-long',
+          `${lines} lines and ${bytes} bytes; the limits are ${MAX_RULE_LINES} and ${MAX_RULE_BYTES}`)]
+        : []),
+      ...rule.globs.filter((glob) => ![...files.paths].some((file) => matchesRule({ ...rule, globs: [glob] }, file)))
+        .map((glob) => finding(path, 1, 'unused-rule', `no file matches ${glob}`)),
+      ...findCommands(path, text),
+      ...findBrokenLinks(files, path),
+    ]
+  })
+  const reachesCodex = files.paths.has(CODEX_HOOKS) && files.read(CODEX_HOOKS).includes('/instructions/scoped-rules-hook.ts')
+  if (rules.length > 0 && !reachesCodex) {
+    findings.push(finding(CODEX_HOOKS, 1, 'codex-misses-rules', 'it must run scoped-rules-hook.ts after each tool call'))
+  }
+  return findings
 }
 
 function findCommands(path: string, text: string): Finding[] {

@@ -34,6 +34,12 @@ try {
       edits: { 'AGENTS.md': files.read('AGENTS.md').replaceAll(ENTRY, 'inferOS/') } },
     { title: "hide upstream's guides behind a root CLAUDE.md", rule: 'hides-agents',
       edits: { 'CLAUDE.md': '@inferOS/AGENTS.md\n' } },
+    { title: 'add a rule that only Claude Code would load', rule: 'bad-rule',
+      edits: { '.claude/rules/extra.md': '# Always\n\n- Be careful.\n' } },
+    { title: 'point a rule at files that do not exist', rule: 'unused-rule',
+      edits: { '.claude/rules/extra.md': '---\npaths:\n  - "inferOS/**/*.nothing"\n---\n\n- Be careful.\n' } },
+    { title: 'stop giving Codex the rules', rule: 'codex-misses-rules',
+      edits: { '.codex/hooks.json': files.read('.codex/hooks.json').replaceAll('scoped-rules-hook.ts', 'gone.ts') } },
   ]
 
   const clean = checkInstructions(files)
