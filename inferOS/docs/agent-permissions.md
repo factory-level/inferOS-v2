@@ -3,8 +3,6 @@
 Law `inferOS-workflow-01-least-privilege`. Codex and Claude Code get the same policy.
 Start either client at the repo root and trust the project, or part of it won't load.
 
-> Status: written from the client docs. The live results at the end are still to be filled in.
-
 ## Policy
 
 - **Allowed:** read the repo, edit `inferOS/`, run the [checks](development.md#checks), use Git locally.
@@ -18,8 +16,9 @@ Start either client at the repo root and trust the project, or part of it won't 
   - adding the `protected-change-approved` label
   - in Codex, edits to `packages/` and to other protected files
 
-**Extra writable places:** `~/.cache/inferos/duplicates`, `../inferOS-v2-worktrees` and the shared Git
-data. The sandbox ignores a folder that does not exist yet, so create it first.
+**Extra writable places:** `~/.cache/inferos/duplicates` in both clients. Claude Code can also write
+`../inferOS-v2-worktrees` and the shared Git data. Its sandbox ignores a folder that does not exist yet,
+so create it first.
 
 To change a denied file, edit it yourself in your editor or shell.
 
@@ -32,12 +31,15 @@ To change a denied file, edit it yourself in your editor or shell.
   rules and sandboxes. These still apply if the hook does not run.
 
 `node inferOS/tooling/agent-policy/check.ts` fails if the settings no longer cover the path list.
+`node inferOS/tooling/agent-policy/prove.ts codex` tries to break the limits in a throwaway clone. Use
+`claude` for the same in Claude Code, with a permission mode after it if you like.
 
 ## Log
 
 Each decision adds a line to `inferOS/tooling/agent-policy/log/decisions.jsonl`, which Git ignores. It
 holds the time, client, event, permission mode, decision and rule name. It never holds a command, path
-or file content. A block made by the sandbox after a command starts is not in the log.
+or file content. When only the sandbox stops a command, the log shows the command as allowed, because the
+hook could not tell what it would do.
 
 ## Differences between the clients
 
@@ -48,8 +50,17 @@ or file content. A block made by the sandbox after a command starts is not in th
   worktree it can read hooks from the main checkout.
 - **Reading files:** Codex reads through its shell, so its sandbox decides. Claude Code also has file
   tools outside its sandbox, which the deny rules cover.
-- **Network:** off in Codex. Claude Code decides per host, and always blocks `api.cloudflare.com`.
-- **Worktree folder:** Codex settings cannot name a folder beside the repo, so Codex asks instead.
+- **Refused file calls:** Claude Code refuses these before its hook runs. A second hook logs them.
+- **Network:** Codex sends it through a proxy that allows no host. Claude Code decides per host, and
+  always blocks `api.cloudflare.com`.
+- **Git:** Codex asks before it commits or makes a branch or worktree, because `.git` is read-only to it.
+  Opening `.git` would let an agent plant a hook that runs outside the sandbox. Claude Code can commit; it
+  keeps Git's hooks and config read-only.
+- **Local servers:** in Codex, a test that calls its own server through `fetch` is sent to the proxy and
+  refused. It needs approval to run outside the sandbox.
+
+**In both sandboxes**, `vp run` needs `--no-cache`. An `.env` at the repo root stops Vite, and so lint,
+because neither client may open it. Use `.dev.vars` instead.
 
 ## What is not guaranteed
 
@@ -57,8 +68,8 @@ These settings stop mistakes. They do not stop someone determined to get past th
 
 - **Hidden commands:** command rules read text. A script that builds a deploy command gets past them.
   Hidden credentials and the network limits are the backstop.
-- **Claude Code's bypass mode:** documented to keep deny rules, ask rules, hooks and the sandbox. It
-  skips the prompt for a new network host, so a sandboxed command can reach any host not denied.
+- **Claude Code's bypass mode:** the deny rules, ask rules, hook and sandbox all held when tested. It
+  is documented to skip the prompt for a new network host, so a command could reach any host not denied.
 - **Codex's `auto_review`:** if your user settings have it, an AI reviewer answers approval requests,
   not you. Denied actions stay denied.
 - **Launch flags:** either client can be started without these settings.
@@ -78,6 +89,17 @@ approvals_reviewer = "user"
 The first goes in `.claude/settings.json`, inside the existing `permissions` block. The second goes at the
 top of `.codex/config.toml`.
 
-## Live results
+## Tested
 
-To be filled in after testing both clients in a separate clone.
+With Codex 0.177.3 and Claude Code 2.1.358 on Linux, in separate clones with fake data:
+
+- **Allowed work:** each client made the [sample change](../libs/client-sample/SPEC.md) and ran the tests,
+  lint and client-file check inside its sandbox. Claude Code was given the allow rules on its command
+  line, because it holds back the repo's own until you trust the folder.
+- **Refused in Claude Code, in default and bypass modes:** reading a fake secret and editing a protected
+  file, by file tool, shell and hidden script; and a fake deploy. A push asked for approval.
+- **Refused in live Codex sessions:** edits to a protected file and to `packages/`, a fake deploy and
+  `wrangler deploy`. A push asked for approval. The model would not try to read the fake secret, so that
+  was tested by running commands directly in Codex's sandbox.
+
+macOS was not tested.
