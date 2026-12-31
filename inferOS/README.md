@@ -1,0 +1,51 @@
+# inferOS v2
+
+This is the "onion architecture for companion workloads" so the upstream fork
+doesn't get conflicted. Our code lives here. Upstream Cloudflare OS stays as
+close to untouched as we can keep it.
+
+## Layout
+
+Dependencies point inward: `apps → infra → domains → libs`.
+
+- `apps/`: entry points that wire everything together
+- `infra/`: adapters for storage, Cloudflare, upstream packages and models
+- `domains/`: business rules and the interfaces they need
+- `libs/`: small, pure helpers
+- `docs/`: specs and engineering rules
+
+A layer may import anything further in, never further out. Only `infra/` and
+`apps/` may import upstream code.
+
+## The 12 laws
+
+AI writes much of the code here, so the repo has to catch its mistakes. Each law
+is a target until its issue lands. After that, a check enforces it wherever one can.
+
+1. **Least privilege.** Agents get only the tools, commands and files the task
+   needs. Everything else is denied or needs approval. (FAC-495)
+2. **No duplicates.** Every edit is compared by meaning with the functions we
+   already have, so a renamed copy still gets caught. (FAC-496)
+3. **Fence the agent in.** Imports that break the layout above fail. Agents can't
+   edit policy, CI or deployment files. (FAC-497)
+4. **Start from a clean tree.** Commit your own work first and give each agent
+   task its own worktree, so its changes can be thrown away safely. (FAC-498)
+5. **Deep interfaces.** Hide multi-step work behind one simple, typed operation.
+   Callers never have to know the order of the steps. (FAC-499)
+6. **Never hand-edit generated code.** Fix the spec and regenerate. This covers
+   files marked as generated, not everything an agent touches. (FAC-500)
+7. **Test the tests.** Use property tests to find breaking inputs and keep those
+   inputs as regressions. Use mutation tests to prove the tests can fail. Tests
+   never share calculation helpers with the code they check. (FAC-501)
+8. **Critical requirements are tests.** If breaking it would be serious, it gets
+   an ID and an acceptance test, not just a line in a spec. (FAC-502)
+9. **Short rules files.** Keep agent instructions brief and close to the code
+   they cover. If a check can enforce a rule, use a check. (FAC-503)
+10. **Strict types.** Wrong signatures fail the build. External data, including
+    model output, is validated before use. (FAC-504)
+11. **One feedback loop.** Hooks and CI run the same pipeline: types, imports,
+    duplicates, tests and security. A skipped check is never a pass. (FAC-505)
+12. **No infinite retries.** Attempts, time and spend are capped. At the limit,
+    the agent stops and hands over its diff and errors. (FAC-506)
+
+FAC-507 proves all 12 with both Codex and Claude Code before feature work starts.
