@@ -4,7 +4,7 @@ Rules for work in `inferOS/`. Start your client at the repo root, not in this fo
 
 ## Where to edit
 
-- Edit only inside `inferOS/`, in your own clean Git worktree and branch.
+- Edit only inside `inferOS/`, in your own [clean Git worktree](docs/agent-worktrees.md).
 - Imports point inward: `apps → infra → domains → libs`. See the [layout](README.md#layout).
 - If you have to touch upstream code, read [extension points](docs/extension-points.md) first. Then
   follow the root [AGENTS.md](../AGENTS.md) and the package guide it names.
