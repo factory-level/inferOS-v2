@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { compareInventories, parseTestLog, type Inventory, type TaskResult } from './inventory.ts'
+import { compareInventories, parseInventory, parseTestLog, type Inventory, type TaskResult } from './inventory.ts'
 
 const PASSED: TaskResult = { status: 'passed', passed: 10, failed: 0, skipped: 1, todo: 0, failures: [] }
 
@@ -56,6 +56,21 @@ describe('parseTestLog', () => {
     expect(parseTestLog(log, [...A, { name: 'b#test', steps: 1 }])).toMatchObject({
       'a#test': { status: 'incomplete', passed: 0 }, 'b#test': { status: 'incomplete' },
     })
+  })
+})
+
+describe('parseInventory', () => {
+  it('reads back what a run saved', () => {
+    expect(parseInventory(JSON.stringify(inventory()))).toEqual(inventory())
+  })
+
+  it.each([
+    ['no tests', { ...inventory(), tests: undefined }],
+    ['an unknown status', { ...inventory(), tests: { 'a#test': { ...PASSED, status: 'fine' } } }],
+    ['a negative count', { ...inventory(), tests: { 'a#test': { ...PASSED, passed: -1 } } }],
+    ['a stage without a status', { ...inventory(), stages: [{ name: 'lint', command: 'x', seconds: 1 }] }],
+  ])('refuses %s', (_, value) => {
+    expect(() => parseInventory(JSON.stringify(value))).toThrow(/expected/)
   })
 })
 

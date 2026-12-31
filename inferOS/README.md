@@ -47,10 +47,12 @@ name, so ours are easy to tell apart from upstream's.
    needs. Everything else is denied or needs approval. (FAC-495)
 2. **`inferOS-workflow-02-no-duplicates`**
    **No duplicates.** Every edit is compared by meaning with the functions we
-   already have, so a renamed copy still gets caught. (FAC-496)
+   already have, so most renamed copies get caught.
+   [How to](docs/duplicates.md). (FAC-496)
 3. **`inferOS-workflow-03-import-fences`**
    **Fence the agent in.** Imports that break the layout above fail. Agents can't
-   edit policy, CI or deployment files. (FAC-497)
+   edit policy, CI or deployment files. [How it works](docs/import-fences.md).
+   (FAC-497)
 4. **`inferOS-workflow-04-clean-tree`**
    **Start from a clean tree.** Commit your own work first and give each agent
    task its own worktree, so its changes can be thrown away safely.
@@ -82,6 +84,7 @@ name, so ours are easy to tell apart from upstream's.
 11. **`inferOS-workflow-11-one-pipeline`**
     **One feedback loop.** Hooks and CI run the same pipeline: types, imports,
     duplicates, tests and security. A skipped check is never a pass. (FAC-505)
+    See [verification](docs/verification.md).
 12. **`inferOS-workflow-12-retry-limits`**
     **No infinite retries.** Attempts, time and spend are capped. At the limit,
     the agent stops and hands over its diff and errors. (FAC-506)

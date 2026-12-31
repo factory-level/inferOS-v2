@@ -2,6 +2,7 @@ import { spawnSync } from 'node:child_process'
 import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { replaceInFile } from '../shared/files.ts'
 
 const INFEROS = join(import.meta.dirname, '../..')
 export const FORM = 'apps/draft-form'
@@ -18,11 +19,7 @@ export function createFixture() {
     at,
     read: (path: string) => readFileSync(at(path), 'utf8'),
     write: (path: string, text: string) => writeFileSync(at(path), text),
-    replace(path: string, from: string, to: string) {
-      const text = readFileSync(at(path), 'utf8')
-      if (!text.includes(from)) throw new Error(`${path} does not contain ${from}`)
-      writeFileSync(at(path), text.replace(from, () => to))
-    },
+    replace: (path: string, from: string, to: string) => replaceInFile(join(root, FORM), path, from, to),
     run(...args: string[]) {
       const rootArgs = args[0] === 'record' ? [] : ['--root', root]
       const cli = join(import.meta.dirname, 'cli.ts')

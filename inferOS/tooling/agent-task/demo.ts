@@ -2,11 +2,11 @@
 // Shows each acceptance criterion of FAC-506 in a throwaway repository. Exits with 0 only if every
 // expectation held. All scenarios but `live` use fake clients and call no model.
 
+import { check, missedChecks, title } from '../shared/demo.ts'
 import { isAlive } from './process.ts'
 import { CHECK, createProject, runArgs, waitFor, type Project } from './fixtures/project.ts'
 
 const project = createProject()
-let failed = false
 
 const scenarios: Record<string, () => Promise<void>> = {
   'permanent-failure': async () => {
@@ -24,7 +24,7 @@ const scenarios: Record<string, () => Promise<void>> = {
     await waitFor(() => project.hanging().length === 1, 'the client')
     first.child.kill('SIGKILL')
     await first.result
-    say('Killed the runner during attempt 1. Now discarding the whole worktree and starting it again')
+    title('Killed the runner during attempt 1. Now discarding the whole worktree and starting it again')
     await clientGone()
     project.discardAndRestart()
     await show('The same task in its new worktree', project.start(runArgs('claude'), {
@@ -90,8 +90,7 @@ try {
     process.exitCode = 2
   } else {
     await scenario()
-    say(failed ? 'FAIL' : 'PASS')
-    process.exitCode = failed ? 1 : 0
+    title(missedChecks() > 0 ? 'FAIL' : 'PASS')
   }
 } catch (error) {
   console.error(error)
@@ -100,36 +99,27 @@ try {
   project.remove()
 }
 
-async function show(title: string, result: Promise<{ code: number | null }>, expectedCode: number): Promise<void> {
-  say(title)
+async function show(name: string, result: Promise<{ code: number | null }>, expectedCode: number): Promise<void> {
+  title(name)
   const { code } = await result
-  expect(`exit code ${code}`, code === expectedCode)
+  check(`exit code ${code}`, code === expectedCode)
 }
 
 async function clientGone(): Promise<void> {
   await waitFor(() => !project.hanging().some(isAlive), 'the client to end')
-  expect('the client is gone', true)
+  check('the client is gone', true)
 }
 
 function expectLaunches(expected: number): void {
   const actual = project.launches().length
-  expect(`${actual} client launches in total`, actual === expected)
+  check(`${actual} client launches in total`, actual === expected)
 }
 
 function checkHandoff(from: Project): void {
   const handoff = from.handoff('demo')
   console.log(handoff.replaceAll(/^(?=.)/gm, '  | '))
-  expect('usage is unknown', handoff.includes('Tokens: unknown'))
-  expect('it has the next decision, the last errors and the last change',
+  check('usage is unknown', handoff.includes('Tokens: unknown'))
+  check('it has the next decision, the last errors and the last change',
     ['**Next decision:**', '## Last errors', '## Last change'].every((part) => handoff.includes(part)))
-  expect(`it is bounded: ${handoff.length} characters`, handoff.length < 20_000)
-}
-
-function expect(what: string, held: boolean): void {
-  if (!held) failed = true
-  console.log(`  ${held ? 'ok' : 'NOT OK'}: ${what}`)
-}
-
-function say(line: string): void {
-  console.log(`\n== ${line}`)
+  check(`it is bounded: ${handoff.length} characters`, handoff.length < 20_000)
 }

@@ -9,6 +9,7 @@ import {
   type DraftStore,
   type DraftTransaction,
 } from '../../domains/drafts/adapter.ts'
+import { inTransaction } from '../sqlite/transaction.ts'
 
 const SCHEMA = `
   CREATE TABLE IF NOT EXISTS drafts (
@@ -63,18 +64,7 @@ export function createSqliteDraftStore(db: DatabaseSync): DraftStore {
   }
 
   return {
-    transact(work) {
-      // IMMEDIATE takes the write lock before the first read, so another connection cannot save
-      // between our revision check and our write.
-      db.exec('BEGIN IMMEDIATE')
-      try {
-        const result = work(tx)
-        db.exec('COMMIT')
-        return result
-      } catch (error) {
-        if (db.isTransaction) db.exec('ROLLBACK')
-        throw error
-      }
-    },
+    // Another connection cannot save between our revision check and our write.
+    transact: (work) => inTransaction(db, () => work(tx)),
   }
 }

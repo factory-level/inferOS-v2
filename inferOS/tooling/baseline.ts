@@ -8,7 +8,8 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, 
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
-import { compareInventories, parseTestLog, type Inventory, type StageResult, type TaskResult, type TestTask } from './inventory.ts'
+import { compareInventories, parseInventory, parseTestLog, type Inventory, type StageResult, type TaskResult, type TestTask } from './inventory.ts'
+import { readList, readRecord, readString } from './read-json.ts'
 
 const { values: options } = parseArgs({
   options: {
@@ -27,7 +28,6 @@ type Stage = { name: string; command: Command }
 
 const checkout = resolve(options.checkout)
 const out = options.out ? resolve(options.out) : mkdtempSync(join(tmpdir(), 'inferos-baseline-run-'))
-const baseline = options.compare ? JSON.parse(readFileSync(options.compare, 'utf8')) as Inventory : undefined
 /** With `--package`, only those packages' tests run and only they are compared. */
 const partial = options.package.length > 0
 const launcher: Command = ['node', 'scripts/vp/run.ts', '--fail-if-no-match', '--no-cache']
@@ -77,6 +77,8 @@ try {
 }
 
 async function main(): Promise<number> {
+  // Read first, so a bad file fails now and not after a full run.
+  const baseline = options.compare === undefined ? undefined : parseInventory(readFileSync(options.compare, 'utf8'))
   if (existsSync(join(checkout, '.dev.vars'))) throw new Error('Move .dev.vars away first: a baseline runs without local settings.')
   const results: StageResult[] = []
   // Dependencies come from the network, so only the stages after this one can run offline.
@@ -247,12 +249,14 @@ function run(stage: Stage, offline: boolean): Promise<StageResult> {
 /** Every test task a leg plans to run, named as the log labels them. */
 function testTasks(group: TestGroup): TestTask[] {
   const plan = capture([...launcher, '--dry-run', '--json', ...group.filters.map((filter) => `--filter=${filter}`), group.task])
-  const { plan: tasks } = JSON.parse(plan.slice(plan.indexOf('{"$schema"'))) as {
-    plan: Record<string, { package: string; name: string; steps?: unknown[] }>
-  }
-  return Object.values(tasks).flatMap((task) => {
-    if (!task.name.startsWith('test') || !task.steps?.length) return []
-    const manifest = JSON.parse(readFileSync(join(checkout, task.package, 'package.json'), 'utf8')) as { name: string }
-    return [{ name: `${manifest.name}#${task.name}`, steps: task.steps.length }]
+  const json: unknown = JSON.parse(plan.slice(plan.indexOf('{"$schema"')))
+  return Object.values(readRecord(readRecord(json, 'plan')['plan'], 'plan tasks')).flatMap((item) => {
+    const task = readRecord(item, 'plan task')
+    const name = readString(task['name'], 'task name')
+    const steps = task['steps'] === undefined ? 0 : readList(task['steps'], `${name} steps`).length
+    if (!name.startsWith('test') || steps === 0) return []
+    const file = join(readString(task['package'], `${name} package`), 'package.json')
+    const manifest: unknown = JSON.parse(readFileSync(join(checkout, file), 'utf8'))
+    return [{ name: `${readString(readRecord(manifest, file)['name'], `${file} name`)}#${name}`, steps }]
   })
 }
