@@ -78,15 +78,7 @@ export function decide(
     else if (area === 'upstream' && !byShell) (client === 'codex' ? deny : ask)('upstream-edit')
   }
 
-  if (action.kind === 'read') {
-    action.paths.forEach(read)
-  } else if (action.kind === 'edit') {
-    action.paths.forEach((path) => edit(path, false))
-  } else if (action.kind === 'service') {
-    action.paths.forEach(read)
-    if (DEPLOY_TOOL.test(action.tool)) deny('deploy')
-    if (action.input.includes(APPROVAL_LABEL)) deny('approval-label')
-  } else {
+  if (action.kind === 'shell') {
     if (action.unsandboxed) ask('outside-sandbox')
     readPatch(action.command).forEach(({ path }) => edit(path, false))
     for (const command of readShell(action.command)) {
@@ -95,6 +87,12 @@ export function decide(
       command.args.flatMap((arg) => [arg, ...arg.split(/[=:,]/)]).forEach(read)
       for (const verdict of commandRules(command)) verdicts.push(verdict)
     }
+  } else if (action.kind === 'service') {
+    action.paths.forEach(read)
+    if (DEPLOY_TOOL.test(action.tool)) deny('deploy')
+    if (action.input.includes(APPROVAL_LABEL)) deny('approval-label')
+  } else {
+    action.paths.forEach((path) => (action.kind === 'read' ? read(path) : edit(path, false)))
   }
   return verdicts.find(({ decision }) => decision === 'deny') ?? verdicts[0]
     ?? { decision: 'allow', rule: 'none' }
