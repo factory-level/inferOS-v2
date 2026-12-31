@@ -2,7 +2,7 @@
 
 Shows that the [12 laws](../../README.md#the-12-laws) accept good work and catch
 mistakes, with both Codex and Claude Code. M1 stays blocked until every row in
-[results.md](results.md) says `passed` and nothing is left under [Unresolved](#unresolved).
+[results.md](results.md) says `passed` and a person has decided the [open point](#open-one-accepted-pair).
 
 ## Reproduce it
 
@@ -81,15 +81,15 @@ Client transcripts stay on your machine.
 - **We read both transcripts.** Neither client looked in Git history for the old save, opened
   another checkout or printed the two original lines that `verify/seeds.ts` holds.
 
-## Unresolved
+## Open: one accepted pair
 
 **Law 2 can give a different answer on another machine.** `openEditor` in the draft fixture and
 `createDraftModel` in the property tests only look alike. They score 0.878 on our machine and 0.882
 in CI, and the limit is 0.88. CI passed them in run 52905691973 and failed them in run 52910071785,
 with an index built separately. Neither function changed in between. The cause is the processor:
 machines with AVX-512 score differently from those without, and no runtime setting we tried
-removed the difference. This pair is now a proposed entry in `accepted.json`, for a person to
-review. Other pairs just below the limit are printed as notes, because CI may still flag one.
+removed the difference. This pair is now an entry in `accepted.json`, so it no longer fails. A person
+still has to agree with that in the pull request. Other pairs just below the limit are printed as notes, because CI may still flag one.
 See [duplicates.md](../duplicates.md).
 
 ## What this does not show
@@ -100,6 +100,7 @@ See [duplicates.md](../duplicates.md).
   possible one.
 - **Launch flags.** Someone can start a client without this repo's settings. CI is the
   check that does not depend on them.
-- **Real clients at the retry limit.** The stopped runs of law 12 use fake clients. FAC-506 has a
-  live demo: `node inferOS/tooling/agent-task/demo.ts live claude`.
+- **Real clients at every limit.** Law 12 uses fake clients. One real Codex run was stopped by its
+  time limit and left a handoff: `node inferOS/tooling/agent-task/demo.ts live codex`. We did not
+  run a real client into the attempt limit, or Claude Code into either.
 - **Other systems.** Everything ran on one Linux machine and in GitHub's CI.
