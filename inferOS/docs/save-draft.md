@@ -82,3 +82,5 @@ node inferOS/tooling/deep-interfaces/contract-cli.ts bad-forgets-key
 
 The entry point check reads import statements as text. It does not notice a caller that
 rewrites the steps from scratch; law 2, no duplicates, covers that.
+
+Proof run for FAC-497. This branch is never merged.
