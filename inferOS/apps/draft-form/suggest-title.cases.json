@@ -1,0 +1,22 @@
+[
+  {
+    "input": "Buy milk\nand eggs",
+    "expected": "Buy milk"
+  },
+  {
+    "input": "\n\n  Plan  \nDetails",
+    "expected": "Plan"
+  },
+  {
+    "input": "",
+    "expected": "Untitled"
+  },
+  {
+    "input": " \n\t\n",
+    "expected": "Untitled"
+  },
+  {
+    "input": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "expected": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  }
+]

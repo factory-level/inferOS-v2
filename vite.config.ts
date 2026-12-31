@@ -31,7 +31,7 @@ export default defineConfig({
       suspicious: 'error',
     },
     plugins: ['typescript', 'unicorn', 'oxc', 'import'],
-    jsPlugins: ['./scripts/oxlint-plugin.ts'],
+    jsPlugins: ['./scripts/oxlint-plugin.ts', './inferOS/tooling/import-fences/plugin.ts'],
     options: {
       // Note: type-aware linting is intentionally not enabled yet.
       // Enabling them is its own change: triage the first run's findings, decide a `no-floating-promises` policy (RPC promise
@@ -356,6 +356,12 @@ export default defineConfig({
         files: ['packages/integration-tests/src/rpc-client.ts'],
         rules: {
           'no-restricted-imports': 'off',
+        },
+      },
+      {
+        files: ['inferOS/**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}'],
+        rules: {
+          'inferos/import-fences': 'error',
         },
       },
     ],

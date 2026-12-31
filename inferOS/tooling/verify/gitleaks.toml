@@ -1,0 +1,3 @@
+# Named explicitly on every scan, so a .gitleaks.toml added elsewhere cannot switch rules off.
+[extend]
+useDefault = true

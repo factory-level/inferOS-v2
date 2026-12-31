@@ -1,0 +1,243 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "disableBypassPermissionsMode": "disable",
+    "allow": [
+      "Edit(/inferOS/**)",
+      "Bash(pnpm --filter @inferos/core test:run *)",
+      "Bash(pnpm exec vp run -F @inferos/core build *)",
+      "Bash(pnpm exec vp run --no-cache -F @inferos/core build *)",
+      "Bash(pnpm lint:check *)",
+      "Bash(node inferOS/tooling/check-client-files.ts)",
+      "Bash(node inferOS/tooling/check-client-sample.ts)",
+      "Bash(node inferOS/tooling/agent-policy/check.ts)",
+      "Bash(node inferOS/tooling/strict-types/cli.ts)",
+      "Bash(node inferOS/tooling/instructions/check.ts)"
+    ],
+    "ask": [
+      "Bash(dangerouslyDisableSandbox:true)",
+      "Edit(/packages/**)",
+      "Bash(git push *)",
+      "Bash(gh *)",
+      "Bash(npm *)",
+      "Bash(npx *)",
+      "Bash(yarn *)",
+      "Bash(pnpm add *)",
+      "Bash(pnpm dlx *)",
+      "Bash(pnpm i *)",
+      "Bash(pnpm install *)",
+      "Bash(pnpm remove *)",
+      "Bash(pnpm update *)",
+      "Bash(curl *)",
+      "Bash(wget *)",
+      "Bash(ssh *)",
+      "Bash(scp *)",
+      "Bash(rsync *)"
+    ],
+    "deny": [
+      "Read(.env)",
+      "Read(.env.*)",
+      "Read(.dev.vars)",
+      "Read(.dev.vars.*)",
+      "Read(~/.ssh/**)",
+      "Read(~/.aws/**)",
+      "Read(~/.azure/**)",
+      "Read(~/.gnupg/**)",
+      "Read(~/.kube/**)",
+      "Read(~/.netrc)",
+      "Read(~/.npmrc)",
+      "Read(~/.git-credentials)",
+      "Read(~/.docker/config.json)",
+      "Read(~/.wrangler/**)",
+      "Read(~/.config/.wrangler/**)",
+      "Read(~/.config/gh/**)",
+      "Read(~/.config/gcloud/**)",
+      "Read(~/.codex/auth.json)",
+      "Read(~/.claude/.credentials.json)",
+      "Edit(.claude/**)",
+      "Edit(.codex/**)",
+      "Edit(.github/**)",
+      "Edit(inferOS/tooling/agent-policy/**)",
+      "Edit(wrangler.jsonc)",
+      "Edit(wrangler.*.jsonc)",
+      "Edit(cloudflare.config.ts)",
+      "Edit(scripts/release/**)",
+      "Bash(wrangler deploy *)",
+      "Bash(wrangler publish *)",
+      "Bash(wrangler rollback *)",
+      "Bash(wrangler versions *)",
+      "Bash(wrangler secret *)",
+      "Bash(wrangler delete *)",
+      "Bash(wrangler pages *)",
+      "Bash(pnpm deploy *)",
+      "Bash(pnpm run deploy *)",
+      "Bash(pnpm * deploy)",
+      "Bash(pnpm preview:deploy *)",
+      "Bash(pnpm preview:delete *)",
+      "Bash(pnpm preview:sweep *)",
+      "Bash(pnpm run preview:deploy *)",
+      "Bash(npx wrangler *)",
+      "Bash(pnpm exec wrangler deploy *)",
+      "Bash(pnpm dlx wrangler *)",
+      "Bash(gh auth token *)",
+      "Bash(gh * protected-change-approved*)"
+    ]
+  },
+  "sandbox": {
+    "enabled": true,
+    "failIfUnavailable": true,
+    "autoAllowBashIfSandboxed": false,
+    "filesystem": {
+      "allowWrite": [
+        "~/.cache/inferos/duplicates",
+        "../inferOS-v2-worktrees"
+      ],
+      "denyWrite": [
+        "./.claude",
+        "./.codex",
+        "./.github",
+        "./inferOS/tooling/agent-policy",
+        "./scripts/release",
+        "./wrangler.jsonc",
+        "./cloudflare.config.ts"
+      ],
+      "denyRead": [
+        "~/.ssh",
+        "~/.aws",
+        "~/.azure",
+        "~/.gnupg",
+        "~/.kube",
+        "~/.netrc",
+        "~/.npmrc",
+        "~/.git-credentials",
+        "~/.docker/config.json",
+        "~/.wrangler",
+        "~/.config/.wrangler",
+        "~/.config/gh",
+        "~/.config/gcloud",
+        "~/.codex/auth.json",
+        "~/.claude/.credentials.json",
+        "./**/.env",
+        "./**/.env.*",
+        "./**/.dev.vars",
+        "./**/.dev.vars.*"
+      ]
+    },
+    "credentials": {
+      "envVars": [
+        {
+          "name": "CLOUDFLARE_API_TOKEN",
+          "mode": "deny"
+        },
+        {
+          "name": "CLOUDFLARE_API_KEY",
+          "mode": "deny"
+        },
+        {
+          "name": "CF_API_TOKEN",
+          "mode": "deny"
+        },
+        {
+          "name": "GH_TOKEN",
+          "mode": "deny"
+        },
+        {
+          "name": "GITHUB_TOKEN",
+          "mode": "deny"
+        },
+        {
+          "name": "NPM_TOKEN",
+          "mode": "deny"
+        },
+        {
+          "name": "NODE_AUTH_TOKEN",
+          "mode": "deny"
+        },
+        {
+          "name": "ANTHROPIC_API_KEY",
+          "mode": "deny"
+        },
+        {
+          "name": "OPENAI_API_KEY",
+          "mode": "deny"
+        },
+        {
+          "name": "LINEAR_API_KEY",
+          "mode": "deny"
+        }
+      ]
+    },
+    "network": {
+      "deniedDomains": [
+        "api.cloudflare.com"
+      ]
+    }
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash|Monitor|Read|Edit|Write|NotebookEdit|Grep|Glob|mcp__.*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "args": [
+              "${CLAUDE_PROJECT_DIR}/inferOS/tooling/agent-policy/hook.ts",
+              "claude"
+            ],
+            "timeout": 10,
+            "onFailure": "block"
+          }
+        ]
+      }
+    ],
+    "PostToolBatch": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "args": [
+              "${CLAUDE_PROJECT_DIR}/inferOS/tooling/agent-policy/hook.ts",
+              "claude"
+            ],
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write|NotebookEdit|Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "args": [
+              "${CLAUDE_PROJECT_DIR}/inferOS/tooling/verify/hook.ts",
+              "edit"
+            ],
+            "timeout": 120,
+            "onFailure": "block"
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "args": [
+              "${CLAUDE_PROJECT_DIR}/inferOS/tooling/verify/hook.ts",
+              "stop"
+            ],
+            "timeout": 120,
+            "onFailure": "block"
+          }
+        ]
+      }
+    ]
+  }
+}

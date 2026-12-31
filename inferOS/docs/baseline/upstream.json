@@ -1,0 +1,409 @@
+{
+  "revision": "f348329877d85e98087aa80f5ff984f1d20b2b67",
+  "tools": {
+    "node": "v24.19.0",
+    "pnpm": "11.17.0"
+  },
+  "stages": [
+    {
+      "name": "install",
+      "command": "pnpm install --frozen-lockfile",
+      "status": "passed",
+      "seconds": 3
+    },
+    {
+      "name": "chromium",
+      "command": "pnpm --filter @gadgets/workshop-frontend exec playwright install chromium",
+      "status": "passed",
+      "seconds": 2
+    },
+    {
+      "name": "lint",
+      "command": "pnpm lint:check",
+      "status": "passed",
+      "seconds": 16
+    },
+    {
+      "name": "script-types",
+      "command": "pnpm types:scripts",
+      "status": "passed",
+      "seconds": 3
+    },
+    {
+      "name": "configs",
+      "command": "pnpm configs:check",
+      "status": "passed",
+      "seconds": 1
+    },
+    {
+      "name": "build",
+      "command": "node scripts/vp/run.ts --fail-if-no-match --no-cache --log labeled --filter=!cloudflare-os build",
+      "status": "passed",
+      "seconds": 158
+    },
+    {
+      "name": "release-build",
+      "command": "node scripts/release/build-release.ts --out <out>/release",
+      "status": "passed",
+      "seconds": 35
+    },
+    {
+      "name": "test-workshop-backend",
+      "command": "env VITEST_MAX_WORKERS=3 node scripts/vp/run.ts --fail-if-no-match --no-cache --log labeled -v --filter=@gadgets/workshop-backend test",
+      "status": "passed",
+      "seconds": 643
+    },
+    {
+      "name": "test-workshop-frontend",
+      "command": "env VITEST_MAX_WORKERS=3 node scripts/vp/run.ts --fail-if-no-match --no-cache --log labeled -v --filter=@gadgets/workshop-frontend test",
+      "status": "passed",
+      "seconds": 470
+    },
+    {
+      "name": "test-integration-tests",
+      "command": "env VITEST_MAX_WORKERS=3 node scripts/vp/run.ts --fail-if-no-match --no-cache --log labeled -v --filter=@gadgets/integration-tests test",
+      "status": "passed",
+      "seconds": 532
+    },
+    {
+      "name": "test-google-gatekeeper",
+      "command": "env VITEST_MAX_WORKERS=3 node scripts/vp/run.ts --fail-if-no-match --no-cache --log labeled -v --filter=@gadgets/google-gatekeeper test:unit",
+      "status": "passed",
+      "seconds": 446
+    },
+    {
+      "name": "test-google-gatekeeper-browser",
+      "command": "env VITEST_MAX_WORKERS=3 node scripts/vp/run.ts --fail-if-no-match --no-cache --log labeled -v --filter=@gadgets/google-gatekeeper test:browser",
+      "status": "passed",
+      "seconds": 71
+    },
+    {
+      "name": "test-other-packages",
+      "command": "env VITEST_MAX_WORKERS=2 node scripts/vp/run.ts --fail-if-no-match --no-cache --log labeled -v --filter=!cloudflare-os --filter=!@gadgets/workshop-backend --filter=!@gadgets/workshop-frontend --filter=!@gadgets/integration-tests --filter=!@gadgets/google-gatekeeper test",
+      "status": "passed",
+      "seconds": 537
+    }
+  ],
+  "tests": {
+    "@gadgets/workshop-backend#test": {
+      "status": "passed",
+      "passed": 4262,
+      "failed": 0,
+      "skipped": 4,
+      "todo": 0,
+      "failures": []
+    },
+    "@gadgets/workshop-frontend#test": {
+      "status": "passed",
+      "passed": 3309,
+      "failed": 0,
+      "skipped": 0,
+      "todo": 0,
+      "failures": []
+    },
+    "@gadgets/integration-tests#test": {
+      "status": "passed",
+      "passed": 386,
+      "failed": 0,
+      "skipped": 0,
+      "todo": 0,
+      "failures": []
+    },
+    "@gadgets/google-gatekeeper#test:unit": {
+      "status": "passed",
+      "passed": 9383,
+      "failed": 0,
+      "skipped": 75,
+      "todo": 5,
+      "failures": []
+    },
+    "@gadgets/google-gatekeeper#test:browser": {
+      "status": "passed",
+      "passed": 334,
+      "failed": 0,
+      "skipped": 0,
+      "todo": 0,
+      "failures": []
+    },
+    "@gadgets/api-cli#test": {
+      "status": "passed",
+      "passed": 222,
+      "failed": 0,
+      "skipped": 0,
+      "todo": 0,
+      "failures": []
+    },
+    "@gadgets/api-schema#test": {
+      "status": "passed",
+      "passed": 172,
+      "failed": 0,
+      "skipped": 0,
+      "todo": 0,
+      "failures": []
+    },
+    "@gadgets/bundled-blueprints#test": {
+      "status": "passed",
+      "passed": 1657,
+      "failed": 0,
+      "skipped": 0,
+      "todo": 0,
+      "failures": []
+    },
+    "@gadgets/cloudflare-gatekeeper#test": {
+      "status": "passed",
+      "passed": 176,
+      "failed": 0,
+      "skipped": 0,
+      "todo": 0,
+      "failures": []
+    },
+    "@gadgets/configurator-ui#test": {
+      "status": "passed",
+      "passed": 245,
+      "failed": 0,
+      "skipped": 0,
+      "todo": 0,
+      "failures": []
+    },
+    "@gadgets/confluence-gatekeeper#test": {
+      "status": "passed",
+      "passed": 188,
+      "failed": 0,
+      "skipped": 0,
+      "todo": 0,
+      "failures": []
+    },
+    "@gadgets/error-reporting#test": {
+      "status": "passed",
+      "passed": 23,
+      "failed": 0,
+      "skipped": 0,
+      "todo": 0,
+      "failures": []
+    },
+    "@gadgets/gatekeeper-context#test": {
+      "status": "passed",
+      "passed": 229,
+      "failed": 0,
+      "skipped": 0,
+      "todo": 0,
+      "failures": []
+    },
+    "@gadgets/gatekeeper-kit#test": {
+      "status": "passed",
+      "passed": 1252,
+      "failed": 0,
+      "skipped": 0,
+      "todo": 0,
+      "failures": []
+    },
+    "@gadgets/gatekeeper-scheduler#test": {
+      "status": "passed",
+      "passed": 120,
+      "failed": 0,
+      "skipped": 3,
+      "todo": 0,
+      "failures": []
+    },
+    "@gadgets/gatekeeper-websearch#test": {
+      "status": "passed",
+      "passed": 8,
+      "failed": 0,
+      "skipped": 0,
+      "todo": 0,
+      "failures": []
+    },
+    "@gadgets/github-gatekeeper#test": {
+      "status": "passed",
+      "passed": 421,
+      "failed": 0,
+      "skipped": 0,
+      "todo": 0,
+      "failures": []
+    },
+    "@gadgets/gitlab-gatekeeper#test": {
+      "status": "passed",
+      "passed": 449,
+      "failed": 0,
+      "skipped": 0,
+      "todo": 0,
+      "failures": []
+    },
+    "@gadgets/homeassistant-gatekeeper#test": {
+      "status": "passed",
+      "passed": 134,
+      "failed": 0,
+      "skipped": 0,
+      "todo": 0,
+      "failures": []
+    },
+    "@gadgets/linear-gatekeeper#test": {
+      "status": "passed",
+      "passed": 45,
+      "failed": 0,
+      "skipped": 0,
+      "todo": 0,
+      "failures": []
+    },
+    "@gadgets/mcp-gatekeeper#test": {
+      "status": "passed",
+      "passed": 44,
+      "failed": 0,
+      "skipped": 0,
+      "todo": 0,
+      "failures": []
+    },
+    "@gadgets/mcp-portal-gatekeeper#test": {
+      "status": "passed",
+      "passed": 98,
+      "failed": 0,
+      "skipped": 0,
+      "todo": 0,
+      "failures": []
+    },
+    "@gadgets/mcp-shared#test": {
+      "status": "passed",
+      "passed": 331,
+      "failed": 0,
+      "skipped": 0,
+      "todo": 0,
+      "failures": []
+    },
+    "@gadgets/microsoft-gatekeeper#test": {
+      "status": "passed",
+      "passed": 1191,
+      "failed": 0,
+      "skipped": 12,
+      "todo": 0,
+      "failures": []
+    },
+    "@gadgets/notion-gatekeeper#test": {
+      "status": "passed",
+      "passed": 88,
+      "failed": 0,
+      "skipped": 0,
+      "todo": 0,
+      "failures": []
+    },
+    "@gadgets/observability#test": {
+      "status": "passed",
+      "passed": 67,
+      "failed": 0,
+      "skipped": 0,
+      "todo": 0,
+      "failures": []
+    },
+    "@gadgets/office-content#test": {
+      "status": "passed",
+      "passed": 358,
+      "failed": 0,
+      "skipped": 0,
+      "todo": 0,
+      "failures": []
+    },
+    "@gadgets/pagerduty-gatekeeper#test": {
+      "status": "passed",
+      "passed": 212,
+      "failed": 0,
+      "skipped": 0,
+      "todo": 0,
+      "failures": []
+    },
+    "@gadgets/pdf-renderer#test": {
+      "status": "passed",
+      "passed": 163,
+      "failed": 0,
+      "skipped": 0,
+      "todo": 0,
+      "failures": []
+    },
+    "@gadgets/router#test": {
+      "status": "passed",
+      "passed": 20,
+      "failed": 0,
+      "skipped": 0,
+      "todo": 0,
+      "failures": []
+    },
+    "@gadgets/scripts#test": {
+      "status": "passed",
+      "passed": 395,
+      "failed": 0,
+      "skipped": 0,
+      "todo": 0,
+      "failures": []
+    },
+    "@gadgets/slack-gatekeeper#test": {
+      "status": "passed",
+      "passed": 91,
+      "failed": 0,
+      "skipped": 0,
+      "todo": 0,
+      "failures": []
+    },
+    "@gadgets/spotify-gatekeeper#test": {
+      "status": "passed",
+      "passed": 47,
+      "failed": 0,
+      "skipped": 0,
+      "todo": 0,
+      "failures": []
+    },
+    "@gadgets/supabase-gatekeeper#test": {
+      "status": "passed",
+      "passed": 23,
+      "failed": 0,
+      "skipped": 0,
+      "todo": 0,
+      "failures": []
+    },
+    "@gadgets/typed-storage#test": {
+      "status": "passed",
+      "passed": 65,
+      "failed": 0,
+      "skipped": 0,
+      "todo": 0,
+      "failures": []
+    },
+    "@gadgets/ui#test": {
+      "status": "passed",
+      "passed": 102,
+      "failed": 0,
+      "skipped": 0,
+      "todo": 0,
+      "failures": []
+    },
+    "@gadgets/workshop-evals#test": {
+      "status": "passed",
+      "passed": 148,
+      "failed": 0,
+      "skipped": 0,
+      "todo": 0,
+      "failures": []
+    },
+    "@gadgets/workshop-frontend-experimental#test": {
+      "status": "passed",
+      "passed": 2481,
+      "failed": 0,
+      "skipped": 0,
+      "todo": 0,
+      "failures": []
+    },
+    "@gadgets/x-gatekeeper#test": {
+      "status": "passed",
+      "passed": 363,
+      "failed": 0,
+      "skipped": 0,
+      "todo": 0,
+      "failures": []
+    },
+    "@gadgets/zoominfo-gatekeeper#test": {
+      "status": "passed",
+      "passed": 48,
+      "failed": 0,
+      "skipped": 0,
+      "todo": 0,
+      "failures": []
+    }
+  }
+}

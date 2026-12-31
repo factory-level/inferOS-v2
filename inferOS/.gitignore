@@ -1,0 +1,3 @@
+# Mutation testing: Stryker's working copies and reports
+.stryker-tmp/
+reports/
