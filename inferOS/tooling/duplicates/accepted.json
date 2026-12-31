@@ -1,3 +1,48 @@
 {
-  "accepted": []
+  "accepted": [
+    {
+      "functions": [
+        "inferOS/tooling/duplicates/src/matching.ts#pairKey",
+        "packages/workshop-frontend/src/features/code/commitFileStore.ts#pairKey"
+      ],
+      "fingerprints": [
+        "dd520f94ccaa3d8f9b9a7616a8d256f3a53f0cfc9c50b5153834b5def08e222e",
+        "db81de7f69d7966cc572e8159bac73f1facb2e536ad697da258d0c274553feaa"
+      ],
+      "reason": "The upstream function is private to a frontend file, so it cannot be imported without editing upstream code."
+    },
+    {
+      "functions": [
+        "inferOS/tooling/duplicates/src/source-tree.ts#git",
+        "inferOS/tooling/task/demo.ts#git"
+      ],
+      "fingerprints": [
+        "8187b18ab8584a0c78b2948bdd12e71f16b108c7dfd4b61fc6d387247a11eb7b",
+        "4314abd7b1838ab5a39b3344076f400e42d77913723532a7a4f7589f077f93c0"
+      ],
+      "reason": "This one is asynchronous and turns a failure into an incomplete check. The demo runs Git synchronously with a sandboxed environment."
+    },
+    {
+      "functions": [
+        "inferOS/tooling/duplicates/src/source-tree.ts#readIfPresent",
+        "inferOS/tooling/agent-task/ledger.ts#readIfPresent"
+      ],
+      "fingerprints": [
+        "95fc75358c101b788a4a92b670f797fb950319b6ec36e646092ccaae8723a2bc",
+        "58edae52d73e67b0538ee7596ccfffe075cb8469c5900d9a176691922e54c303"
+      ],
+      "reason": "This one is asynchronous because it reads the whole repository. The ledger reads one small file synchronously."
+    },
+    {
+      "functions": [
+        "inferOS/tooling/duplicates/src/source-tree.ts#readIfPresent",
+        "scripts/evals/compare-results.ts#readInput"
+      ],
+      "fingerprints": [
+        "95fc75358c101b788a4a92b670f797fb950319b6ec36e646092ccaae8723a2bc",
+        "e6740e6994012e59bd92d149712598140f5b66767d4e7b8ba134885cdb5ec1bf"
+      ],
+      "reason": "They treat a missing file in opposite ways: this one returns undefined and readInput throws."
+    }
+  ]
 }
