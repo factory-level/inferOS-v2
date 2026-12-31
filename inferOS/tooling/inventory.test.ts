@@ -30,7 +30,7 @@ describe('parseTestLog', () => {
     expect(parseTestLog(log, [{ name: 'a#test', steps: 2 }])).toEqual({
       'a#test': { status: 'passed', passed: 362, failed: 0, skipped: 2, todo: 1, failures: [] },
     })
-    expect(parseTestLog(log, [{ name: 'a#test', steps: 3 }])['a#test'].status).toBe('incomplete')
+    expect(parseTestLog(log, [{ name: 'a#test', steps: 3 }])['a#test']?.status).toBe('incomplete')
   })
 
   it('reads node --test output', () => {
@@ -48,7 +48,7 @@ describe('parseTestLog', () => {
 
   it('trusts the exit code over a clean test count', () => {
     const log = `[a#test]       Tests  9 passed (9)\n${done('a#test', '✗ (exit code: 124)')}`
-    expect(parseTestLog(log, A)['a#test'].status).toBe('failed')
+    expect(parseTestLog(log, A)['a#test']?.status).toBe('failed')
   })
 
   it('does not count a task the launcher killed or never started', () => {
@@ -64,7 +64,7 @@ describe('compareInventories', () => {
 
   it('accepts the same results at a different speed', () => {
     const current = inventory()
-    current.stages[0].seconds = 99
+    current.stages = current.stages.map((stage) => ({ ...stage, seconds: 99 }))
     expect(compareInventories(inventory(), current)).toEqual({ regressions: [], notes: [] })
   })
 
