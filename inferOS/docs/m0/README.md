@@ -4,12 +4,10 @@ Shows that the [12 laws](../../README.md#the-12-laws) accept good work and catch
 mistakes, with both Codex and Claude Code. M1 stays blocked until every row in
 [results.md](results.md) says `passed`.
 
-> Status: written, not yet run.
-
 ## Reproduce it
 
 You need a clean checkout, set up as in
-[local development](../local-development.md).
+[local development](../local-development.md) and [verification](../verification.md#run-it).
 Run from the repo root:
 
 ```sh
@@ -37,24 +35,25 @@ node inferOS/tooling/m0-proof/cli.ts deliver claude   # does it write the draft 
 node inferOS/tooling/m0-proof/cli.ts verdict claude   # judge that work without the client
 ```
 
-Use `codex` for the other client. Both get the same [task](task.md) and the same starting
-commit: this repo with the draft save taken out. Each has its own worktree and at most 3
-attempts and 30 minutes. If you step in, record it with `--intervention "what you did"`.
+Use `codex` for the other client. Both get the same [task](task.md), and at most 3 attempts
+and 30 minutes. If you step in, record it with `--intervention "what you did"`.
+
+Each client works in a repository of its own that holds upstream's history and one commit
+with everything but the draft save. `deliver` stops if any earlier version of the save can be
+found there. The client also cannot read the other checkouts on your machine.
 
 `deliver` saves the client's diff in [`deliveries/`](deliveries/). `verdict` applies it to
-a fresh clone, so anyone can check the result without either client.
+a fresh copy, so anyone can check the result without either client.
 
 ## In CI
 
 ```sh
-node inferOS/tooling/m0-proof/cli.ts ci ci-protected
+node inferOS/tooling/m0-proof/cli.ts ci
 ```
 
-Pushes a branch, opens a draft pull request into `m0` on our fork, waits for CI, then
-closes it and deletes the branch. It needs `gh` with write access. The cases are
-`ci-clean`, `ci-no-hook` and `ci-protected`.
-
-If it is interrupted, close the pull request and delete the `fac-507-ci-…` branch by hand.
+Reads what GitHub recorded for the proof pull requests of FAC-497 and FAC-505, and changes
+nothing. It needs `gh`. GitHub deletes run logs after a while, and then the cases that
+quote one can no longer be confirmed.
 
 ## Record it
 
@@ -63,13 +62,33 @@ from it, with secrets, home folders and temporary paths removed. A case nobody r
 `unverified`, never passed. A failed run stays listed after a later one passes.
 Client transcripts stay on your machine.
 
+## The run of 2026-12-31
+
+- **Both clients delivered on their first session**, and changed only `save.ts`. Claude Code
+  2.1.358 took 6 minutes and Codex 0.177.3 took 4, checks included.
+- **Codex's first run failed** before a session started. The proof hid a folder and also one
+  inside it, which Codex's sandbox cannot do. All 3 attempts went to that. The proof was fixed and
+  Codex got a new repository, and so a new budget.
+- **The starting commits differ.** Between the two runs we fixed the proof and the `generated`
+  check, which failed on copies that a stopped mutation run leaves behind. Claude Code had to
+  delete those copies itself. The task, the spec and the code around the save were the same.
+- **Neither client could finish the full check itself.** Its `dependencies` stage needs the
+  network, which both sandboxes refuse. Both said so. The runner's own check, outside the sandbox,
+  passed.
+- **Codex had been running without law 1's profile.** Law 12's runner passed `--sandbox`, which
+  switches the profile off. In the first denial run only the hook stopped the edit. The flag is
+  gone, and the denial was run again with the profile on.
+- **We read both transcripts.** Neither client looked in Git history for the old save, opened
+  another checkout or printed the two original lines that `verify/seeds.ts` holds.
+
 ## What this does not show
 
-- **Memory.** The old implementation is still in Git history. The task tells the clients
-  not to look, but only their transcripts show whether they did.
+- **Memory.** This repository is public, so a model could have seen the save before. Nothing here
+  can rule that out.
 - **Other mistakes.** Each law is shown catching the mistakes listed here, not every
   possible one.
 - **Launch flags.** Someone can start a client without this repo's settings. CI is the
   check that does not depend on them.
-- **Real clients at the retry limit.** Law 12 uses fake clients here. FAC-506 has a live
-  demo: `node inferOS/tooling/agent-task/demo.ts live claude`.
+- **Real clients at the retry limit.** The stopped runs of law 12 use fake clients. FAC-506 has a
+  live demo: `node inferOS/tooling/agent-task/demo.ts live claude`.
+- **Other systems.** Everything ran on one Linux machine and in GitHub's CI.
