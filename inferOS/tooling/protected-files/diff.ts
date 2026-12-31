@@ -39,7 +39,8 @@ export function runDiffCheck(root: string, { base, head, approved = false }: Ran
   }
 }
 
-function readEdits(root: string, base: string, head: string | undefined): Edit[] {
+/** Reads what changed since `head`, or the working tree, left `base`. */
+export function readEdits(root: string, base: string, head: string | undefined): Edit[] {
   const git = (...args: string[]) => execFileSync(
     'git', ['-C', root, ...args], { encoding: 'utf8', stdio: 'pipe', maxBuffer: 256 * 1024 * 1024 })
   const commit = (name: string) => git('rev-parse', '--verify', '--end-of-options', `${name}^{commit}`).trim()

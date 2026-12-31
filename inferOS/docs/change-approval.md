@@ -1,7 +1,8 @@
 # Approving a critical change
 
 The rule that decides whether a reviewed change may go ahead, in
-[`domains/change-approval`](../domains/change-approval/index.ts). It belongs to FAC-534.
+[`domains/change-approval`](../domains/change-approval/index.ts). It belongs to FAC-534 and follows the
+[escalation rules](../../ESCALATION_RULES.md).
 
 **Nothing enforces it yet.** No hook, command or CI job calls it, so it cannot stop a merge. Until a
 maintainer lands those parts and the branch settings, the label described under
@@ -75,8 +76,10 @@ We accept that cost because a change can be safe on the old base and unsafe next
 ## Try it
 
 ```sh
-pnpm --filter @inferos/core test:run domains/change-approval
+node inferOS/tooling/deep-interfaces/contract-cli.ts --domain change-approval domain
+node inferOS/tooling/acceptance/cli.ts --domain change-approval domain
+node inferOS/tooling/acceptance/cli.ts --domain change-approval bad-waives-checks   # exits 1
 ```
 
-The tests hold one example for each reason, and show that hiding that one fault releases the change.
-They use made-up names and check no real signature.
+It is a [critical domain](critical-domains.md), so its requirements, broken implementations and mutation
+tests are registered. They use made-up names and check no real signature.

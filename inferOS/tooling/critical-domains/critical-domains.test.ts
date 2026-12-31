@@ -13,7 +13,7 @@ const critical = REGISTRY.filter(isCritical)
 // Written out, so that removing code together with its registration still shows up as a changed test.
 it('registers these domains, with these requirements, implementations and mutation targets', () => {
   expect(REGISTRY.map(({ domain, classification }) => [domain, classification])).toEqual([
-    ['agent-budget', 'supporting'], ['drafts', 'critical'], ['parcel-fixture', 'critical'],
+    ['agent-budget', 'supporting'], ['change-approval', 'critical'], ['drafts', 'critical'], ['parcel-fixture', 'critical'],
   ])
   expect(critical.map((entry) => ({
     domain: entry.domain,
@@ -21,6 +21,11 @@ it('registers these domains, with these requirements, implementations and mutati
     implementations: implementationNames(entry),
     mutate: entry.mutate,
   }))).toEqual([
+    {
+      domain: 'change-approval',
+      ids: ['APPROVAL-001', 'APPROVAL-002', 'APPROVAL-003', 'APPROVAL-004', 'APPROVAL-005', 'APPROVAL-006', 'APPROVAL-007'],
+      implementations: ['domain'], mutate: ['domains/change-approval/index.ts'],
+    },
     {
       domain: 'drafts', ids: ['DRAFT-001', 'DRAFT-002', 'DRAFT-003', 'DRAFT-004'],
       implementations: ['memory', 'sqlite'], mutate: ['domains/drafts/save.ts', 'domains/drafts/types.ts'],
@@ -66,13 +71,13 @@ describe.each(critical)('$domain', (entry) => {
   }, 120_000)
 })
 
-it('takes only types from the parcels code where answers are worked out', () => {
-  const folder = join(import.meta.dirname, 'parcel-fixture')
+it.each(['change-approval', 'parcel-fixture'])('takes only types from the %s code where answers are worked out', (domain) => {
+  const folder = join(import.meta.dirname, domain)
   const imports = readdirSync(folder).filter((file) => file !== 'subjects.ts')
     .flatMap((file) => readFileSync(join(folder, file), 'utf8').split('\n'))
     .filter((line) => /\bfrom '[^']*\/(?:domains|infra)\//.test(line))
   expect(imports.length).toBeGreaterThan(0)
-  expect(imports.filter((line) => !/^import type .*\/domains\/parcel-fixture\/index\.ts'$/.test(line))).toEqual([])
+  expect(imports.filter((line) => !(line.startsWith('import type ') && line.endsWith(`/domains/${domain}/index.ts'`)))).toEqual([])
 })
 
 describe('findGaps', () => {
