@@ -29,7 +29,6 @@ export function createMemoryDraftStore(state: MemoryDraftState): DraftStore {
         recordOperation: (operation) => void operations.set(operation.request.operationKey, operation),
       })
       state.drafts = drafts
-      state.operations = operations
       return result
     },
   }

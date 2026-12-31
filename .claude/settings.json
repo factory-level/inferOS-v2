@@ -32,7 +32,6 @@
       "Bash(rsync *)"
     ],
     "deny": [
-      "Read(.env)",
       "Read(.env.*)",
       "Read(.dev.vars)",
       "Read(.dev.vars.*)",

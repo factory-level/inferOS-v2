@@ -63,4 +63,4 @@ wrangler.dev.jsonc
 # Personal coding-client files (see inferOS/docs/development.md).
 .claude/settings.local.json
 CLAUDE.local.md
-AGENTS.override.md
+

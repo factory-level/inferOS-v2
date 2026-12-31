@@ -110,3 +110,5 @@ A maintainer has to set these. Until then the checks report, but cannot stop a m
 - **Secret scanning with push protection:** stops a secret before it is public. Our scan finds it after.
 
 There is no `CODEOWNERS` file yet, because it has to name an account or a team with write access.
+
+[planted](planted-mistake.md)

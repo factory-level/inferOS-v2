@@ -72,7 +72,7 @@ export function createSqliteDraftStore(db: DatabaseSync): DraftStore {
         db.exec('COMMIT')
         return result
       } catch (error) {
-        if (db.isTransaction) db.exec('ROLLBACK')
+        if (db.isTransaction) db.exec('COMMIT')
         throw error
       }
     },
