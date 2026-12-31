@@ -2,6 +2,7 @@ import { existsSync, readFileSync, realpathSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { basename, dirname, isAbsolute, join, matchesGlob, relative, resolve } from 'node:path'
 import { readPatch } from './edits.ts'
+import { parseObject } from './json.ts'
 import { readShell, type ShellCommand } from './shell.ts'
 
 export type Client = 'claude' | 'codex'
@@ -31,9 +32,18 @@ export interface ProtectedPaths {
   upstream: string[]
 }
 
-export function loadProtectedPaths(): ProtectedPaths {
-  return JSON.parse(
-    readFileSync(join(import.meta.dirname, 'protected-paths.json'), 'utf8')) as ProtectedPaths
+/** Reads the path list. An incomplete list is an error, never an empty rule. */
+export function loadProtectedPaths(file = join(import.meta.dirname, 'protected-paths.json')): ProtectedPaths {
+  const list = parseObject(readFileSync(file, 'utf8'))
+  const paths = (key: keyof ProtectedPaths): string[] => {
+    const value = list[key]
+    if (!Array.isArray(value) || value.length === 0) throw new Error(`${key} needs at least one path`)
+    return value.map((path: unknown) => {
+      if (typeof path !== 'string' || path === '') throw new Error(`${key} has an entry that is not a path`)
+      return path
+    })
+  }
+  return { secret: paths('secret'), home: paths('home'), protected: paths('protected'), upstream: paths('upstream') }
 }
 
 export const REASONS: Record<string, string> = {
@@ -130,8 +140,8 @@ function* commandRules({ program, args }: ShellCommand): Generator<Verdict> {
 /** Drops Git's own options, so the subcommand comes first. */
 function gitCommand(args: string[]): string[] {
   let index = 0
-  while (args[index]?.startsWith('-')) {
-    index += /^(?:-C|-c|--git-dir|--work-tree|--namespace|--exec-path)$/.test(args[index]!) ? 2 : 1
+  for (let arg = args[index]; arg?.startsWith('-'); arg = args[index]) {
+    index += /^(?:-C|-c|--git-dir|--work-tree|--namespace|--exec-path)$/.test(arg) ? 2 : 1
   }
   return args.slice(index)
 }

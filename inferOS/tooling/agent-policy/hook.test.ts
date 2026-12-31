@@ -3,8 +3,9 @@ import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { afterEach, beforeEach, expect, it } from 'vitest'
-import type { ProtectedPaths } from './policy.ts'
-import { findGaps } from './check.ts'
+import { findGaps, readClaudeSettings } from './check.ts'
+import { parseObject } from './json.ts'
+import { loadProtectedPaths } from './policy.ts'
 
 const root = resolve(import.meta.dirname, '../../..')
 const SECRET = 'value-that-must-not-be-logged'
@@ -24,7 +25,7 @@ function run(client: string, event: unknown, logFile = log) {
     env: { ...process.env, INFEROS_POLICY_LOG: logFile },
   })
   expect(result.status).toBe(0)
-  return result.stdout === '' ? undefined : JSON.parse(result.stdout).hookSpecificOutput
+  return result.stdout === '' ? undefined : parseObject(result.stdout)['hookSpecificOutput']
 }
 const bash = (command: string, extra = {}) => ({
   hook_event_name: 'PreToolUse', tool_name: 'Bash', tool_input: { command }, cwd: root, ...extra,
@@ -38,7 +39,7 @@ it('denies in both clients and logs only the decision', () => {
   const text = readFileSync(log, 'utf8')
   expect(text).not.toContain(SECRET)
   expect(text).not.toContain('wrangler')
-  const [first] = text.trim().split('\n').map((line) => JSON.parse(line))
+  const [first] = text.trim().split('\n').map(parseObject)
   expect(first).toEqual({
     time: expect.any(String), client: 'claude', event: 'PreToolUse', mode: 'bypassPermissions',
     decision: 'deny', rule: 'deploy',
@@ -67,7 +68,7 @@ it('logs a file call that Claude Code refused by itself', () => {
   })).toBeUndefined()
   const lines = readFileSync(log, 'utf8')
   expect(lines).not.toContain(SECRET)
-  expect(lines.trim().split('\n').map((line) => JSON.parse(line).rule)).toEqual(['secret-read', 'protected-edit'])
+  expect(lines.trim().split('\n').map((line) => parseObject(line)['rule'])).toEqual(['secret-read', 'protected-edit'])
 })
 
 it('denies when it cannot read the call or write the log', () => {
@@ -79,14 +80,14 @@ it('denies when it cannot read the call or write the log', () => {
 
 it('finds no gap in the real settings, and one for each limit removed', () => {
   const read = (path: string) => readFileSync(join(root, path), 'utf8')
-  const list = JSON.parse(read('inferOS/tooling/agent-policy/protected-paths.json')) as ProtectedPaths
-  const claude = () => JSON.parse(read('.claude/settings.json'))
+  const list = loadProtectedPaths()
+  const claude = () => readClaudeSettings(read('.claude/settings.json'))
   const codex = read('.codex/config.toml')
   const hooks = read('.codex/hooks.json')
   expect(findGaps(list, claude(), codex, hooks)).toEqual([])
 
   const weaker = claude()
-  weaker.permissions.deny = weaker.permissions.deny.filter((rule: string) => rule !== 'Edit(.github/**)')
+  weaker.permissions.deny = weaker.permissions.deny.filter((rule) => rule !== 'Edit(.github/**)')
   weaker.sandbox.enabled = false
   expect(findGaps(list, weaker, codex.replace('"~/.ssh" = "deny"', '').replace('network_proxy = true', ''), '{}')).toEqual([
     'Codex can read ~/.ssh',

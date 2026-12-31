@@ -6,16 +6,26 @@
 
 import { readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
-import type { ProtectedPaths } from './policy.ts'
+import { z } from 'zod'
+import { loadProtectedPaths, type ProtectedPaths } from './policy.ts'
 
-interface ClaudeSettings {
-  permissions: { allow: string[]; ask: string[]; deny: string[] }
-  sandbox: {
-    enabled: boolean
-    failIfUnavailable: boolean
-    filesystem: { denyRead: string[]; denyWrite: string[] }
-  }
-  hooks: Record<'PreToolUse' | 'PostToolBatch', { hooks: { args?: string[]; onFailure?: string }[] }[]>
+const hookGroups = z.array(z.object({
+  hooks: z.array(z.object({ args: z.array(z.string()).optional(), onFailure: z.string().optional() })),
+}))
+const claudeSettings = z.object({
+  permissions: z.object({ allow: z.array(z.string()), ask: z.array(z.string()), deny: z.array(z.string()) }),
+  sandbox: z.object({
+    enabled: z.boolean(),
+    failIfUnavailable: z.boolean(),
+    filesystem: z.object({ denyRead: z.array(z.string()), denyWrite: z.array(z.string()) }),
+  }),
+  hooks: z.object({ PreToolUse: hookGroups.optional(), PostToolBatch: hookGroups.optional() }),
+})
+type ClaudeSettings = z.infer<typeof claudeSettings>
+
+/** Reads the parts of `.claude/settings.json` this check needs. */
+export function readClaudeSettings(text: string): ClaudeSettings {
+  return claudeSettings.parse(JSON.parse(text))
 }
 
 /** Lists every limit in `list` that a client's settings do not carry. */
@@ -78,8 +88,8 @@ if (import.meta.main) {
     const root = resolve(process.argv[2] ?? '.')
     const read = (path: string) => readFileSync(join(root, path), 'utf8')
     const gaps = findGaps(
-      JSON.parse(read('inferOS/tooling/agent-policy/protected-paths.json')) as ProtectedPaths,
-      JSON.parse(read('.claude/settings.json')) as ClaudeSettings,
+      loadProtectedPaths(join(root, 'inferOS/tooling/agent-policy/protected-paths.json')),
+      readClaudeSettings(read('.claude/settings.json')),
       read('.codex/config.toml'),
       read('.codex/hooks.json'),
     )
