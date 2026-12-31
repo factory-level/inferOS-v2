@@ -36,6 +36,12 @@
             "command": "node \"$(git rev-parse --show-toplevel)/inferOS/tooling/verify/hook.ts\" edit",
             "timeout": 120,
             "statusMessage": "Running the fast checks"
+          },
+          {
+            "type": "command",
+            "command": "node \"$(git rev-parse --show-toplevel)/inferOS/tooling/instructions/scoped-rules-hook.ts\"",
+            "timeout": 10,
+            "statusMessage": "Loading the rules for these files"
           }
         ]
       }

@@ -119,6 +119,8 @@ have to sit outside the clients, because their controls differ: see
 - **Local rules** go in an `AGENTS.md` beside the code, with a `CLAUDE.md` that holds
   only `@AGENTS.md`. Codex won't load it from the repo root, so also link it from
   `inferOS/AGENTS.md`.
+- **Rules for one kind of file**, wherever it is, go in `.claude/rules/`. See
+  [scoped rules](scoped-rules.md).
 - **Upstream's `AGENTS.md` files** stay as they are, apart from our one line in the root.
 
 The instructions check enforces the size limits, imports and links. It also fails on any

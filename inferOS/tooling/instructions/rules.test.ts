@@ -51,6 +51,43 @@ describe('checkInstructions', () => {
     expect(problems({ 'inferOS/libs/CLAUDE.md': '@AGENTS.md\n' })).toEqual(['inferOS/libs/CLAUDE.md:1 claude-copy'])
   })
 
+  describe('rules for one kind of file', () => {
+    const rule = (glob: string, body = '- Be careful.') => `---\npaths:\n  - "${glob}"\n---\n\n${body}\n`
+    const withRule = (text: string, path = '.claude/rules/docs.md') =>
+      problems({ [path]: text, '.codex/hooks.json': '"x/instructions/scoped-rules-hook.ts"' })
+
+    it('accepts a rule that matches a file', () => {
+      expect(withRule(rule('inferOS/docs/**/*.md'))).toEqual([])
+    })
+
+    it.each([
+      ['no paths', '- Be careful.\n'],
+      ['a glob without a folder', rule('*.md')],
+      ['a negated glob', rule('!inferOS/docs/*.md')],
+      ['no guidance', '---\npaths:\n  - "inferOS/docs/*.md"\n---\n'],
+    ])('rejects %s, which the clients would read differently', (_, text) => {
+      expect(withRule(text)).toEqual(['.claude/rules/docs.md:1 bad-rule'])
+    })
+
+    it('rejects a rule outside the root folder, which Codex would miss', () => {
+      expect(withRule(rule('inferOS/docs/*.md'), 'inferOS/.claude/rules/docs.md'))
+        .toEqual(['inferOS/.claude/rules/docs.md:1 bad-rule'])
+    })
+
+    it('rejects a glob that matches nothing, a long rule, a command and a broken link', () => {
+      expect(withRule(rule('inferOS/**/*.py'))).toEqual(['.claude/rules/docs.md:1 unused-rule'])
+      expect(withRule(rule('inferOS/docs/*.md', 'x\n'.repeat(30)))).toEqual(['.claude/rules/docs.md:1 too-long'])
+      expect(withRule(rule('inferOS/docs/*.md', 'x'.repeat(1536)))).toEqual(['.claude/rules/docs.md:1 too-long'])
+      expect(withRule(rule('inferOS/docs/*.md', 'Run `pnpm x`.'))).toEqual(['.claude/rules/docs.md:6 command-outside-guide'])
+      expect(withRule(rule('inferOS/docs/*.md', '[a](gone.md)'))).toEqual(['.claude/rules/docs.md:6 broken-link'])
+    })
+
+    it('fails when Codex does not run the hook', () => {
+      const text = rule('inferOS/docs/*.md')
+      expect(problems({ '.claude/rules/docs.md': text })).toEqual(['.codex/hooks.json:1 codex-misses-rules'])
+    })
+  })
+
   it.each(['CLAUDE.md', '.claude/CLAUDE.md'])('rejects %s, which hides upstream guidance', (path) => {
     expect(problems({ [path]: '@AGENTS.md\n' })).toEqual([`${path}:1 hides-agents`])
   })

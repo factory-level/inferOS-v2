@@ -94,7 +94,7 @@
         "inferOS/tooling/instructions/rules.ts#checkRoot"
       ],
       "fingerprints": [
-        "9d5572dd14cadd19064492081989a92a7d8347dd3a5b36c128fd05253a42f0e0",
+        "cb379f6460e5dfac4364786347f45472436fef4128335592fb99eeb8bbef306b",
         "17dc168850be3f96325942423cea8ecb15b16d3dd0ed373a1befcf8e03d5216b"
       ],
       "reason": "checkInstructions() runs every rule and calls checkRoot(), which is one of them: the root AGENTS.md rule."
@@ -105,7 +105,7 @@
         "inferOS/tooling/instructions/rules.ts#checkClaudeFiles"
       ],
       "fingerprints": [
-        "9d5572dd14cadd19064492081989a92a7d8347dd3a5b36c128fd05253a42f0e0",
+        "cb379f6460e5dfac4364786347f45472436fef4128335592fb99eeb8bbef306b",
         "087a30798899854cdeb7cba9e957e4b58d3a798391ff2369f905118756c3bf50"
       ],
       "reason": "checkInstructions() runs every rule and calls checkClaudeFiles(), which is one of them: the CLAUDE.md rule."
