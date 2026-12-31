@@ -55,7 +55,7 @@ const scenarios: Record<string, () => Promise<void>> = {
   live: async () => {
     const client = process.argv[3]
     if (client !== 'claude' && client !== 'codex') throw new Error('Use: demo.ts live <claude|codex>')
-    const ownSettings = client === 'claude' ? ['--no-session-persistence'] : ['--ephemeral', '--ignore-user-config']
+    const ownSettings = client === 'claude' ? ['--no-session-persistence'] : ['--ephemeral', '--ignore-user-config', '--sandbox', 'workspace-write']
     const clientArgs = ownSettings.map((arg) => `--client-arg=${arg}`)
     const print = true
 
