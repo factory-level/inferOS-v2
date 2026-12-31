@@ -73,10 +73,11 @@ it('finds no gap in the real settings, and one for each limit removed', () => {
   const weaker = claude()
   weaker.permissions.deny = weaker.permissions.deny.filter((rule: string) => rule !== 'Edit(.github/**)')
   weaker.sandbox.enabled = false
-  expect(findGaps(list, weaker, codex.replace('"~/.ssh" = "deny"', ''), '{}')).toEqual([
+  expect(findGaps(list, weaker, codex.replace('"~/.ssh" = "deny"', '').replace('network_proxy = true', ''), '{}')).toEqual([
     'Codex can read ~/.ssh',
     'Claude Code can edit .github/**',
     'Claude Code can run without its sandbox',
+    'Codex has network access',
     'Codex does not run the policy hook',
   ])
 })

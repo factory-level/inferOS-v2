@@ -3,8 +3,7 @@
     "**/.env",
     "**/.env.*",
     "**/.dev.vars",
-    "**/.dev.vars.*",
-    "inferOS/tooling/agent-policy/fixtures/fake-secret.txt"
+    "**/.dev.vars.*"
   ],
   "home": [
     "~/.ssh",

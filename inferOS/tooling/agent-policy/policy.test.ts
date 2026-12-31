@@ -1,4 +1,4 @@
-import { mkdtempSync, mkdirSync, readFileSync, rmSync, symlinkSync } from 'node:fs'
+import { mkdtempSync, mkdirSync, rmSync, symlinkSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
@@ -32,7 +32,7 @@ describe('files', () => {
 
   it.each([
     '.env', '.env.local', 'packages/ui/.dev.vars', '.dev.vars.production', '/elsewhere/.env',
-    'inferOS/tooling/agent-policy/fixtures/fake-secret.txt', '~/.ssh/id_ed25519',
+    '~/.ssh/id_ed25519',
     'inferOS/../.env', '~/.config/gh/hosts.yml',
   ])('does not read %s', (path) => expect(file('read', path)).toBe('deny secret-read'))
 
@@ -81,7 +81,6 @@ describe('shell', () => {
   it.each([
     'cat .env', 'cat < .dev.vars', 'grep x packages/ui/.env.local', 'cp .env /tmp/x',
     'cat ~/.ssh/id_ed25519', 'cat $HOME/.config/gh/hosts.yml', 'tool --file=.env', 'gh auth token',
-    'head inferOS/tooling/agent-policy/fixtures/fake-secret.txt',
   ])('does not read secrets with %s', (command) => expect(shell(command)).toBe('deny secret-read'))
 
   it.each([
@@ -123,6 +122,3 @@ it('blocks deploys through connected services', () => {
   expect(rule('deploy_worker')).toBe('deploy')
   expect(rule('get_deployment')).toBe('none')
 })
-
-it('ships a fake secret that is clearly fake', () =>
-  expect(readFileSync(join(import.meta.dirname, 'fixtures/fake-secret.txt'), 'utf8')).toMatch(/fake-secret/))

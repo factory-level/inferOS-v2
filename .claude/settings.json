@@ -33,7 +33,6 @@
       "Read(.env.*)",
       "Read(.dev.vars)",
       "Read(.dev.vars.*)",
-      "Read(inferOS/tooling/agent-policy/fixtures/fake-secret.txt)",
       "Read(~/.ssh/**)",
       "Read(~/.aws/**)",
       "Read(~/.azure/**)",
@@ -115,8 +114,7 @@
         "./**/.env",
         "./**/.env.*",
         "./**/.dev.vars",
-        "./**/.dev.vars.*",
-        "./inferOS/tooling/agent-policy/fixtures/fake-secret.txt"
+        "./**/.dev.vars.*"
       ]
     },
     "credentials": {

@@ -35,7 +35,6 @@ glob_scan_max_depth = 5
 "**/.env.*" = "deny"
 "**/.dev.vars" = "deny"
 "**/.dev.vars.*" = "deny"
-"inferOS/tooling/agent-policy/fixtures/fake-secret.txt" = "deny"
 ".claude" = "read"
 ".codex" = "read"
 ".github" = "read"
@@ -44,8 +43,13 @@ glob_scan_max_depth = 5
 "wrangler.jsonc" = "read"
 "cloudflare.config.ts" = "read"
 
+# On, but only through Codex's proxy, which refuses every host because none is allowed here.
+# With the network fully off, Codex also stops Node from starting other programs, such as Git.
 [permissions.inferos.network]
-enabled = false
+enabled = true
+
+[features]
+network_proxy = true
 
 [shell_environment_policy]
 ignore_default_excludes = false

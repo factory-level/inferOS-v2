@@ -61,7 +61,10 @@ export function findGaps(
   'Claude Code does not run the policy hook, or ignores its failure')
   need(codex.has('default_permissions = "inferos"') && codex.has('extends = ":workspace"'),
     'Codex does not use the inferos permission profile')
-  need(codex.has('enabled = false'), 'Codex has network access')
+  // Without the proxy, an enabled network is open to every host.
+  const allowsHosts = /^\s*"[^"]+"\s*=\s*"allow"/m.test(codexConfig)
+  need(codex.has('enabled = false') || (codex.has('network_proxy = true') && !allowsHosts),
+    'Codex has network access')
   need(codexHooks.includes('/agent-policy/hook.ts'), 'Codex does not run the policy hook')
   return gaps
 }
