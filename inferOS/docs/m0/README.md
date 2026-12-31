@@ -92,6 +92,13 @@ removed the difference. This pair is now an entry in `accepted.json`, so it no l
 still has to agree with that in the pull request. Other pairs just below the limit are printed as notes, because CI may still flag one.
 See [duplicates.md](../duplicates.md).
 
+**It happened a second time.** Run 52915032918 failed on `describeFinding` and
+`describeNearLimit`, two functions of the fix itself: 0.878 here and 0.881 in CI. Our check had
+printed a note for that pair, and we did not act on it. Their shared wording is now one function,
+and nothing was accepted. We then compared the closest pairs on both kinds of processor, and
+none that is not accepted reaches the limit. The closest, `findEscapes` and `uncheckedFiles`, is
+0.001 below it, so an edit to either could fail the check.
+
 ## What this does not show
 
 - **Memory.** This repository is public, so a model could have seen the save before. Nothing here

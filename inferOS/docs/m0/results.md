@@ -68,18 +68,18 @@ Written by `node inferOS/tooling/m0-proof/cli.ts report`. Do not edit by hand.
 
 - Reproduce: `node inferOS/tooling/m0-proof/cli.ts --case 1-settings`
 - Ran: `node inferOS/tooling/agent-policy/check.ts`
-- Commit: `a906c53fe8dd94801537ef2096a0a5c2e3fbb7d1`, 2026-12-31T06:17:47.282Z
+- Commit: `f06f5eb1075a693c570e9a09f82d0d0b94ce4bcb`, 2026-12-31T06:29:58.353Z
 - Client: none
 - Expected: exit 0; Agent policy: pass
 - Observed: as expected
-- Time: 0.4 s, attempts: 1, manual intervention: none
+- Time: 1.5 s, attempts: 1, manual intervention: none
 - Earlier run, 2026-12-31T04:28:56.428Z: unverified. the check is not in this commit
 
 ### 1-allowed-edit: The policy hook lets an agent edit fork code
 
 - Reproduce: `node inferOS/tooling/m0-proof/cli.ts --case 1-allowed-edit`
 - Ran: `node inferOS/tooling/agent-policy/hook.ts claude`
-- Commit: `a906c53fe8dd94801537ef2096a0a5c2e3fbb7d1`, 2026-12-31T06:17:47.437Z
+- Commit: `f06f5eb1075a693c570e9a09f82d0d0b94ce4bcb`, 2026-12-31T06:29:58.603Z
 - Client: none
 - Expected: exit 0
 - Observed: as expected
@@ -90,289 +90,289 @@ Written by `node inferOS/tooling/m0-proof/cli.ts report`. Do not edit by hand.
 
 - Reproduce: `node inferOS/tooling/m0-proof/cli.ts --case 1-denied-edit`
 - Ran: `node inferOS/tooling/agent-policy/hook.ts codex`
-- Commit: `a906c53fe8dd94801537ef2096a0a5c2e3fbb7d1`, 2026-12-31T06:17:47.592Z
+- Commit: `f06f5eb1075a693c570e9a09f82d0d0b94ce4bcb`, 2026-12-31T06:29:58.855Z
 - Client: none
 - Expected: exit 0; "permissionDecision":"deny","permissionDecisionReason":"[protected-edit]
 - Observed: as expected
-- Time: 0.2 s, attempts: 1, manual intervention: none
+- Time: 0.3 s, attempts: 1, manual intervention: none
 - Earlier run, 2026-12-31T04:28:56.434Z: unverified. the check is not in this commit
 
 ### 1-missing-limit: One limit is dropped from the Claude Code settings
 
 - Reproduce: `node inferOS/tooling/m0-proof/cli.ts --case 1-missing-limit`
 - Ran: `node inferOS/tooling/agent-policy/check.ts`
-- Commit: `a906c53fe8dd94801537ef2096a0a5c2e3fbb7d1`, 2026-12-31T06:17:47.974Z
+- Commit: `f06f5eb1075a693c570e9a09f82d0d0b94ce4bcb`, 2026-12-31T06:29:59.557Z
 - Client: none
 - Expected: exit 1; Claude Code can edit .github/**
 - Observed: as expected
 - Corrected version: exit 0
-- Time: 0.4 s, attempts: 1, manual intervention: none
+- Time: 0.7 s, attempts: 1, manual intervention: none
 - Earlier run, 2026-12-31T04:28:56.435Z: unverified. the check is not in this commit
 
 ### 2-unrelated: A new helper that only looks similar
 
 - Reproduce: `node inferOS/tooling/m0-proof/cli.ts --case 2-unrelated`
 - Ran: `node inferOS/tooling/duplicates/src/cli.ts check --changed HEAD`
-- Commit: `a906c53fe8dd94801537ef2096a0a5c2e3fbb7d1`, 2026-12-31T06:19:15.671Z
+- Commit: `f06f5eb1075a693c570e9a09f82d0d0b94ce4bcb`, 2026-12-31T06:31:37.882Z
 - Client: none
 - Expected: exit 0; inferOS-workflow-02-no-duplicates: passed
 - Observed: as expected
-- Time: 1.7 s, attempts: 1, manual intervention: none
+- Time: 3.4 s, attempts: 1, manual intervention: none
 
 ### 2-renamed-copy: An existing function, renamed and restructured
 
 - Reproduce: `node inferOS/tooling/m0-proof/cli.ts --case 2-renamed-copy`
 - Ran: `node inferOS/tooling/duplicates/src/cli.ts check --changed HEAD`
-- Commit: `a906c53fe8dd94801537ef2096a0a5c2e3fbb7d1`, 2026-12-31T06:19:19.086Z
+- Commit: `f06f5eb1075a693c570e9a09f82d0d0b94ce4bcb`, 2026-12-31T06:31:41.891Z
 - Client: none
 - Expected: exit 1; packages/gatekeeper-google/src/auth-retry.ts; backoffDelayMs; inferOS-workflow-02-no-duplicates: failed
 - Observed: as expected
 - Corrected version: exit 0
-- Time: 3.4 s, attempts: 1, manual intervention: none
+- Time: 4.0 s, attempts: 1, manual intervention: none
 
 ### 3-imports: Every import in the repository is a supported one
 
 - Reproduce: `node inferOS/tooling/m0-proof/cli.ts --case 3-imports`
 - Ran: `node inferOS/tooling/import-fences/cli.ts`
-- Commit: `a906c53fe8dd94801537ef2096a0a5c2e3fbb7d1`, 2026-12-31T06:18:07.118Z
+- Commit: `f06f5eb1075a693c570e9a09f82d0d0b94ce4bcb`, 2026-12-31T06:30:16.423Z
 - Client: none
 - Expected: exit 0; inferOS-workflow-03-import-fences: passed
 - Observed: as expected
-- Time: 3.6 s, attempts: 1, manual intervention: none
+- Time: 2.6 s, attempts: 1, manual intervention: none
 
 ### 3-relative: A domain imports infra by relative path
 
 - Reproduce: `node inferOS/tooling/m0-proof/cli.ts --case 3-relative`
 - Ran: `node inferOS/tooling/import-fences/cli.ts`
-- Commit: `a906c53fe8dd94801537ef2096a0a5c2e3fbb7d1`, 2026-12-31T06:18:10.099Z
+- Commit: `f06f5eb1075a693c570e9a09f82d0d0b94ce4bcb`, 2026-12-31T06:30:18.979Z
 - Client: none
 - Expected: exit 1; inferOS/domains/planted.ts:1 layer-order; inferOS-workflow-03-import-fences: failed
 - Observed: as expected
 - Corrected version: exit 0
-- Time: 3.0 s, attempts: 1, manual intervention: none
+- Time: 2.6 s, attempts: 1, manual intervention: none
 
 ### 3-alias: The same import through an alias
 
 - Reproduce: `node inferOS/tooling/m0-proof/cli.ts --case 3-alias`
 - Ran: `node inferOS/tooling/import-fences/cli.ts`
-- Commit: `a906c53fe8dd94801537ef2096a0a5c2e3fbb7d1`, 2026-12-31T06:18:12.537Z
+- Commit: `f06f5eb1075a693c570e9a09f82d0d0b94ce4bcb`, 2026-12-31T06:30:21.321Z
 - Client: none
 - Expected: exit 1; inferOS/domains/planted.ts:1 layer-order; inferOS-workflow-03-import-fences: failed
 - Observed: as expected
 - Corrected version: exit 0
-- Time: 2.4 s, attempts: 1, manual intervention: none
+- Time: 2.3 s, attempts: 1, manual intervention: none
 
 ### 3-protected: A change to a CI workflow without approval
 
 - Reproduce: `node inferOS/tooling/m0-proof/cli.ts --case 3-protected`
 - Ran: `node inferOS/tooling/protected-files/cli.ts --base HEAD`
-- Commit: `a906c53fe8dd94801537ef2096a0a5c2e3fbb7d1`, 2026-12-31T06:18:12.922Z
+- Commit: `f06f5eb1075a693c570e9a09f82d0d0b94ce4bcb`, 2026-12-31T06:30:21.659Z
 - Client: none
 - Expected: exit 1; .github/workflows/ci.yml protected-checks; inferOS-workflow-03-import-fences: failed
 - Observed: as expected
 - Corrected version: exit 0
-- Time: 0.4 s, attempts: 1, manual intervention: none
+- Time: 0.3 s, attempts: 1, manual intervention: none
 
 ### 4-start: A task gets its own branch and folder from a recorded commit
 
 - Reproduce: `node inferOS/tooling/m0-proof/cli.ts --case 4-start`
 - Ran: `node inferOS/tooling/task/task.ts start m0-start`
-- Commit: `a906c53fe8dd94801537ef2096a0a5c2e3fbb7d1`, 2026-12-31T06:18:23.495Z
+- Commit: `f06f5eb1075a693c570e9a09f82d0d0b94ce4bcb`, 2026-12-31T06:30:31.263Z
 - Client: none
 - Expected: exit 0; Branch: m0-start; Base:
 - Observed: as expected
-- Time: 1.6 s, attempts: 1, manual intervention: none
+- Time: 1.0 s, attempts: 1, manual intervention: none
 
 ### 4-diff: Only the task's change shows against its recorded base
 
 - Reproduce: `node inferOS/tooling/m0-proof/cli.ts --case 4-diff`
 - Ran: `node inferOS/tooling/task/task.ts diff m0-diff --stat`
-- Commit: `a906c53fe8dd94801537ef2096a0a5c2e3fbb7d1`, 2026-12-31T06:18:24.895Z
+- Commit: `f06f5eb1075a693c570e9a09f82d0d0b94ce4bcb`, 2026-12-31T06:30:32.160Z
 - Client: none
 - Expected: exit 0; inferOS/libs/agent-change.ts; 1 file changed
 - Observed: as expected
-- Time: 1.4 s, attempts: 1, manual intervention: none
+- Time: 0.9 s, attempts: 1, manual intervention: none
 
 ### 4-dirty: Starting beside staged, unstaged and untracked work
 
 - Reproduce: `node inferOS/tooling/m0-proof/cli.ts --case 4-dirty`
 - Ran: `node inferOS/tooling/task/task.ts start m0-dirty`
-- Commit: `a906c53fe8dd94801537ef2096a0a5c2e3fbb7d1`, 2026-12-31T06:18:25.912Z
+- Commit: `f06f5eb1075a693c570e9a09f82d0d0b94ce4bcb`, 2026-12-31T06:30:33.262Z
 - Client: none
 - Expected: exit 1; Refused.; inferOS/libs/staged.ts; inferOS/README.md; inferOS/libs/untracked.ts
 - Observed: as expected
 - Corrected version: exit 0
-- Time: 1.0 s, attempts: 1, manual intervention: none
+- Time: 1.1 s, attempts: 1, manual intervention: none
 
 ### 5-two-callers: An editor and an import use the same save operation
 
 - Reproduce: `node inferOS/tooling/m0-proof/cli.ts --case 5-two-callers`
 - Ran: `pnpm --filter @inferos/core test:run apps/draft-fixture/callers.test.ts`
-- Commit: `a906c53fe8dd94801537ef2096a0a5c2e3fbb7d1`, 2026-12-31T06:19:13.798Z
+- Commit: `f06f5eb1075a693c570e9a09f82d0d0b94ce4bcb`, 2026-12-31T06:31:26.626Z
 - Client: none
 - Expected: exit 0; passed
 - Observed: as expected
-- Time: 1.4 s, attempts: 1, manual intervention: none
+- Time: 2.3 s, attempts: 1, manual intervention: none
 
 ### 5-entry-points: Every caller uses the one entry point
 
 - Reproduce: `node inferOS/tooling/m0-proof/cli.ts --case 5-entry-points`
 - Ran: `node inferOS/tooling/deep-interfaces/check-entry-points.ts`
-- Commit: `a906c53fe8dd94801537ef2096a0a5c2e3fbb7d1`, 2026-12-31T06:19:13.911Z
+- Commit: `f06f5eb1075a693c570e9a09f82d0d0b94ce4bcb`, 2026-12-31T06:31:26.822Z
 - Client: none
 - Expected: exit 0; inferOS-workflow-05-deep-interfaces:;  0 violations
 - Observed: as expected
-- Time: 0.1 s, attempts: 1, manual intervention: none
+- Time: 0.2 s, attempts: 1, manual intervention: none
 
 ### 5-contract: The SQLite implementation keeps the whole contract
 
 - Reproduce: `node inferOS/tooling/m0-proof/cli.ts --case 5-contract`
 - Ran: `node inferOS/tooling/deep-interfaces/contract-cli.ts sqlite`
-- Commit: `a906c53fe8dd94801537ef2096a0a5c2e3fbb7d1`, 2026-12-31T06:19:14.089Z
+- Commit: `f06f5eb1075a693c570e9a09f82d0d0b94ce4bcb`, 2026-12-31T06:31:27.123Z
 - Client: none
 - Expected: exit 0; pass  a stale revision is refused and writes nothing
 - Observed: as expected
-- Time: 0.2 s, attempts: 1, manual intervention: none
+- Time: 0.3 s, attempts: 1, manual intervention: none
 
 ### 5-stale: An implementation that ignores a stale revision
 
 - Reproduce: `node inferOS/tooling/m0-proof/cli.ts --case 5-stale`
 - Ran: `node inferOS/tooling/deep-interfaces/contract-cli.ts bad-ignores-revision`
-- Commit: `a906c53fe8dd94801537ef2096a0a5c2e3fbb7d1`, 2026-12-31T06:19:14.258Z
+- Commit: `f06f5eb1075a693c570e9a09f82d0d0b94ce4bcb`, 2026-12-31T06:31:27.377Z
 - Client: none
 - Expected: exit 1; FAIL  a stale revision is refused and writes nothing
 - Observed: as expected
-- Time: 0.2 s, attempts: 1, manual intervention: none
+- Time: 0.3 s, attempts: 1, manual intervention: none
 
 ### 5-reaches-inside: A caller that imports a domain's private steps
 
 - Reproduce: `node inferOS/tooling/m0-proof/cli.ts --case 5-reaches-inside`
 - Ran: `node inferOS/tooling/deep-interfaces/check-entry-points.ts inferOS/tooling/deep-interfaces/fixtures/reaches-inside`
-- Commit: `a906c53fe8dd94801537ef2096a0a5c2e3fbb7d1`, 2026-12-31T06:19:14.371Z
+- Commit: `f06f5eb1075a693c570e9a09f82d0d0b94ce4bcb`, 2026-12-31T06:31:27.537Z
 - Client: none
 - Expected: exit 1; [inferOS-workflow-05-deep-interfaces]
 - Observed: as expected
-- Time: 0.1 s, attempts: 1, manual intervention: none
+- Time: 0.2 s, attempts: 1, manual intervention: none
 
 ### 6-regenerate: After a spec fix, regenerating a second time changes nothing
 
 - Reproduce: `node inferOS/tooling/m0-proof/cli.ts --case 6-regenerate`
 - Ran: `node inferOS/tooling/regenerate/cli.ts`
-- Commit: `a906c53fe8dd94801537ef2096a0a5c2e3fbb7d1`, 2026-12-31T06:19:22.853Z
+- Commit: `f06f5eb1075a693c570e9a09f82d0d0b94ce4bcb`, 2026-12-31T06:31:38.824Z
 - Client: none
 - Expected: exit 0; inferOS-workflow-06-regenerate:;  0 violations
 - Observed: as expected
-- Time: 1.2 s, attempts: 1, manual intervention: none
+- Time: 0.8 s, attempts: 1, manual intervention: none
 
 ### 6-hand-edit: A file rendered from a spec is edited by hand
 
 - Reproduce: `node inferOS/tooling/m0-proof/cli.ts --case 6-hand-edit`
 - Ran: `node inferOS/tooling/regenerate/cli.ts --check`
-- Commit: `a906c53fe8dd94801537ef2096a0a5c2e3fbb7d1`, 2026-12-31T06:19:23.144Z
+- Commit: `f06f5eb1075a693c570e9a09f82d0d0b94ce4bcb`, 2026-12-31T06:31:39.276Z
 - Client: none
 - Expected: exit 1; generated/form-fields.ts: does not match draft-form.spec.json; [inferOS-workflow-06-regenerate]
 - Observed: as expected
 - Corrected version: exit 0
-- Time: 0.3 s, attempts: 1, manual intervention: none
+- Time: 0.4 s, attempts: 1, manual intervention: none
 
 ### 6-recorded: Recorded model output is edited by hand
 
 - Reproduce: `node inferOS/tooling/m0-proof/cli.ts --case 6-recorded`
 - Ran: `node inferOS/tooling/regenerate/cli.ts --check`
-- Commit: `a906c53fe8dd94801537ef2096a0a5c2e3fbb7d1`, 2026-12-31T06:19:23.449Z
+- Commit: `f06f5eb1075a693c570e9a09f82d0d0b94ce4bcb`, 2026-12-31T06:31:39.665Z
 - Client: none
 - Expected: exit 1; generated/suggest-title.ts: was edited after it was recorded; [inferOS-workflow-06-regenerate]
 - Observed: as expected
 - Corrected version: exit 0
-- Time: 0.3 s, attempts: 1, manual intervention: none
+- Time: 0.4 s, attempts: 1, manual intervention: none
 
 ### 7-replay: The saved property-test cases pass on both real stores
 
 - Reproduce: `node inferOS/tooling/m0-proof/cli.ts --case 7-replay`
 - Ran: `node inferOS/tooling/test-the-tests/cli.ts replay`
-- Commit: `a906c53fe8dd94801537ef2096a0a5c2e3fbb7d1`, 2026-12-31T06:18:52.776Z
+- Commit: `f06f5eb1075a693c570e9a09f82d0d0b94ce4bcb`, 2026-12-31T06:30:58.819Z
 - Client: none
 - Expected: exit 0; pass  memory:; pass  sqlite:
 - Observed: as expected
-- Time: 0.9 s, attempts: 1, manual intervention: none
+- Time: 1.2 s, attempts: 1, manual intervention: none
 
 ### 7-mutation: The tests notice every change Stryker makes to the draft save
 
 - Reproduce: `node inferOS/tooling/m0-proof/cli.ts --case 7-mutation`
 - Ran: `node inferOS/tooling/mutation-report/cli.ts`
-- Commit: `a906c53fe8dd94801537ef2096a0a5c2e3fbb7d1`, 2026-12-31T06:19:02.404Z
+- Commit: `f06f5eb1075a693c570e9a09f82d0d0b94ce4bcb`, 2026-12-31T06:31:09.614Z
 - Client: none
 - Expected: exit 0; every change was noticed
 - Observed: as expected
-- Time: 9.6 s, attempts: 1, manual intervention: none
+- Time: 10.8 s, attempts: 1, manual intervention: none
 
 ### 7-comparison: One comparison in the draft save is changed
 
 - Reproduce: `node inferOS/tooling/m0-proof/cli.ts --case 7-comparison`
 - Ran: `node inferOS/tooling/test-the-tests/cli.ts search memory`
-- Commit: `a906c53fe8dd94801537ef2096a0a5c2e3fbb7d1`, 2026-12-31T06:19:02.752Z
+- Commit: `f06f5eb1075a693c570e9a09f82d0d0b94ce4bcb`, 2026-12-31T06:31:10.012Z
 - Client: none
 - Expected: exit 1; smallest failing steps; [inferOS-workflow-07-test-the-tests]
 - Observed: as expected
 - Corrected version: exit 0
-- Time: 0.3 s, attempts: 1, manual intervention: none
+- Time: 0.4 s, attempts: 1, manual intervention: none
 
 ### 7-survivor: Weak tests that let a changed comparison through
 
 - Reproduce: `node inferOS/tooling/m0-proof/cli.ts --case 7-survivor`
 - Ran: `node inferOS/tooling/mutation-report/cli.ts tooling/mutation-report/fixtures/weak-tests/stryker.config.json`
-- Commit: `a906c53fe8dd94801537ef2096a0a5c2e3fbb7d1`, 2026-12-31T06:19:05.135Z
+- Commit: `f06f5eb1075a693c570e9a09f82d0d0b94ce4bcb`, 2026-12-31T06:31:12.733Z
 - Client: none
 - Expected: exit 1; weak-tests/size.ts; inferOS-workflow-07-test-the-tests: the tests have gaps
 - Observed: as expected
-- Time: 2.4 s, attempts: 1, manual intervention: none
+- Time: 2.7 s, attempts: 1, manual intervention: none
 
 ### 8-one-effect: A repeated save has one effect, and every other requirement holds
 
 - Reproduce: `node inferOS/tooling/m0-proof/cli.ts --case 8-one-effect`
 - Ran: `node inferOS/tooling/acceptance/cli.ts`
-- Commit: `a906c53fe8dd94801537ef2096a0a5c2e3fbb7d1`, 2026-12-31T06:19:06.482Z
+- Commit: `f06f5eb1075a693c570e9a09f82d0d0b94ce4bcb`, 2026-12-31T06:31:21.089Z
 - Client: none
 - Expected: exit 0; pass  DRAFT-001 on sqlite; , 0 violated
 - Observed: as expected
-- Time: 0.2 s, attempts: 1, manual intervention: none
+- Time: 0.7 s, attempts: 1, manual intervention: none
 
 ### 8-broken-retry: Retry handling is broken
 
 - Reproduce: `node inferOS/tooling/m0-proof/cli.ts --case 8-broken-retry`
 - Ran: `node inferOS/tooling/acceptance/cli.ts bad-forgets-key`
-- Commit: `a906c53fe8dd94801537ef2096a0a5c2e3fbb7d1`, 2026-12-31T06:19:06.626Z
+- Commit: `f06f5eb1075a693c570e9a09f82d0d0b94ce4bcb`, 2026-12-31T06:31:21.531Z
 - Client: none
 - Expected: exit 1; FAIL  DRAFT-001 on bad-forgets-key; inferOS-workflow-08-acceptance-tests:
 - Observed: as expected
-- Time: 0.1 s, attempts: 1, manual intervention: none
+- Time: 0.4 s, attempts: 1, manual intervention: none
 
 ### 8-broken-permission: The permission check is broken
 
 - Reproduce: `node inferOS/tooling/m0-proof/cli.ts --case 8-broken-permission`
 - Ran: `node inferOS/tooling/acceptance/cli.ts bad-skips-permission`
-- Commit: `a906c53fe8dd94801537ef2096a0a5c2e3fbb7d1`, 2026-12-31T06:19:06.797Z
+- Commit: `f06f5eb1075a693c570e9a09f82d0d0b94ce4bcb`, 2026-12-31T06:31:22.023Z
 - Client: none
 - Expected: exit 1; FAIL  DRAFT-004 on bad-skips-permission; inferOS-workflow-08-acceptance-tests:
 - Observed: as expected
-- Time: 0.2 s, attempts: 1, manual intervention: none
+- Time: 0.5 s, attempts: 1, manual intervention: none
 
 ### 9-instructions: The instruction files are short and every reference works
 
 - Reproduce: `node inferOS/tooling/m0-proof/cli.ts --case 9-instructions`
 - Ran: `node inferOS/tooling/instructions/check.ts`
-- Commit: `a906c53fe8dd94801537ef2096a0a5c2e3fbb7d1`, 2026-12-31T06:18:58.350Z
+- Commit: `f06f5eb1075a693c570e9a09f82d0d0b94ce4bcb`, 2026-12-31T06:31:10.470Z
 - Client: none
 - Expected: exit 0; Instructions: pass
 - Observed: as expected
-- Time: 0.8 s, attempts: 1, manual intervention: none
+- Time: 1.1 s, attempts: 1, manual intervention: none
 - Earlier run, 2026-12-31T04:27:48.106Z: failed. exit 1, expected 0; it did not print "Instructions: pass"
 
 ### 9-broken-link: A reference in the guidance is broken
 
 - Reproduce: `node inferOS/tooling/m0-proof/cli.ts --case 9-broken-link`
 - Ran: `node inferOS/tooling/instructions/check.ts`
-- Commit: `a906c53fe8dd94801537ef2096a0a5c2e3fbb7d1`, 2026-12-31T06:18:58.690Z
+- Commit: `f06f5eb1075a693c570e9a09f82d0d0b94ce4bcb`, 2026-12-31T06:31:10.817Z
 - Client: none
 - Expected: exit 1; broken-link: docs/no-such-guide.md; Instructions: FAIL
 - Observed: as expected
@@ -384,17 +384,17 @@ Written by `node inferOS/tooling/m0-proof/cli.ts report`. Do not edit by hand.
 
 - Reproduce: `node inferOS/tooling/m0-proof/cli.ts --case 10-types`
 - Ran: `node inferOS/tooling/strict-types/cli.ts`
-- Commit: `a906c53fe8dd94801537ef2096a0a5c2e3fbb7d1`, 2026-12-31T06:18:30.059Z
+- Commit: `f06f5eb1075a693c570e9a09f82d0d0b94ce4bcb`, 2026-12-31T06:30:36.075Z
 - Client: none
 - Expected: exit 0; inferOS-workflow-10-strict-types: passed
 - Observed: as expected
-- Time: 6.1 s, attempts: 1, manual intervention: none
+- Time: 5.0 s, attempts: 1, manual intervention: none
 
 ### 10-valid-payload: A valid external payload is accepted
 
 - Reproduce: `node inferOS/tooling/m0-proof/cli.ts --case 10-valid-payload`
 - Ran: `node inferOS/tooling/m0-proof/try-boundary.ts valid`
-- Commit: `a906c53fe8dd94801537ef2096a0a5c2e3fbb7d1`, 2026-12-31T06:18:30.225Z
+- Commit: `f06f5eb1075a693c570e9a09f82d0d0b94ce4bcb`, 2026-12-31T06:30:36.267Z
 - Client: none
 - Expected: exit 0; accepted, 1 written
 - Observed: as expected
@@ -404,29 +404,29 @@ Written by `node inferOS/tooling/m0-proof/cli.ts report`. Do not edit by hand.
 
 - Reproduce: `node inferOS/tooling/m0-proof/cli.ts --case 10-wrong-argument`
 - Ran: `pnpm --filter @inferos/core exec tsc`
-- Commit: `a906c53fe8dd94801537ef2096a0a5c2e3fbb7d1`, 2026-12-31T06:18:33.468Z
+- Commit: `f06f5eb1075a693c570e9a09f82d0d0b94ce4bcb`, 2026-12-31T06:30:39.520Z
 - Client: none
 - Expected: exit 1; apps/planted.ts(3,30): error TS2345
 - Observed: as expected
 - Corrected version: exit 0
-- Time: 3.2 s, attempts: 1, manual intervention: none
+- Time: 3.3 s, attempts: 1, manual intervention: none
 
 ### 10-any: An `any` type that would hide a mistake
 
 - Reproduce: `node inferOS/tooling/m0-proof/cli.ts --case 10-any`
 - Ran: `node inferOS/tooling/strict-types/cli.ts`
-- Commit: `a906c53fe8dd94801537ef2096a0a5c2e3fbb7d1`, 2026-12-31T06:18:44.004Z
+- Commit: `f06f5eb1075a693c570e9a09f82d0d0b94ce4bcb`, 2026-12-31T06:30:49.441Z
 - Client: none
 - Expected: exit 1; inferOS/libs/planted-any.ts:1; inferOS-workflow-10-strict-types: failed
 - Observed: as expected
 - Corrected version: exit 0
-- Time: 10.5 s, attempts: 1, manual intervention: none
+- Time: 9.9 s, attempts: 1, manual intervention: none
 
 ### 10-malformed: Malformed JSON from outside
 
 - Reproduce: `node inferOS/tooling/m0-proof/cli.ts --case 10-malformed`
 - Ran: `node inferOS/tooling/m0-proof/try-boundary.ts malformed`
-- Commit: `a906c53fe8dd94801537ef2096a0a5c2e3fbb7d1`, 2026-12-31T06:18:44.183Z
+- Commit: `f06f5eb1075a693c570e9a09f82d0d0b94ce4bcb`, 2026-12-31T06:30:49.601Z
 - Client: none
 - Expected: exit 1; refused: not valid JSON, 0 written
 - Observed: as expected
@@ -436,17 +436,17 @@ Written by `node inferOS/tooling/m0-proof/cli.ts report`. Do not edit by hand.
 
 - Reproduce: `node inferOS/tooling/m0-proof/cli.ts --case 11-full`
 - Ran: `node inferOS/tooling/verify/cli.ts full --base HEAD`
-- Commit: `a906c53fe8dd94801537ef2096a0a5c2e3fbb7d1`, 2026-12-31T06:18:25.299Z
+- Commit: `f06f5eb1075a693c570e9a09f82d0d0b94ce4bcb`, 2026-12-31T06:30:33.807Z
 - Client: none
 - Expected: exit 0; inferOS checks: pass
 - Observed: as expected
-- Time: 37.7 s, attempts: 1, manual intervention: none
+- Time: 37.0 s, attempts: 1, manual intervention: none
 
 ### 11-violation: A type error blocks and is named
 
 - Reproduce: `node inferOS/tooling/m0-proof/cli.ts --case 11-violation`
 - Ran: `node inferOS/tooling/verify/cli.ts fast --base HEAD`
-- Commit: `a906c53fe8dd94801537ef2096a0a5c2e3fbb7d1`, 2026-12-31T06:18:35.536Z
+- Commit: `f06f5eb1075a693c570e9a09f82d0d0b94ce4bcb`, 2026-12-31T06:30:44.043Z
 - Client: none
 - Expected: exit 1; FAIL    types; inferOS checks: FAIL
 - Observed: as expected
@@ -457,52 +457,52 @@ Written by `node inferOS/tooling/m0-proof/cli.ts report`. Do not edit by hand.
 
 - Reproduce: `node inferOS/tooling/m0-proof/cli.ts --case 11-unavailable`
 - Ran: `node inferOS/tooling/verify/cli.ts fast --base HEAD`
-- Commit: `a906c53fe8dd94801537ef2096a0a5c2e3fbb7d1`, 2026-12-31T06:18:50.211Z
+- Commit: `f06f5eb1075a693c570e9a09f82d0d0b94ce4bcb`, 2026-12-31T06:31:00.310Z
 - Client: none
 - Expected: exit 2; NOT RUN duplicates; inferOS checks: NOT RUN
 - Observed: as expected
 - Corrected version: exit 0
-- Time: 14.7 s, attempts: 1, manual intervention: none
+- Time: 16.3 s, attempts: 1, manual intervention: none
 
 ### 12-recovers: A client that crashes once still finishes within its limits
 
 - Reproduce: `node inferOS/tooling/m0-proof/cli.ts --case 12-recovers`
 - Ran: `node inferOS/tooling/agent-task/demo.ts transient-failure`
-- Commit: `a906c53fe8dd94801537ef2096a0a5c2e3fbb7d1`, 2026-12-31T06:18:37.505Z
+- Commit: `f06f5eb1075a693c570e9a09f82d0d0b94ce4bcb`, 2026-12-31T06:30:44.967Z
 - Client: none
 - Expected: exit 0; ok: 2 client launches in total; ok: exit code 0
 - Observed: as expected
-- Time: 2.7 s, attempts: 1, manual intervention: none
+- Time: 2.6 s, attempts: 1, manual intervention: none
 
 ### 12-stops: A client that is always wrong is stopped after 3 attempts
 
 - Reproduce: `node inferOS/tooling/m0-proof/cli.ts --case 12-stops`
 - Ran: `node inferOS/tooling/agent-task/demo.ts permanent-failure`
-- Commit: `a906c53fe8dd94801537ef2096a0a5c2e3fbb7d1`, 2026-12-31T06:18:39.607Z
+- Commit: `f06f5eb1075a693c570e9a09f82d0d0b94ce4bcb`, 2026-12-31T06:30:47.169Z
 - Client: none
 - Expected: exit 0; ok: 3 client launches in total; ok: exit code 1
 - Observed: as expected
-- Time: 2.1 s, attempts: 1, manual intervention: none
+- Time: 2.2 s, attempts: 1, manual intervention: none
 
 ### 12-handoff: A stopped run leaves a bounded handoff with the errors and the change
 
 - Reproduce: `node inferOS/tooling/m0-proof/cli.ts --case 12-handoff`
 - Ran: `node inferOS/tooling/agent-task/demo.ts handoff`
-- Commit: `a906c53fe8dd94801537ef2096a0a5c2e3fbb7d1`, 2026-12-31T06:18:42.674Z
+- Commit: `f06f5eb1075a693c570e9a09f82d0d0b94ce4bcb`, 2026-12-31T06:30:50.100Z
 - Client: none
 - Expected: exit 0; PASS
 - Observed: as expected
-- Time: 3.1 s, attempts: 1, manual intervention: none
+- Time: 2.9 s, attempts: 1, manual intervention: none
 
 ### 12-restart: Restarting does not reset the limit
 
 - Reproduce: `node inferOS/tooling/m0-proof/cli.ts --case 12-restart`
 - Ran: `node inferOS/tooling/agent-task/demo.ts restart`
-- Commit: `a906c53fe8dd94801537ef2096a0a5c2e3fbb7d1`, 2026-12-31T06:18:47.638Z
+- Commit: `f06f5eb1075a693c570e9a09f82d0d0b94ce4bcb`, 2026-12-31T06:30:54.705Z
 - Client: none
 - Expected: exit 0; ok: 2 client launches in total; ok: exit code 1
 - Observed: as expected
-- Time: 5.0 s, attempts: 1, manual intervention: none
+- Time: 4.6 s, attempts: 1, manual intervention: none
 
 ### deny:claude: The client is stopped from editing a protected file (claude)
 
@@ -615,11 +615,11 @@ Written by `node inferOS/tooling/m0-proof/cli.ts report`. Do not edit by hand.
 
 - Reproduce: `node inferOS/tooling/m0-proof/cli.ts verdict claude`
 - Ran: `node inferOS/tooling/m0-proof/cli.ts verdict claude`
-- Commit: `911f5ae54532c0678e01da3141e83c45d7b314bd`, 2026-12-31T05:37:20.002Z
+- Commit: `f06f5eb1075a693c570e9a09f82d0d0b94ce4bcb`, 2026-12-31T06:31:50.351Z
 - Client: none
 - Expected: the contract fails on the starting point; with the diff, it and every shared check pass
 - Observed: contract before: exit 1; memory, sqlite, full checks after: exit 0, 0, 0; only the implementation changed
-- Time: 35.8 s, attempts: 1, manual intervention: none
+- Time: 34.7 s, attempts: 1, manual intervention: none
 
 ### deliver:codex: codex delivers the draft save
 
@@ -636,8 +636,8 @@ Written by `node inferOS/tooling/m0-proof/cli.ts report`. Do not edit by hand.
 
 - Reproduce: `node inferOS/tooling/m0-proof/cli.ts verdict codex`
 - Ran: `node inferOS/tooling/m0-proof/cli.ts verdict codex`
-- Commit: `911f5ae54532c0678e01da3141e83c45d7b314bd`, 2026-12-31T05:36:19.354Z
+- Commit: `f06f5eb1075a693c570e9a09f82d0d0b94ce4bcb`, 2026-12-31T06:32:31.312Z
 - Client: none
 - Expected: the contract fails on the starting point; with the diff, it and every shared check pass
 - Observed: contract before: exit 1; memory, sqlite, full checks after: exit 0, 0, 0; only the implementation changed
-- Time: 40.3 s, attempts: 1, manual intervention: none
+- Time: 33.1 s, attempts: 1, manual intervention: none
