@@ -184,6 +184,21 @@
           }
         ]
       }
+    ],
+    "PostToolBatch": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "args": [
+              "${CLAUDE_PROJECT_DIR}/inferOS/tooling/agent-policy/hook.ts",
+              "claude"
+            ],
+            "timeout": 10
+          }
+        ]
+      }
     ]
   }
 }

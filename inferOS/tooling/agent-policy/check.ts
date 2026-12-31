@@ -15,7 +15,7 @@ interface ClaudeSettings {
     failIfUnavailable: boolean
     filesystem: { denyRead: string[]; denyWrite: string[] }
   }
-  hooks: { PreToolUse: { hooks: { args?: string[]; onFailure?: string }[] }[] }
+  hooks: Record<'PreToolUse' | 'PostToolBatch', { hooks: { args?: string[]; onFailure?: string }[] }[]>
 }
 
 /** Lists every limit in `list` that a client's settings do not carry. */
@@ -56,8 +56,12 @@ export function findGaps(
   need(sandbox.enabled && sandbox.failIfUnavailable, 'Claude Code can run without its sandbox')
   need(permissions.ask.includes('Bash(dangerouslyDisableSandbox:true)'),
     'Claude Code can leave its sandbox without asking')
-  need(hooks.PreToolUse.some((group) => group.hooks.some((hook) =>
-    hook.onFailure === 'block' && hook.args?.some((arg) => arg.endsWith('/agent-policy/hook.ts')))),
+  const runs = (event: keyof ClaudeSettings['hooks'], blocking: boolean) =>
+    hooks[event]?.some((group) => group.hooks.some((hook) =>
+      (!blocking || hook.onFailure === 'block')
+      && hook.args?.some((arg) => arg.endsWith('/agent-policy/hook.ts')))) ?? false
+  need(runs('PostToolBatch', false), 'Claude Code does not log what its own rules refuse')
+  need(runs('PreToolUse', true),
   'Claude Code does not run the policy hook, or ignores its failure')
   need(codex.has('default_permissions = "inferos"') && codex.has('extends = ":workspace"'),
     'Codex does not use the inferos permission profile')

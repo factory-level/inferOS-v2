@@ -55,6 +55,21 @@ it('refuses a Codex approval request for something denied', () =>
   expect(run('codex', bash('wrangler deploy', { hook_event_name: 'PermissionRequest' })))
     .toMatchObject({ decision: { behavior: 'deny' } }))
 
+it('logs a file call that Claude Code refused by itself', () => {
+  const call = (tool_name: string, tool_input: object, tool_response: string) => ({ tool_name, tool_input, tool_response })
+  const refused = '<tool_use_error>File is in a directory that is denied by your permission settings.</tool_use_error>'
+  expect(run('claude', {
+    hook_event_name: 'PostToolBatch', cwd: root, tool_calls: [
+      call('Read', { file_path: join(root, '.env') }, refused),
+      call('Edit', { file_path: join(root, '.github/a.yml'), old_string: SECRET, new_string: 'x' }, refused),
+      call('Read', { file_path: join(root, 'README.md') }, `1\t${refused}`),
+    ],
+  })).toBeUndefined()
+  const lines = readFileSync(log, 'utf8')
+  expect(lines).not.toContain(SECRET)
+  expect(lines.trim().split('\n').map((line) => JSON.parse(line).rule)).toEqual(['secret-read', 'protected-edit'])
+})
+
 it('denies when it cannot read the call or write the log', () => {
   expect(run('claude', `not json ${SECRET}`)).toMatchObject({ permissionDecision: 'deny' })
   expect(readFileSync(log, 'utf8')).not.toContain(SECRET)
