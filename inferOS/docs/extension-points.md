@@ -10,7 +10,8 @@ first of these that works, and keep the edit to the few lines needed.
 - **`GATEKEEPER_*` service bindings**: the router finds gatekeepers by scanning
   its bindings.
 - **New files in `.github/workflows/`**: add ours beside upstream's, with an
-  `inferos-` prefix.
+  `inferOS-workflow-` prefix. Checks for a law use its ID from the
+  [README](../README.md#the-12-laws).
 
 ## Small edits to upstream files
 
