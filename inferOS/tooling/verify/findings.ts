@@ -25,7 +25,9 @@ export function scrub(text: string): string {
   return SECRETS.reduce((result, pattern) => result.replace(pattern, REDACTED), text).replace(HOME, '~')
 }
 
-const PLACE = /[\w@.-]+\/[\w@./-]*\.\w+|^\s*[\w.-]+\.\w+:\d+/
+const PLACE = /[\w@.*-]+\/[\w@./*-]*\.\w+|^\s*[\w.-]+\.\w+:/
+/** Lines shown when none names a place, such as a missing setting. */
+const UNPLACED_LINES = 5
 const STACK_FRAME = /^\s*at\s/
 const FAILED_CASE = /^\s*FAIL\b/
 const NO_VERDICT = /incomplete|could not run|error:/i
@@ -40,7 +42,7 @@ export function readFindings(output: string): { findings: string[]; omitted: num
   const lines = linesOf(output)
   const placed = lines.filter((line) =>
     !STACK_FRAME.test(line) && (PLACE.test(line) || FAILED_CASE.test(line)))
-  const chosen = placed.length > 0 ? placed : lines.slice(-1)
+  const chosen = placed.length > 0 ? placed : lines.slice(-UNPLACED_LINES)
   return {
     findings: chosen.slice(0, SHOWN_LINES).map(tidy),
     omitted: Math.max(0, chosen.length - SHOWN_LINES),
@@ -51,6 +53,12 @@ export function readFindings(output: string): { findings: string[]; omitted: num
 export function readNotes(output: string): string[] {
   return linesOf(output).filter((line) => line.startsWith('note: ')).slice(0, SHOWN_LINES).map(tidy)
 }
+
+/**
+ * Whether Node ended the script because of an error nobody caught. Node exits with 1 then, which
+ * would read as a violation, but the check reached no verdict.
+ */
+export const isCrash = (output: string): boolean => /^Node\.js v\d+\.\d+\.\d+\S*$/.test(linesOf(output).at(-1) ?? '')
 
 /** The line that best says why a stage reached no verdict. */
 export function readReason(output: string): string {

@@ -1,6 +1,6 @@
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
-import { readFindings, readNotes, readReason } from './findings.ts'
+import { isCrash, readFindings, readNotes, readReason } from './findings.ts'
 import { type ProcessResult, runNode } from './process.ts'
 import type { ReadyStage, Stage, StageContext } from './stages.ts'
 
@@ -50,6 +50,9 @@ function readResult(result: ProcessResult, timeoutSeconds: number): Reading {
   if (result.timedOut) return noVerdict(`stopped after ${timeoutSeconds} seconds`)
   if (result.code === EXIT.passed) {
     return { status: 'passed', findings: [], notes: readNotes(result.output), omittedFindings: 0 }
+  }
+  if (result.code === EXIT.failed && isCrash(result.output)) {
+    return noVerdict(`it crashed: ${readReason(result.output)}`)
   }
   if (result.code === EXIT.failed) {
     const { findings, omitted } = readFindings(result.output)

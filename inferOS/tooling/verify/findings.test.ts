@@ -31,8 +31,13 @@ describe('readFindings', () => {
     expect(readFindings(output)).toEqual({ findings: ['inferOS/a.ts:1 rule: wrong'], omitted: 0 })
   })
 
-  it('falls back to the last line', () => {
-    expect(readFindings('one\ntwo\n').findings).toEqual(['two'])
+  it('falls back to the last lines when none names a place', () => {
+    expect(readFindings('one\ntwo\n').findings).toEqual(['one', 'two'])
+    expect(readFindings('1\n2\n3\n4\n5\n6\n').findings).toEqual(['2', '3', '4', '5', '6'])
+  })
+  it('keeps a file in the root folder and a path pattern', () => {
+    expect(readFindings('chatter\nAGENTS.override.md: personal\nCodex can read **/.env\n').findings)
+      .toEqual(['AGENTS.override.md: personal', 'Codex can read **/.env'])
   })
 
   it('counts what it leaves out', () => {

@@ -25,6 +25,8 @@ describe('one stage', () => {
     ['fails on exit 1', "console.error('libs/a.ts:3 rule: wrong'); process.exitCode = 1", 'failed', 1],
     ['has no verdict on exit 2', "console.error('could not run: no model'); process.exitCode = 2", 'incomplete', 2],
     ['has no verdict on an unknown exit code', 'process.exitCode = 7', 'incomplete', 7],
+    ['has no verdict when it crashes', "throw new Error('planted')", 'incomplete', 1],
+    ['has no verdict when it cannot load', "import './gone.mjs'", 'incomplete', 1],
     ['has no verdict when it is killed', "process.kill(process.pid, 'SIGKILL')", 'incomplete', null],
   ])('%s', async (_name, source, status, exitCode) => {
     expect(await run([fake('stage', source)])).toMatchObject([{ id: 'stage', status, exitCode }])

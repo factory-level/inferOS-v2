@@ -1,6 +1,6 @@
 // One deliberate mistake per required check, used by prove.ts to show that the check catches it.
 
-import { appendFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { appendFileSync, globSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 
 export interface Seed {
@@ -24,6 +24,16 @@ const replace = (file: string, from: string, to: string) => (root: string) => {
   const text = readFileSync(join(root, file), 'utf8')
   if (!text.includes(from)) throw new Error(`the seed for ${file} no longer applies`)
   writeFileSync(join(root, file), text.replace(from, to))
+}
+
+/** The clean run covers the other tests, so the planted one can run alone. */
+function writeOnlyTest(text: string) {
+  return (root: string) => {
+    for (const layer of ['apps', 'infra', 'domains', 'libs', 'tooling']) {
+      for (const file of globSync(`inferOS/${layer}/**/*.test.ts`, { cwd: root })) rmSync(join(root, file))
+    }
+    write(`${PLANTED}.test.ts`, `import { expect, it } from 'vitest'\n\n${text}\n`)(root)
+  }
 }
 
 const PLANTED = 'inferOS/libs/planted-mistake'
@@ -78,8 +88,7 @@ export const SEEDS: readonly Seed[] = [
   {
     round: 1, stage: 'tests', mistake: 'a test that fails', expected: 'failed',
     names: `${PLANTED}.test.ts failed: planted mistake`,
-    plant: write(`${PLANTED}.test.ts`,
-      "import { expect, it } from 'vitest'\n\nit('planted mistake', () => { expect(1).toBe(2) })\n"),
+    plant: writeOnlyTest("it('planted mistake', () => { expect(1).toBe(2) })"),
   },
   {
     round: 1, stage: 'contract-memory', mistake: 'a store that forgets finished saves', expected: 'failed',
@@ -131,8 +140,7 @@ export const SEEDS: readonly Seed[] = [
   },
   {
     round: 2, stage: 'tests', mistake: 'a skipped test', expected: 'incomplete', names: 'skipped',
-    plant: write(`${PLANTED}.test.ts`,
-      "import { expect, it } from 'vitest'\n\nit.skip('planted mistake', () => { expect(1).toBe(2) })\n"),
+    plant: writeOnlyTest("it.skip('planted mistake', () => { expect(1).toBe(2) })"),
   },
   {
     round: 3, stage: 'acceptance', mistake: 'a save without a permission check', expected: 'failed',
