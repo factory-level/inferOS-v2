@@ -8,10 +8,14 @@
     "test:run": "vitest run",
     "test:watch": "vitest"
   },
+  "dependencies": {
+    "zod": "catalog:"
+  },
   "devDependencies": {
     "@gadgets/scripts": "workspace:*",
     "@types/node": "26.1.0",
     "typescript": "catalog:",
+    "typescript6": "catalog:",
     "vitest": "catalog:"
   }
 }
