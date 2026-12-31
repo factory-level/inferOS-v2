@@ -85,7 +85,7 @@ async function answersWithoutWriting(
   try {
     answer = await drafts.saveDraft(input)
   } catch (error) {
-    throw new Error(`expected ${describe(expected)}, but it threw "${String(error)}"`, { cause: error })
+    throw new Error(`expected ${describe(expected)}, but it tried to write or crashed: ${String(error)}`, { cause: error })
   } finally {
     failOnWrite(Infinity)
   }

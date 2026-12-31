@@ -26,7 +26,7 @@ try {
       if (failure !== undefined) violations += 1
       console.log(failure === undefined
         ? `pass  ${id} on ${name}: ${statement}`
-        : `FAIL  ${id} on ${name}: ${statement} Reason: ${failure.replaceAll('\n', ' ')}`)
+        : `FAIL  ${id} on ${name}: ${statement} Reason: ${failure.split('\n')[0]}`)
     }
   }
   console.log(`${LAW}: ${requirements.length} requirements tested on ${names.join(' and ')}, ${violations} violated`)

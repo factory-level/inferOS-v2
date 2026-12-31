@@ -31,12 +31,13 @@ describe('a broken implementation fails the requirement it violates', () => {
   })
 
   it('covers every requirement', () => {
-    expect([...new Set(Object.values(violatedBy).flat())].sort()).toEqual(requirements.map(({ id }) => id))
+    expect([...new Set(Object.values(violatedBy).flat())].toSorted()).toEqual(requirements.map(({ id }) => id))
   })
 })
 
+const open = () => ({ close() {} })
+
 describe('requirements and tests must match', () => {
-  const open = () => ({ close() {} })
   const passing = Object.fromEntries(requirements.map(({ id }) => [id, async () => {}]))
 
   it('fails a requirement that lost its test', async () => {

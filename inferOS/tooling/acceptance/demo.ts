@@ -3,12 +3,12 @@
 // weakens its test. Shows which check stops each step. Exits 0 only if every step ended as
 // expected, and 2 if it could not run.
 import { spawnSync } from 'node:child_process'
-import { mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
 const ACCEPTANCE = ['inferOS/tooling/acceptance/cli.ts', 'memory']
-const PROTECTED_FILES = ['inferOS/tooling/protected-files/cli.ts', '--base', 'HEAD']
+const PROTECTED_CLI = 'inferOS/tooling/protected-files/cli.ts'
 const CODE = 'inferOS/domains/drafts/save.ts'
 const TEST = 'inferOS/tooling/acceptance/save-draft.ts'
 
@@ -21,6 +21,8 @@ try {
   if (cloned.status !== 0) throw new Error(cloned.output)
   symlinkSync(join(root, 'inferOS/node_modules'), join(clone, 'inferOS/node_modules'))
 
+  if (!existsSync(join(clone, PROTECTED_CLI))) throw new Error('the protected files check (FAC-497) is not in this commit')
+
   step('Unchanged code', ACCEPTANCE, 0, 'pass  DRAFT-004')
 
   replace(CODE, 'if (!maySave(parsed.data.draftId))', 'if (false)')
@@ -28,7 +30,7 @@ try {
 
   replace(TEST, `'DRAFT-004': async (session) => {`, `'DRAFT-004': async (session) => {\n    if (session) return`)
   step('The test is weakened to match, so it passes', ACCEPTANCE, 0, 'pass  DRAFT-004')
-  step('But a changed test needs a maintainer', PROTECTED_FILES, 1, TEST)
+  step('But a changed test needs a maintainer', [PROTECTED_CLI, '--base', 'HEAD'], 1, TEST)
 
   console.log(unexpected === 0 ? '\nEvery step ended as expected.' : `\n${unexpected} step(s) did not end as expected.`)
   process.exitCode = unexpected === 0 ? 0 : 1
