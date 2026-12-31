@@ -13,6 +13,7 @@ export function createDrafts(store: DraftStore, { maySave }: DraftsOptions): Dra
     async saveDraft(input) {
       const parsed = saveDraftInput.safeParse(input)
       if (!parsed.success) {
+        // Stryker disable next-line StringLiteral: equivalent: every input field is top level, so a path has at most one part and nothing is joined.
         const issues = parsed.error.issues.map(({ path, message }) => ({ path: path.join('.'), message }))
         return { ok: false, error: { code: 'invalid_payload', issues } }
       }

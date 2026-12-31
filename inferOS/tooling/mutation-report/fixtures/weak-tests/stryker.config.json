@@ -1,0 +1,10 @@
+{
+  "$schema": "../../../../node_modules/@stryker-mutator/core/schema/stryker-schema.json",
+  "mutate": ["tooling/mutation-report/fixtures/weak-tests/size.ts"],
+  "plugins": ["@stryker-mutator/vitest-runner"],
+  "testRunner": "vitest",
+  "vitest": { "configFile": "tooling/mutation-report/fixtures/weak-tests/vitest.config.ts" },
+  "reporters": ["json"],
+  "jsonReporter": { "fileName": "reports/mutation/weak-tests.json" },
+  "concurrency": 2
+}
