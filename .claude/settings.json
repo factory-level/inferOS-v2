@@ -4,8 +4,9 @@
     "allow": [
       "Edit(/inferOS/**)",
       "Bash(pnpm --filter @inferos/core test:run *)",
-      "Bash(pnpm exec vp run -F @inferos/core build)",
-      "Bash(pnpm lint:check)",
+      "Bash(pnpm exec vp run -F @inferos/core build *)",
+      "Bash(pnpm exec vp run --no-cache -F @inferos/core build *)",
+      "Bash(pnpm lint:check *)",
       "Bash(node inferOS/tooling/check-client-files.ts)"
     ],
     "ask": [
