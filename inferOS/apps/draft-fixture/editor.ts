@@ -1,6 +1,6 @@
 import type { Drafts, SaveDraftInput } from '../../domains/drafts/index.ts'
 
-export type EditorStatus = 'saved' | 'changed elsewhere' | 'not valid'
+export type EditorStatus = 'saved' | 'changed elsewhere' | 'not valid' | 'not allowed'
 
 /** Caller 1: one person editing one draft, saving as they go. */
 export function openEditor(drafts: Drafts, draftId: string, newKey: () => string) {
@@ -25,6 +25,7 @@ export function openEditor(drafts: Drafts, draftId: string, newKey: () => string
         revision = result.revision
         return 'saved'
       }
+      if (result.error.code === 'denied') return 'not allowed'
       return result.error.code === 'invalid_payload' ? 'not valid' : 'changed elsewhere'
     },
   }

@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "outputs": [
+    {
+      "kind": "rendered",
+      "output": "generated/form-fields.ts",
+      "spec": "draft-form.spec.json",
+      "generator": "form-fields",
+      "generatorRevision": 1,
+      "template": "inferOS/tooling/regenerate/generators/form-fields.ts",
+      "command": "node inferOS/tooling/regenerate/cli.ts"
+    },
+    {
+      "kind": "recorded",
+      "output": "generated/suggest-title.ts",
+      "synthetic": true,
+      "model": "synthetic-example",
+      "modelRevision": "1",
+      "prompt": "suggest-title.prompt.md",
+      "promptSha256": "4ce3e92ce0e24593658b64a3e4d825bb70a12a1f7ef41bb893c1aae472829816",
+      "outputSha256": "ebcf81987d01dfade5969a9c27162c1ec7a9970e9eda3e289c0c09589e385204",
+      "behavior": {
+        "export": "suggestTitle",
+        "cases": "suggest-title.cases.json"
+      },
+      "command": "node inferOS/tooling/regenerate/cli.ts record inferOS/apps/draft-form/generated.manifest.json generated/suggest-title.ts --revision <model revision>"
+    }
+  ]
+}

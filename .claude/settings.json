@@ -9,7 +9,9 @@
       "Bash(pnpm lint:check *)",
       "Bash(node inferOS/tooling/check-client-files.ts)",
       "Bash(node inferOS/tooling/check-client-sample.ts)",
-      "Bash(node inferOS/tooling/agent-policy/check.ts)"
+      "Bash(node inferOS/tooling/agent-policy/check.ts)",
+      "Bash(node inferOS/tooling/strict-types/cli.ts)",
+      "Bash(node inferOS/tooling/instructions/check.ts)"
     ],
     "ask": [
       "Bash(dangerouslyDisableSandbox:true)",

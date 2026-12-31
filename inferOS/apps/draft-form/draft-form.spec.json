@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "name": "draftForm",
+  "fields": [
+    { "name": "title", "label": "Title", "control": "input", "required": true, "maxLength": 200 },
+    { "name": "body", "label": "Body", "control": "textarea", "required": false, "maxLength": 100000 }
+  ]
+}
