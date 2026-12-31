@@ -10,6 +10,9 @@ import { type Embedder, IncompleteCheckError } from "./ports.ts";
 
 const TOKEN_VECTORS = "last_hidden_state";
 
+/** Leaves room for whatever else the device is doing, such as other agents and their tests. */
+const MAX_THREADS = 3;
+
 /** Averages all token vectors or takes the first, then scales the result to unit length. */
 export function pool(tokens: Float32Array, dimensions: number, pooling: Model["pooling"]): Float32Array {
   const count = pooling === "first" ? 1 : tokens.length / dimensions;
@@ -28,7 +31,9 @@ async function load(cache: string, model: Model): Promise<(text: string) => Prom
   const directory = await verifiedModelDirectory(cache, model);
   const json = async (path: string): Promise<object> => JSON.parse(await readFile(join(directory, path), "utf8"));
   const tokenizer = new Tokenizer(await json(model.tokenizer.path), await json(model.tokenizerConfig.path));
-  const session = await InferenceSession.create(join(directory, model.graph.path));
+  const session = await InferenceSession.create(join(directory, model.graph.path), {
+    intraOpNumThreads: MAX_THREADS,
+  });
   if (!session.outputNames.includes(TOKEN_VECTORS)) {
     throw new IncompleteCheckError(`the model has no ${TOKEN_VECTORS} output, only ${session.outputNames.join(", ")}`);
   }

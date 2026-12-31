@@ -1,12 +1,14 @@
 import type { IndexedFunction } from "../src/matching.ts";
-import type { Embedder, VectorStore } from "../src/ports.ts";
+import type { Embedder, IndexStore } from "../src/ports.ts";
 
 /** A store in memory that also records how often it was written. */
-export function memoryStore(): VectorStore & { readonly rows: Map<string, Float32Array>; writes: number } {
+export function memoryStore(): IndexStore & { readonly rows: Map<string, Float32Array>; writes: number } {
   const rows = new Map<string, Float32Array>();
   return {
     rows,
     writes: 0,
+    readFiles: () => new Map(),
+    writeFiles() {},
     read: (modelId, fingerprints) =>
       new Map(fingerprints.flatMap((f) => (rows.has(`${modelId} ${f}`) ? [[f, rows.get(`${modelId} ${f}`)!]] : []))),
     write(modelId, vectors) {

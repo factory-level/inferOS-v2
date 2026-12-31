@@ -1,119 +1,148 @@
 // Pairs that look alike but do different jobs. Used only to report error rates:
-// never adjust the threshold, the model or the extractor to suit these.
+// never adjust the threshold, the model or the extractor to suit these. If you do, write new ones.
 
 export const pairs = {
-  chunkOrWindow: [
-    function chunk<T>(items: readonly T[], size: number): T[][] {
-      const chunks: T[][] = [];
-      for (let start = 0; start < items.length; start += size) chunks.push(items.slice(start, start + size));
-      return chunks;
+  meanOrSpread: [
+    function mean(values: readonly number[]): number {
+      if (values.length === 0) return 0;
+      return values.reduce((sum, value) => sum + value, 0) / values.length;
     },
-    function rotations<T>(items: readonly T[], count: number): T[][] {
-      const rotated: T[][] = [];
-      for (let shift = 0; shift < count; shift += 1) rotated.push([...items.slice(shift), ...items.slice(0, shift)]);
-      return rotated;
+    function spread(values: readonly number[]): number {
+      if (values.length === 0) return 0;
+      return Math.max(...values) - Math.min(...values);
     },
   ],
-  debounceOrInterval: [
-    function debounce(callback: () => void, delayMs: number): () => void {
+  hexOrCsv: [
+    function toHex(bytes: Uint8Array): string {
+      return Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
+    },
+    function toCsvRow(cells: readonly string[]): string {
+      return Array.from(cells, (cell) => `"${cell.replaceAll('"', '""')}"`).join(",");
+    },
+  ],
+  partitionOrInterleave: [
+    function partition<T>(items: readonly T[], test: (item: T) => boolean): [T[], T[]] {
+      const yes: T[] = [];
+      const no: T[] = [];
+      for (const item of items) (test(item) ? yes : no).push(item);
+      return [yes, no];
+    },
+    function runLengths<T>(items: readonly T[], same: (a: T, b: T) => boolean): T[][] {
+      const runs: T[][] = [];
+      for (const item of items) {
+        const run = runs.at(-1);
+        if (run && same(run[0]!, item)) run.push(item);
+        else runs.push([item]);
+      }
+      return runs;
+    },
+  ],
+  timeoutOrDelay: [
+    async function withTimeout<T>(work: Promise<T>, limitMs: number): Promise<T> {
       let timer: ReturnType<typeof setTimeout> | undefined;
-      return () => {
+      const expired = new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(new Error("timed out")), limitMs);
+      });
+      try {
+        return await Promise.race([work, expired]);
+      } finally {
         clearTimeout(timer);
-        timer = setTimeout(callback, delayMs);
+      }
+    },
+    async function withLock<T>(lock: { held: boolean }, work: () => Promise<T>): Promise<T> {
+      if (lock.held) throw new Error("already running");
+      lock.held = true;
+      try {
+        return await work();
+      } finally {
+        lock.held = false;
+      }
+    },
+  ],
+  sortOrFilter: [
+    function sortNewestFirst<T extends { updatedAt: number }>(items: readonly T[]): T[] {
+      return items.toSorted((a, b) => b.updatedAt - a.updatedAt);
+    },
+    function dropExpired<T extends { updatedAt: number }>(items: readonly T[], oldest: number): T[] {
+      return [...items].filter((item) => item.updatedAt >= oldest);
+    },
+  ],
+  jsonOrLines: [
+    async function readJson(response: Response): Promise<unknown> {
+      const text = await response.text();
+      try {
+        return JSON.parse(text);
+      } catch {
+        throw new Error(`expected JSON, got: ${text.slice(0, 80)}`);
+      }
+    },
+    async function readLines(response: Response): Promise<string[]> {
+      const text = await response.text();
+      if (!response.ok) throw new Error(`request failed: ${text.slice(0, 80)}`);
+      return text.split("\n").filter((line) => line.trim() !== "");
+    },
+  ],
+  cacheOrOnce: [
+    function memoize<R>(compute: (key: string) => R): (key: string) => R {
+      const cache = new Map<string, R>();
+      return (key) => {
+        if (!cache.has(key)) cache.set(key, compute(key));
+        return cache.get(key)!;
       };
     },
-    function startClock(callback: () => void, everyMs: number): () => void {
-      const timer = setInterval(callback, everyMs);
-      callback();
-      return () => {
-        clearInterval(timer);
+    function countCalls(onCall: (key: string) => void): (key: string) => number {
+      const calls = new Map<string, number>();
+      return (key) => {
+        onCall(key);
+        calls.set(key, (calls.get(key) ?? 0) + 1);
+        return calls.get(key)!;
       };
     },
   ],
-  slugOrInitials: [
-    function slugify(title: string): string {
-      return title
-        .toLowerCase()
-        .replace(/[^a-z0-9]+/g, "-")
-        .replace(/^-|-$/g, "");
-    },
-    function maskDigits(account: string): string {
-      return account
-        .trim()
-        .replace(/[0-9](?=[0-9]{4})/g, "*")
-        .replace(/\s+/g, " ");
-    },
-  ],
-  compareOrHash: [
-    function timingSafeEqual(a: string, b: string): boolean {
-      if (a.length !== b.length) return false;
-      let difference = 0;
-      for (let i = 0; i < a.length; i++) difference |= a.charCodeAt(i) ^ b.charCodeAt(i);
-      return difference === 0;
-    },
-    function hashText(text: string, seed: number): number {
-      if (text.length === 0) return seed;
-      let hash = seed;
-      for (let i = 0; i < text.length; i++) hash = (hash * 31 + text.charCodeAt(i)) | 0;
-      return hash >>> 0;
-    },
-  ],
-  sizeOrDuration: [
-    function formatBytes(bytes: number): string {
-      const units = ["B", "KB", "MB", "GB"];
-      let unit = 0;
-      while (bytes >= 1024 && unit < units.length - 1) {
-        bytes /= 1024;
-        unit++;
+  permissionOrQuota: [
+    function requireOwner(user: { id: string }, document: { ownerId: string }): void {
+      if (user.id !== document.ownerId) {
+        throw new Error(`user ${user.id} may not edit this document`);
       }
-      return `${bytes.toFixed(1)} ${units[unit]}`;
     },
-    function formatElapsed(totalSeconds: number): string {
-      const minutes = Math.floor(totalSeconds / 60);
-      const seconds = Math.floor(totalSeconds % 60);
-      return `${minutes}:${String(seconds).padStart(2, "0")}`;
-    },
-  ],
-  pickOrRename: [
-    function pick(source: Record<string, unknown>, keys: readonly string[]): Record<string, unknown> {
-      const picked: Record<string, unknown> = {};
-      for (const key of keys) if (key in source) picked[key] = source[key];
-      return picked;
-    },
-    function invert(source: Record<string, string>, keys: readonly string[]): Record<string, string> {
-      const inverted: Record<string, string> = {};
-      for (const key of keys) if (key in source) inverted[source[key]!] = key;
-      return inverted;
-    },
-  ],
-  queues: [
-    async function drain(queue: string[], send: (message: string) => Promise<void>): Promise<number> {
-      let sent = 0;
-      while (queue.length > 0) {
-        await send(queue.shift()!);
-        sent += 1;
+    function requireQuota(user: { id: string; used: number }, plan: { limit: number }): void {
+      if (user.used >= plan.limit) {
+        throw new Error(`user ${user.id} has reached the limit of ${plan.limit}`);
       }
-      return sent;
-    },
-    async function firstAvailable(hosts: string[], probe: (host: string) => Promise<boolean>): Promise<number> {
-      let index = 0;
-      while (index < hosts.length) {
-        if (await probe(hosts[index]!)) return index;
-        index += 1;
-      }
-      return -1;
     },
   ],
-  headers: [
-    function bearerToken(headers: Headers): string | undefined {
-      const header = headers.get("Authorization");
-      const match = header?.match(/^Bearer (.+)$/i);
-      return match?.[1];
+  overlapOrContain: [
+    function rangesOverlap(a: { start: number; end: number }, b: { start: number; end: number }): boolean {
+      return a.start < b.end && b.start < a.end;
     },
-    function charsetOf(headers: Headers): string | undefined {
-      const header = headers.get("Content-Type");
-      const match = header?.match(/charset=([^;]+)/i);
-      return match?.[1];
+    function gapBetween(a: { start: number; end: number }, b: { start: number; end: number }): number {
+      return a.end < b.start ? b.start - a.end : a.start - b.end;
+    },
+  ],
+  wrapOrIndent: [
+    function wrapWords(text: string, width: number): string[] {
+      const lines: string[] = [];
+      let line = "";
+      for (const word of text.split(" ")) {
+        if (line !== "" && line.length + 1 + word.length > width) {
+          lines.push(line);
+          line = word;
+        } else {
+          line = line === "" ? word : `${line} ${word}`;
+        }
+      }
+      if (line !== "") lines.push(line);
+      return lines;
+    },
+    function outline(text: string, indent: number): string[] {
+      const lines: string[] = [];
+      let depth = 0;
+      for (const token of text.split(" ")) {
+        if (token === "}") depth -= 1;
+        lines.push(" ".repeat(depth * indent) + token);
+        if (token === "{") depth += 1;
+      }
+      return lines;
     },
   ],
 };

@@ -6,12 +6,17 @@
   "type": "module",
   "scripts": {
     "test:run": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "duplicates": "node tooling/duplicates/src/cli.ts"
   },
   "devDependencies": {
     "@gadgets/scripts": "workspace:*",
+    "@huggingface/tokenizers": "0.3.0",
     "@types/node": "26.1.0",
+    "onnxruntime-node": "1.31.1",
     "typescript": "catalog:",
-    "vitest": "catalog:"
+    "typescript6": "catalog:",
+    "vitest": "catalog:",
+    "zod": "catalog:"
   }
 }

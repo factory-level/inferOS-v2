@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, beforeEach, test } from "node:test";
+import { afterEach, beforeEach, test } from "vitest";
 import { parseAcceptances } from "../src/acceptances.ts";
 import { downloadModel, modelDirectory, verifiedModelDirectory } from "../src/model-files.ts";
 import type { Model, ModelFile } from "../src/models.ts";
@@ -28,6 +28,13 @@ test("the SQLite store returns what an earlier run saved, per model", () => {
   using store = openSqliteStore(path);
   assert.deepEqual(store.read("m1", ["a", "b"]), new Map([["a", vector]]));
   assert.equal(store.read("m2", ["a"]).size, 0);
+});
+
+test("the SQLite store returns parsed files by content", () => {
+  using store = openSqliteStore(join(folder, "index.sqlite"));
+  const fn = { symbol: "f", line: 1, endLine: 2, text: "function self() {}", fingerprint: "abc" };
+  store.writeFiles(new Map([["one", [fn]], ["empty", []]]));
+  assert.deepEqual(store.readFiles(["one", "empty", "unknown"]), new Map([["one", [fn]], ["empty", []]]));
 });
 
 test("a damaged SQLite file is an incomplete check", () => {

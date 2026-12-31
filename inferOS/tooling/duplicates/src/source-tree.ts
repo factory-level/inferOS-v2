@@ -1,12 +1,13 @@
 // Reads the current source tree through Git: which files to index, and which have changed.
 
 import { execFile } from "node:child_process";
+import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { promisify } from "node:util";
-import { extractFunctions, syntaxError } from "./extract.ts";
+import { EXTRACTOR_ID, extractFunctions, syntaxError } from "./extract.ts";
 import type { IndexedFunction } from "./matching.ts";
-import { IncompleteCheckError } from "./ports.ts";
+import { type FunctionInFile, IncompleteCheckError, type IndexStore } from "./ports.ts";
 
 const run = promisify(execFile);
 
@@ -85,22 +86,36 @@ async function readIfPresent(path: string): Promise<string | undefined> {
   }
 }
 
+/** Identifies what parsing a file depends on: its content, whether it may hold JSX, and the extractor. */
+function contentId(file: string, source: string): string {
+  return createHash("sha256").update(`${EXTRACTOR_ID} ${file.endsWith(".tsx")}\n`).update(source).digest("hex");
+}
+
 /**
  * Extracts every indexable function from the files as they are on disk now, so moved and deleted
- * functions need no clean-up.
+ * functions need no clean-up. The store saves parsing files that have not changed.
  */
-export async function readTree(root: string): Promise<IndexedFunction[]> {
+export async function readTree(root: string, store: IndexStore): Promise<IndexedFunction[]> {
   const listed = paths(await git(root, "ls-files", "-z", "--cached", "--others", "--exclude-standard"));
-  const functions: IndexedFunction[] = [];
+  const sources: { file: string; source: string; content: string }[] = [];
   // A file with merge conflicts is listed once per side.
-  for (const file of [...new Set(listed)].filter(isIndexedPath).sort()) {
+  for (const file of [...new Set(listed)].filter(isIndexedPath).toSorted()) {
     const source = await readIfPresent(join(root, file));
     if (source === undefined || isMarkedGenerated(source)) continue;
     if (isCheckedPath(file)) {
       const error = syntaxError(file, source);
       if (error) throw new IncompleteCheckError(`${file} does not parse: ${error}`);
     }
-    functions.push(...extractFunctions(file, source));
+    sources.push({ file, source, content: contentId(file, source) });
   }
-  return functions;
+
+  const known = store.readFiles([...new Set(sources.map(({ content }) => content))]);
+  const parsed = new Map<string, readonly FunctionInFile[]>();
+  for (const { file, source, content } of sources) {
+    if (!known.has(content) && !parsed.has(content)) parsed.set(content, extractFunctions(file, source));
+  }
+  if (parsed.size > 0) store.writeFiles(parsed);
+  return sources.flatMap(({ file, content }) =>
+    (known.get(content) ?? parsed.get(content)!).map((fn) => ({ file, ...fn })),
+  );
 }

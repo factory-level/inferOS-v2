@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { test } from "vitest";
 import { extractFunctions, syntaxError } from "../src/extract.ts";
 
 const only = (source: string, file = "a.ts") => {

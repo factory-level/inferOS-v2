@@ -7,7 +7,7 @@ import {
   type IndexedFunction,
   lapsedAcceptances,
 } from "./matching.ts";
-import { type Embedder, IncompleteCheckError, type VectorStore } from "./ports.ts";
+import { type Embedder, IncompleteCheckError, type IndexStore } from "./ports.ts";
 
 /** Embeddings are saved in groups of this many, so an interrupted first index resumes near where it stopped. */
 const SAVE_EVERY = 64;
@@ -37,7 +37,7 @@ export interface CheckResult {
  */
 export async function updateIndex(options: {
   readonly tree: readonly IndexedFunction[];
-  readonly store: VectorStore;
+  readonly store: IndexStore;
   readonly embedder: Embedder;
   readonly maxNew?: number;
   readonly onProgress?: (done: number, total: number) => void;
@@ -80,7 +80,7 @@ export async function updateIndex(options: {
 export async function checkDuplicates(options: {
   readonly tree: readonly IndexedFunction[];
   readonly isChecked: (fn: IndexedFunction) => boolean;
-  readonly store: VectorStore;
+  readonly store: IndexStore;
   readonly embedder: Embedder;
   readonly threshold: number;
   readonly acceptances: readonly Acceptance[];

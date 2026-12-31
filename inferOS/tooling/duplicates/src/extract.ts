@@ -3,8 +3,9 @@
 // `typescript6` is this repo's alias for the last TypeScript with a JavaScript compiler API.
 
 import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
 import ts from "typescript6";
-import type { IndexedFunction } from "./matching.ts";
+import type { FunctionInFile } from "./ports.ts";
 
 /**
  * Bodies with fewer syntax nodes than this are skipped. It drops accessors and one-call wrappers,
@@ -164,17 +165,24 @@ function normalizedText(fn: FunctionWithBody, sourceFile: ts.SourceFile): string
     },
   ]);
   try {
-    return printer.printNode(ts.EmitHint.Unspecified, result.transformed[0]!, sourceFile);
+    // The printer keeps a body on one line or on several, as it was written. That is only formatting.
+    return printer.printNode(ts.EmitHint.Unspecified, result.transformed[0]!, sourceFile).replace(/\s+/g, " ");
   } finally {
     result.dispose();
   }
 }
 
+/** Identifies this extractor's behaviour, so results saved by an earlier version of this file are not reused. */
+export const EXTRACTOR_ID = createHash("sha256")
+  .update(ts.version)
+  .update(readFileSync(import.meta.filename))
+  .digest("hex");
+
 /** Finds every named function with a body of useful size, in source order. */
-export function extractFunctions(file: string, source: string): IndexedFunction[] {
+export function extractFunctions(file: string, source: string): FunctionInFile[] {
   const kind = file.endsWith(".tsx") ? ts.ScriptKind.TSX : ts.ScriptKind.TS;
   const sourceFile = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true, kind);
-  const functions: IndexedFunction[] = [];
+  const functions: FunctionInFile[] = [];
   const used = new Map<string, number>();
 
   const visit = (node: ts.Node, path: readonly string[]) => {
@@ -188,7 +196,6 @@ export function extractFunctions(file: string, source: string): IndexedFunction[
         used.set(base, seen);
         const text = normalizedText(node, sourceFile);
         functions.push({
-          file,
           symbol: seen === 1 ? base : `${base}~${seen}`,
           line: sourceFile.getLineAndCharacterOfPosition(node.getStart(sourceFile)).line + 1,
           endLine: sourceFile.getLineAndCharacterOfPosition(node.end).line + 1,

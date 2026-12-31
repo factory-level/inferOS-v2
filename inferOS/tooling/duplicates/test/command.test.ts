@@ -5,7 +5,7 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { afterEach, beforeEach, test } from "node:test";
+import { afterEach, beforeEach, test } from "vitest";
 import { type Environment, EXIT, runCommand } from "../src/command.ts";
 import { IncompleteCheckError } from "../src/ports.ts";
 import { openSqliteStore } from "../src/sqlite-store.ts";

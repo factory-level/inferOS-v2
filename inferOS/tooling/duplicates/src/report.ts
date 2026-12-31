@@ -7,6 +7,7 @@ import { type Finding, functionId, type IndexedFunction, type Match, RULE_ID } f
 const SHOWN_MATCHES = 3;
 
 const seconds = (milliseconds: number) => `${(milliseconds / 1000).toFixed(1)} s`;
+const place = ({ file, line, symbol }: IndexedFunction) => ({ file, line, symbol });
 const location = (fn: IndexedFunction) => `${fn.file}:${fn.line} ${fn.symbol}`;
 
 /** The accepted.json entry that would permit a pair, with the reason left to fill in. */
@@ -48,7 +49,6 @@ export function formatText(result: CheckResult): string {
 
 /** Formats a completed check for the verification pipeline. */
 export function formatJson(result: CheckResult): string {
-  const place = ({ file, line, symbol }: IndexedFunction) => ({ file, line, symbol });
   return JSON.stringify({
     rule: RULE_ID,
     status: result.findings.length === 0 ? "passed" : "failed",

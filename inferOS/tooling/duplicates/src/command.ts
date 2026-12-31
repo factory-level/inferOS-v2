@@ -9,7 +9,7 @@ import { checkDuplicates, updateIndex } from "./check.ts";
 import { downloadModel } from "./model-files.ts";
 import { MODEL } from "./models.ts";
 import { createOnnxEmbedder } from "./onnx-embedder.ts";
-import { type Embedder, IncompleteCheckError, type VectorStore } from "./ports.ts";
+import { type Embedder, IncompleteCheckError, type IndexStore } from "./ports.ts";
 import { formatIncomplete, formatJson, formatText } from "./report.ts";
 import { changedFiles, isCheckedPath, readTree, repositoryRoot } from "./source-tree.ts";
 import { openSqliteStore } from "./sqlite-store.ts";
@@ -34,7 +34,7 @@ const HOOK_MAX_NEW = 200;
 /** The parts of the outside world that tests replace. */
 export interface Environment {
   readonly directory: string;
-  readonly store: () => VectorStore;
+  readonly store: () => IndexStore;
   readonly embedder: Embedder;
   readonly threshold: number | null;
   readonly download: () => Promise<void>;
@@ -85,7 +85,7 @@ async function execute(args: readonly string[], env: Environment): Promise<numbe
   const root = await repositoryRoot(env.directory);
   if (command === "index") {
     using store = env.store();
-    const { stats } = await updateIndex({ tree: await readTree(root), store, embedder: env.embedder, onProgress });
+    const { stats } = await updateIndex({ tree: await readTree(root, store), store, embedder: env.embedder, onProgress });
     env.print(`indexed ${stats.distinct} functions, ${stats.embedded} new, in ${Math.round(stats.milliseconds)} ms`);
     return EXIT.clean;
   }
@@ -95,8 +95,8 @@ async function execute(args: readonly string[], env: Environment): Promise<numbe
   const changed = values.changed === undefined ? undefined : await changedFiles(root, values.changed);
   const maxNew = values["max-new"] === undefined ? undefined : parseCount(values["max-new"]);
   const acceptances = parseAcceptances(await readFile(join(root, ACCEPTED_FILE), "utf8"));
-  const tree = await readTree(root);
   using store = env.store();
+  const tree = await readTree(root, store);
   const result = await checkDuplicates({
     tree,
     isChecked: ({ file }) => isCheckedPath(file) && (changed === undefined || changed.has(file)),

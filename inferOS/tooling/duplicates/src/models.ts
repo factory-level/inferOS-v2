@@ -28,9 +28,8 @@ export interface Model {
   readonly threshold: number | null;
 }
 
-// TODO(FAC-496 phase 2): the tokenizer files are not in Git LFS, so their SHA-256 is not published.
-// Record it when they are first downloaded. Until then verification fails, as it should.
-const UNRECORDED = "unrecorded";
+// Hugging Face publishes a SHA-256 for the graphs and weights. The tokenizer files have none, so those
+// hashes are ours, recorded at first download from the pinned revision.
 
 /** Models under evaluation. `calibrate` compares them on the labelled pairs. */
 export const CANDIDATES = {
@@ -43,8 +42,8 @@ export const CANDIDATES = {
       bytes: 161_895_621,
       sha256: "ed45870251c9f0cf656e78aab0d37a23489066df8a222bb1c8caf8a45f2cb16d",
     },
-    tokenizer: { path: "tokenizer.json", bytes: 2_561_316, sha256: UNRECORDED },
-    tokenizerConfig: { path: "tokenizer_config.json", bytes: 493, sha256: UNRECORDED },
+    tokenizer: { path: "tokenizer.json", bytes: 2_561_316, sha256: "b01c78a902aa4facb2f47f95449f48e2f7bbfea5d2472ee2f6ce92323c6f86e5" },
+    tokenizerConfig: { path: "tokenizer_config.json", bytes: 493, sha256: "f477aeb15ff9f78d3c1ddf2361d2b0b8b20cf55220f839f29a37f3a18efddd89" },
     pooling: "mean",
     maxTokens: 512,
     threshold: null,
@@ -63,8 +62,8 @@ export const CANDIDATES = {
       bytes: 51_885_568,
       sha256: "1f4cf47e4adec7f7ae09db03d071ba8667e07f9a4203142c7efa8d37fe453597",
     },
-    tokenizer: { path: "tokenizer.json", bytes: 2_128_614, sha256: UNRECORDED },
-    tokenizerConfig: { path: "tokenizer_config.json", bytes: 20_839, sha256: UNRECORDED },
+    tokenizer: { path: "tokenizer.json", bytes: 2_128_614, sha256: "feeb83348dcb033bc6b9d2e1f7906ca9eb2d122845000c9416d894d7c2927149" },
+    tokenizerConfig: { path: "tokenizer_config.json", bytes: 20_839, sha256: "ce06781b38bb393db68c9e0709bddd31ef5d88f2c6fbb3fd9f369778fb85e451" },
     pooling: "first",
     maxTokens: 512,
     threshold: null,
@@ -72,7 +71,7 @@ export const CANDIDATES = {
 } as const satisfies Record<string, Model>;
 
 /** The model the check uses. */
-export const MODEL: Model = CANDIDATES["granite-small-r2"];
+export const MODEL: Model = CANDIDATES["jina-v2-code"];
 
 /** The files a model consists of. */
 export function modelFiles(model: Model): ModelFile[] {

@@ -90,6 +90,8 @@ allowBuilds:
   '@google/genai': true
   core-js-pure: true
   esbuild: true
+  # Its install script only downloads CUDA libraries. The CPU runtime ships in the package.
+  onnxruntime-node: false
   protobufjs: true
   sharp: true
   workerd: true

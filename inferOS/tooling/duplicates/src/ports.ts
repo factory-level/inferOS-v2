@@ -1,8 +1,20 @@
 // What the check needs from the outside world. The adapters in this folder implement these, and
 // tests substitute their own, so storage or the model can be replaced without touching the rules.
 
-/** Keeps embeddings between runs. Holds no paths or symbols, so it can never name a deleted function. */
-export interface VectorStore extends Disposable {
+import type { IndexedFunction } from "./matching.ts";
+
+/** A function without the file it is in. */
+export type FunctionInFile = Omit<IndexedFunction, "file">;
+
+/**
+ * Keeps parsed files and embeddings between runs. Everything is keyed by content and nothing by
+ * path, so it can never report a function that has moved or gone.
+ */
+export interface IndexStore extends Disposable {
+  /** Returns the functions of each known file content among `contents`. Absent ones are missing from the map. */
+  readFiles(contents: readonly string[]): Map<string, readonly FunctionInFile[]>;
+  /** Saves parsed files atomically. */
+  writeFiles(files: ReadonlyMap<string, readonly FunctionInFile[]>): void;
   /** Returns the stored vectors among `fingerprints`. Absent ones are simply missing from the map. */
   read(modelId: string, fingerprints: readonly string[]): Map<string, Float32Array>;
   /** Saves vectors atomically: after an interruption either all or none of them are stored. */

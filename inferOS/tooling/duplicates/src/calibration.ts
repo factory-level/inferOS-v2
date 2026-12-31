@@ -31,7 +31,7 @@ export function chooseThreshold(pairs: readonly ScoredPair[]): number {
   if (!pairs.some((pair) => pair.duplicate) || pairs.every((pair) => pair.duplicate)) {
     throw new RangeError("calibration needs both duplicate and unrelated pairs");
   }
-  const scores = [...new Set(pairs.map((pair) => pair.similarity))].sort((a, b) => a - b);
+  const scores = [...new Set(pairs.map((pair) => pair.similarity))].toSorted((a, b) => a - b);
   let best = { threshold: scores[0]!, errors: Infinity, gap: 0 };
   for (let i = 1; i < scores.length; i++) {
     const [below, above] = [scores[i - 1]!, scores[i]!];

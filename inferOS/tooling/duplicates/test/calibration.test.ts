@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { test } from "vitest";
 import { chooseThreshold, errorsAt, type ScoredPair } from "../src/calibration.ts";
 
 const pairs = (duplicate: boolean, ...similarities: number[]): ScoredPair[] =>

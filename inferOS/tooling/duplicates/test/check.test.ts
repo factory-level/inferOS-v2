@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { test } from "vitest";
 import { checkDuplicates, updateIndex } from "../src/check.ts";
 import { functionId, type Acceptance, type IndexedFunction } from "../src/matching.ts";
 import { IncompleteCheckError } from "../src/ports.ts";
@@ -59,7 +59,7 @@ test("an acceptance covers its pair until either function changes", async () => 
   const accepted = await check([existing, copy], { acceptances: [acceptance] });
   assert.deepEqual([accepted.findings, accepted.lapsed], [[], []]);
 
-  const edited = fakeFunction(copy.file, copy.symbol, "ceil value to step now");
+  const edited = fakeFunction(copy.file, copy.symbol, "to step ceil value");
   const lapsed = await check([existing, edited], { acceptances: [acceptance] });
   assert.equal(lapsed.findings.length, 1);
   assert.deepEqual(lapsed.lapsed, [acceptance]);
