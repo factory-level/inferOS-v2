@@ -48,7 +48,8 @@ name, so ours are easy to tell apart from upstream's.
    edit policy, CI or deployment files. (FAC-497)
 4. **`inferOS-workflow-04-clean-tree`**
    **Start from a clean tree.** Commit your own work first and give each agent
-   task its own worktree, so its changes can be thrown away safely. (FAC-498)
+   task its own worktree, so its changes can be thrown away safely.
+   [How to](docs/agent-worktrees.md). (FAC-498)
 5. **`inferOS-workflow-05-deep-interfaces`**
    **Deep interfaces.** Hide multi-step work behind one simple, typed operation.
    Callers never have to know the order of the steps. (FAC-499)
