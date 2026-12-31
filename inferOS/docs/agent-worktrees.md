@@ -23,7 +23,16 @@ stops, because the agent would not see them. Either commit them first, or run th
 command it prints to start without them. Your files stay as they are both ways.
 
 Ignored files, such as `node_modules` and `.dev.vars`, are not copied. Set the new
-folder up like a fresh checkout, then start the client inside it.
+folder up like a fresh checkout, then start one client inside it:
+
+- **Claude Code:** `cd <folder> && claude`. Leave out `--worktree`, which would make a
+  second worktree with no recorded base.
+- **Codex:** `codex --cd <folder> --sandbox workspace-write`. Its sandbox can edit the
+  folder but not Git's shared data, so `git add` and `git commit` fail there unless
+  you approve them. Commit checkpoints yourself if you would rather not.
+
+Run `start`, `diff` and `abandon` from your own terminal. They write to Git's shared
+data too.
 
 ## Checkpoint
 
@@ -57,6 +66,16 @@ Stop the client first, and run this from another checkout.
   folder. `diff` still works. Ignored files in the folder are deleted.
 - **`abandon my-task --discard`** also deletes the branch and all its work. Use it to
   retry under the same name, or after the work is merged.
+
+## See it work
+
+These run each case, good and bad, in a throwaway repository:
+
+```sh
+node inferOS/tooling/task/demo.ts dirty      # my uncommitted work is refused and kept
+node inferOS/tooling/task/demo.ts abandon    # one of two tasks is thrown away
+node inferOS/tooling/task/demo.ts diff       # only the agent's changes are shown
+```
 
 ## Never do this to undo a task
 

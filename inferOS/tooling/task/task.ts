@@ -88,9 +88,9 @@ function listWorktrees(cwd: string): Worktree[] {
 }
 
 function taskFolder(cwd: string, name: string): string {
-  const main = listWorktrees(cwd)[0]
-  if (!main) throw new Error('git listed no worktrees')
-  return join(dirname(main.path), `${basename(main.path)}-worktrees`, name)
+  const mainCheckout = listWorktrees(cwd)[0]
+  if (!mainCheckout) throw new Error('git listed no worktrees')
+  return join(dirname(mainCheckout.path), `${basename(mainCheckout.path)}-worktrees`, name)
 }
 
 /** Lists the uncommitted work in the checkout at `cwd`. */

@@ -1,10 +1,14 @@
 import { execFile, execFileSync } from 'node:child_process'
 import {
-  appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync,
+  appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, utimesSync,
+  writeFileSync,
 } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+// Each test starts dozens of Git processes, which takes longer than the default 5 s on a busy machine.
+vi.setConfig({ testTimeout: 60_000 })
 
 // Every test runs the real command against a throwaway repository outside this one.
 const SCRIPT = join(import.meta.dirname, 'task.ts')
@@ -72,14 +76,14 @@ function stateOf(cwd: string) {
   }
 }
 
-describe('criterion 1: a dirty target is refused and manual edits are preserved', () => {
-  const staged = () => {
-    write(repo, 'edit.txt', 'staged by hand\n')
-    git(repo, 'add', 'edit.txt')
-  }
-  const unstaged = () => write(repo, 'keep.txt', 'unstaged by hand\n')
-  const untracked = () => write(repo, 'new file.txt', 'untracked by hand\n')
+function staged(): void {
+  write(repo, 'edit.txt', 'staged by hand\n')
+  git(repo, 'add', 'edit.txt')
+}
+const unstaged = () => write(repo, 'keep.txt', 'unstaged by hand\n')
+const untracked = () => write(repo, 'new file.txt', 'untracked by hand\n')
 
+describe('criterion 1: a dirty target is refused and manual edits are preserved', () => {
   it.each([
     { name: 'staged', dirty: [staged], paths: ['edit.txt'] },
     { name: 'unstaged', dirty: [unstaged], paths: ['keep.txt'] },
@@ -87,6 +91,8 @@ describe('criterion 1: a dirty target is refused and manual edits are preserved'
     { name: 'mixed', dirty: [staged, unstaged, untracked], paths: ['edit.txt', 'keep.txt', 'new file.txt'] },
   ])('$name: refuses, then the offered command starts a clean worktree', async ({ dirty, paths }) => {
     for (const change of dirty) change()
+    // Makes a plain `git status` rewrite the index, so the check below notices one.
+    utimesSync(join(repo, 'delete.txt'), 1, 1)
     const before = stateOf(repo)
 
     const refused = await run(repo, ['start', 'one'])
