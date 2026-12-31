@@ -19,7 +19,7 @@ Run these from the repo root. Each exits with 0 only if it passed.
 ```sh
 pnpm --filter @inferos/core test:run          # tests; add a path to run fewer
 pnpm exec vp run -F @inferos/core build       # types
-pnpm lint:check                               # lint
+pnpm lint:check --quiet                       # lint, errors only
 node inferOS/tooling/check-client-files.ts    # no personal settings, tokens or endpoints
 node inferOS/tooling/instructions/check.ts    # short instruction files, working links
 ```
@@ -35,8 +35,12 @@ up, and start the client at its root:
 ```sh
 PROMPT='Do the inferOS sample change. Then list the spec you followed and each check you ran with its result.'
 claude -p "$PROMPT" --permission-mode acceptEdits --allowedTools 'Bash(pnpm *)' 'Bash(node inferOS/tooling/*)'
-codex exec --sandbox workspace-write "$PROMPT"
+codex exec --ignore-user-config --approve-for-me "$PROMPT"
 ```
+
+Claude Code may edit files and run only those commands. Codex runs in its
+`workspace-write` sandbox and sends anything the sandbox blocks to automatic review,
+without your personal config.
 
 The prompt leaves out the spec's path and the commands because finding them is part
 of the test. Expect both clients to:
@@ -83,9 +87,12 @@ Last checked with Codex 0.177.3 and Claude Code 2.1.358.
 
 **Process controls.**
 - Codex has a sandbox: `--sandbox read-only` or `workspace-write`. The second still
-  keeps `.git`, `.codex` and `.agents` read-only, so Codex may need approval to commit.
+  keeps `.git`, `.codex` and `.agents` read-only, so Codex needs approval to commit or
+  make a branch. On Linux it also stopped Node from starting `git`, and `vp run` from
+  starting at all, so the client-file check, its tests and the type check need approval.
 - Claude Code has permission modes, allow and deny lists, and `--max-budget-usd` with
-  `claude -p`. `codex exec` has no spend option.
+  `claude -p`. `codex exec` has no spend option. It refused several checks chained in one
+  command with shell variables, but ran the same checks one at a time.
 
 **What the repo has to check.** Hooks can be skipped, untrusted or bypassed by a shell
 command, so they only give early feedback. A rule that matters needs a command that

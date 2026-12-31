@@ -24,6 +24,7 @@ export async function findSampleProblems(root: string, base: string): Promise<st
   const git = (...args: string[]) =>
     execFileSync('git', ['-C', root, ...args], { encoding: 'utf8', stdio: 'pipe' })
       .split('\0').filter(Boolean)
+  git('rev-parse', '--verify', `${base}^{commit}`) // A clear error when the base is missing.
   const changed = [
     ...git('diff', '--name-only', '--no-renames', '-z', base, '--'),
     ...git('ls-files', '--others', '--exclude-standard', '--full-name', '-z', '--', ':/'),
