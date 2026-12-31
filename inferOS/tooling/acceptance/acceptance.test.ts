@@ -35,18 +35,18 @@ describe('a broken implementation fails the requirement it violates', () => {
   })
 })
 
-const open = () => ({ close() {} })
+const openEmpty = () => ({ close() {} })
 
 describe('requirements and tests must match', () => {
   const passing = Object.fromEntries(requirements.map(({ id }) => [id, async () => {}]))
 
   it('fails a requirement that lost its test', async () => {
     const { 'DRAFT-002': _removed, ...rest } = passing
-    expect(await failures(rest, open)).toEqual(['DRAFT-002'])
+    expect(await failures(rest, openEmpty)).toEqual(['DRAFT-002'])
   })
 
   it('fails a test whose requirement was removed', async () => {
-    expect(await failures({ ...passing, 'DRAFT-999': async () => {} }, open)).toEqual(['DRAFT-999'])
+    expect(await failures({ ...passing, 'DRAFT-999': async () => {} }, openEmpty)).toEqual(['DRAFT-999'])
   })
 })
 
