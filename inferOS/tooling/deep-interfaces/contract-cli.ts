@@ -5,13 +5,14 @@ import { implementations, knownBad } from './subjects.ts'
 
 const names = [...Object.keys(implementations), ...Object.keys(knownBad)]
 const name = process.argv[2] ?? ''
+// Only listed names: `implementations['toString']` would find an inherited function.
+const open = names.includes(name) ? implementations[name] ?? knownBad[name]?.open : undefined
 
-if (!names.includes(name)) {
+if (!open) {
   console.error(`Choose one of: ${names.join(', ')}`)
   process.exitCode = 2
 } else {
   try {
-    const open = implementations[name] ?? knownBad[name].open
     const results = await runContract(open)
     for (const { name: caseName, failure } of results) {
       console.log(failure === undefined ? `pass  ${caseName}` : `FAIL  ${caseName}\n      ${failure.split('\n')[0]}`)

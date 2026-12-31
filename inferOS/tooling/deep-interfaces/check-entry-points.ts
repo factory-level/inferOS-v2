@@ -27,7 +27,7 @@ export function checkEntryPoints(root: string): { scanned: number; violations: V
   const violations = files.flatMap((file) => {
     const source = readFileSync(join(root, file), 'utf8')
     return [...source.matchAll(IMPORT)].flatMap((match) => {
-      const specifier = match[2]
+      const [, , specifier = ''] = match
       const imported = specifier.startsWith('.')
         ? relative(root, resolve(root, dirname(file), specifier)).split(sep).join('/')
         : specifier
