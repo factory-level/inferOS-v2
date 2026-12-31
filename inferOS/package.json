@@ -1,0 +1,21 @@
+{
+  "name": "@inferos/core",
+  "version": "1.0.0",
+  "private": true,
+  "description": "All fork-owned code: the apps, infra, domains and libs layers, and shared developer tooling.",
+  "type": "module",
+  "scripts": {
+    "test:run": "vitest run",
+    "test:watch": "vitest"
+  },
+  "dependencies": {
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@gadgets/scripts": "workspace:*",
+    "@types/node": "26.1.0",
+    "typescript": "catalog:",
+    "typescript6": "catalog:",
+    "vitest": "catalog:"
+  }
+}

@@ -21,6 +21,7 @@ first of these that works, and keep the edit to the few lines needed.
 - **`vite.config.ts`**: lint overrides scoped to `inferOS/**`.
 - **`package.json`**: one script per fork command.
 - **`AGENTS.md`**: one line pointing to our guide.
+- **`.gitignore`**: personal coding-client files.
 
 The dev server, config generator and release build only look in `packages/`. A
 Worker under `inferOS/` is not picked up by them, so the first issue that needs
