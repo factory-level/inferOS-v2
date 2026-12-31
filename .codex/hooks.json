@@ -1,5 +1,5 @@
 {
-  "description": "Agent policy (inferOS-workflow-01-least-privilege).",
+  "description": "Agent policy (inferOS-workflow-01-least-privilege) and fast checks (inferOS-workflow-11-one-pipeline).",
   "hooks": {
     "PreToolUse": [
       {
@@ -23,6 +23,31 @@
             "command": "node \"$(git rev-parse --show-toplevel)/inferOS/tooling/agent-policy/hook.ts\" codex",
             "timeout": 10,
             "statusMessage": "Checking agent policy"
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Bash|apply_patch",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$(git rev-parse --show-toplevel)/inferOS/tooling/verify/hook.ts\" edit",
+            "timeout": 120,
+            "statusMessage": "Running the fast checks"
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$(git rev-parse --show-toplevel)/inferOS/tooling/verify/hook.ts\" stop",
+            "timeout": 120,
+            "statusMessage": "Running the fast checks"
           }
         ]
       }

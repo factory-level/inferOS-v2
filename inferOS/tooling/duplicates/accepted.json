@@ -1,0 +1,301 @@
+{
+  "accepted": [
+    {
+      "functions": [
+        "inferOS/tooling/agent-policy/json.ts#isObject",
+        "packages/gatekeeper-kit/bin/openapi-schema.ts#isObject"
+      ],
+      "fingerprints": [
+        "33135f40a59faf321631f766af7c4424a970b463d5f34ee1e7ca127b513baf98",
+        "eadb96aed315d61153c86da98feb202811a73d4f5933c80ef1b5f4b797a8cf26"
+      ],
+      "reason": "The policy hook runs before an install, so it can use only Node built-ins; upstream's guard is private to a build script and typed for its own JSON."
+    },
+    {
+      "functions": [
+        "inferOS/tooling/agent-task/handoff.ts#block",
+        "packages/office-content/src/docx.ts#fencedCode"
+      ],
+      "fingerprints": [
+        "4a2a2fe04bc7161c2f7f9d2cfe509a27999c2e7cb505cac2e9a00382177d1bcf",
+        "1faee608f5e7a97aecdecd895c2540827f29267cb99bc829d289754dcb60482b"
+      ],
+      "reason": "Same way of choosing a fence, but it is private to the Word reader and writes no language, while the handoff needs `text`."
+    },
+    {
+      "functions": [
+        "inferOS/tooling/agent-task/handoff.ts#block",
+        "packages/office-content/src/markdown.ts#codeSpan"
+      ],
+      "fingerprints": [
+        "4a2a2fe04bc7161c2f7f9d2cfe509a27999c2e7cb505cac2e9a00382177d1bcf",
+        "a146866f8360cf7148f9bd97c569115ac2f36b8c8bb229a41c6515f0ee212dfe"
+      ],
+      "reason": "block() makes a fenced block, and codeSpan() makes inline code that pads the text when it touches a backtick."
+    },
+    {
+      "functions": [
+        "inferOS/tooling/agent-task/handoff.ts#block",
+        "packages/workshop-evals/src/trajectory-markdown.ts#fence"
+      ],
+      "fingerprints": [
+        "4a2a2fe04bc7161c2f7f9d2cfe509a27999c2e7cb505cac2e9a00382177d1bcf",
+        "406eb67ac956e3bb1ed9922937768636829d57e0a91b4d93a88948e260d16f97"
+      ],
+      "reason": "Same way of choosing a fence, but this one is private to the evals and also splits long lines with chunked()."
+    },
+    {
+      "functions": [
+        "inferOS/tooling/agent-task/handoff.ts#block",
+        "packages/workshop-frontend/src/ChatInterface.tsx#asCodeBlock"
+      ],
+      "fingerprints": [
+        "4a2a2fe04bc7161c2f7f9d2cfe509a27999c2e7cb505cac2e9a00382177d1bcf",
+        "950966f1987ac809aae6ff6e2cbc1f2f11d4ca2b25dc58678f3adcf3b073f856"
+      ],
+      "reason": "Same way of choosing a fence, but it is private to a React component and always labels the block as HTML."
+    },
+    {
+      "functions": [
+        "inferOS/tooling/agent-task/process.ts#isAlive",
+        "packages/workshop-backend/scripts/import-bundled-blueprint.ts#processAlive"
+      ],
+      "fingerprints": [
+        "f578bb802f5c1caa10d6511d08dddd0c7ac8e5bc932b1f50c480871622dcb6f5",
+        "2e3622fa9fa8c2047cb5b4c3d4600561053b53641050295a820bb4020b71b2c4"
+      ],
+      "reason": "The same probe, but it is private to upstream's import script, so using it would mean editing upstream code."
+    },
+    {
+      "functions": [
+        "inferOS/tooling/agent-task/process.ts#isAlive",
+        "scripts/kill-process-tree.ts#isAlive"
+      ],
+      "fingerprints": [
+        "f578bb802f5c1caa10d6511d08dddd0c7ac8e5bc932b1f50c480871622dcb6f5",
+        "340c136d08fe6bd1f9b19311b1e032261d44051879639ef3e63256296f4aba64"
+      ],
+      "reason": "The same probe, but it is private to upstream's script, so using it would mean editing upstream code."
+    },
+    {
+      "functions": [
+        "inferOS/tooling/duplicates/src/matching.ts#pairKey",
+        "packages/workshop-frontend/src/features/code/commitFileStore.ts#pairKey"
+      ],
+      "fingerprints": [
+        "dd520f94ccaa3d8f9b9a7616a8d256f3a53f0cfc9c50b5153834b5def08e222e",
+        "db81de7f69d7966cc572e8159bac73f1facb2e536ad697da258d0c274553feaa"
+      ],
+      "reason": "The same helper, but it is private to an upstream frontend file, so using it would mean editing upstream code."
+    },
+    {
+      "functions": [
+        "inferOS/tooling/instructions/rules.ts#checkInstructions",
+        "inferOS/tooling/instructions/rules.ts#checkRoot"
+      ],
+      "fingerprints": [
+        "9d5572dd14cadd19064492081989a92a7d8347dd3a5b36c128fd05253a42f0e0",
+        "17dc168850be3f96325942423cea8ecb15b16d3dd0ed373a1befcf8e03d5216b"
+      ],
+      "reason": "checkInstructions() runs every rule and calls checkRoot(), which is one of them: the root AGENTS.md rule."
+    },
+    {
+      "functions": [
+        "inferOS/tooling/instructions/rules.ts#checkInstructions",
+        "inferOS/tooling/instructions/rules.ts#checkClaudeFiles"
+      ],
+      "fingerprints": [
+        "9d5572dd14cadd19064492081989a92a7d8347dd3a5b36c128fd05253a42f0e0",
+        "087a30798899854cdeb7cba9e957e4b58d3a798391ff2369f905118756c3bf50"
+      ],
+      "reason": "checkInstructions() runs every rule and calls checkClaudeFiles(), which is one of them: the CLAUDE.md rule."
+    },
+    {
+      "functions": [
+        "inferOS/tooling/instructions/rules.ts#checkRoot",
+        "inferOS/tooling/instructions/rules.ts#checkClaudeFiles"
+      ],
+      "fingerprints": [
+        "17dc168850be3f96325942423cea8ecb15b16d3dd0ed373a1befcf8e03d5216b",
+        "087a30798899854cdeb7cba9e957e4b58d3a798391ff2369f905118756c3bf50"
+      ],
+      "reason": "Two different rules that report in the same way: one is about the root AGENTS.md, the other about each CLAUDE.md."
+    },
+    {
+      "functions": [
+        "inferOS/tooling/mutation-report/report.ts#oneLine",
+        "packages/api-cli/src/run.ts#summary"
+      ],
+      "fingerprints": [
+        "b486bd480f7b75e0a04d664e6b59de0ebb9fef54c80b1784a17abf3eee20273d",
+        "d926ec8868b74af0c31bd6d0da17deb4038a3b5034e6232f9fcaeaaddfb86b7c"
+      ],
+      "reason": "summary() keeps the first sentence of a description at 90 characters. oneLine() folds whitespace in source code."
+    },
+    {
+      "functions": [
+        "inferOS/tooling/mutation-report/report.ts#oneLine",
+        "packages/bundled-blueprints/libraries/ui/src/focus.ts#quote"
+      ],
+      "fingerprints": [
+        "b486bd480f7b75e0a04d664e6b59de0ebb9fef54c80b1784a17abf3eee20273d",
+        "d06eb583a2fadbc2179e3b1a3c6576eaa58359081a3dca28359b16736e4b427d"
+      ],
+      "reason": "quote() ships inside the bundled blueprints' UI library and adds quotation marks. Tooling cannot depend on that library."
+    },
+    {
+      "functions": [
+        "inferOS/tooling/mutation-report/report.ts#oneLine",
+        "packages/gatekeeper-github/src/github.ts#textSnippet"
+      ],
+      "fingerprints": [
+        "b486bd480f7b75e0a04d664e6b59de0ebb9fef54c80b1784a17abf3eee20273d",
+        "28a5e07ee87644565ef3e5361cee9055dab591ec1cfc6f919f361632fb36c086"
+      ],
+      "reason": "The same idea, but private to the GitHub gatekeeper, with a fallback for missing text that a mutant never needs."
+    },
+    {
+      "functions": [
+        "inferOS/tooling/mutation-report/report.ts#oneLine",
+        "packages/gatekeeper-gitlab/src/gitlab-normalize.ts#textSnippet"
+      ],
+      "fingerprints": [
+        "b486bd480f7b75e0a04d664e6b59de0ebb9fef54c80b1784a17abf3eee20273d",
+        "05d5f963ecff41b82a3dc560b5b2fa8f851683cf88b6712c95d61f782de06967"
+      ],
+      "reason": "Exported only inside the GitLab gatekeeper, which publishes no such entry point, and it has a fallback a mutant never needs."
+    },
+    {
+      "functions": [
+        "inferOS/tooling/mutation-report/report.ts#oneLine",
+        "packages/gatekeeper-google/src/chat.ts#previewText"
+      ],
+      "fingerprints": [
+        "b486bd480f7b75e0a04d664e6b59de0ebb9fef54c80b1784a17abf3eee20273d",
+        "739b07bfeeb08174f4255059fa13372435e0a8707cb381d6c783dbf69bce6e43"
+      ],
+      "reason": "The same helper with a limit to pass in, but it is private to the Google gatekeeper."
+    },
+    {
+      "functions": [
+        "inferOS/tooling/mutation-report/report.ts#oneLine",
+        "packages/gatekeeper-kit/src/action-card.ts#cardExcerpt"
+      ],
+      "fingerprints": [
+        "b486bd480f7b75e0a04d664e6b59de0ebb9fef54c80b1784a17abf3eee20273d",
+        "b62ba4255d1dc5502d3ba7ab4512a92472bed100039636a752c81c51726f686c"
+      ],
+      "reason": "cardExcerpt() limits UTF-8 bytes for an action card and keeps line breaks. oneLine() limits characters and removes them."
+    },
+    {
+      "functions": [
+        "inferOS/tooling/mutation-report/report.ts#oneLine",
+        "packages/gatekeeper-linear/src/linear.ts#snippet"
+      ],
+      "fingerprints": [
+        "b486bd480f7b75e0a04d664e6b59de0ebb9fef54c80b1784a17abf3eee20273d",
+        "355f21433e0b56258a1af41e474be646521b574f4e142b713b02b56febac763a"
+      ],
+      "reason": "snippet() is private to the Linear gatekeeper and returns a fallback for missing text, which a mutant never has."
+    },
+    {
+      "functions": [
+        "inferOS/tooling/mutation-report/report.ts#oneLine",
+        "packages/gatekeeper-microsoft/src/content/pptx-edit.ts#quoted"
+      ],
+      "fingerprints": [
+        "b486bd480f7b75e0a04d664e6b59de0ebb9fef54c80b1784a17abf3eee20273d",
+        "5ae5f483060ed99b8ed9b6a79b4157b4081e966837d7dc65d36485446d7ecdcc"
+      ],
+      "reason": "quoted() returns a JSON string literal for PowerPoint edits and keeps whitespace. It is private to that gatekeeper."
+    },
+    {
+      "functions": [
+        "inferOS/tooling/mutation-report/report.ts#oneLine",
+        "packages/gatekeeper-slack/src/slack.ts#truncate"
+      ],
+      "fingerprints": [
+        "b486bd480f7b75e0a04d664e6b59de0ebb9fef54c80b1784a17abf3eee20273d",
+        "cf339542d128d11d2cac66bb6d303a0dc1e52ede3079bbc1bc961d7629571eef"
+      ],
+      "reason": "The same helper with another limit, but it is private to the Slack gatekeeper."
+    },
+    {
+      "functions": [
+        "inferOS/tooling/mutation-report/report.ts#oneLine",
+        "packages/workshop-evals/src/verifier.ts#truncate"
+      ],
+      "fingerprints": [
+        "b486bd480f7b75e0a04d664e6b59de0ebb9fef54c80b1784a17abf3eee20273d",
+        "1280555641f80bc72265fbd2122f6ebde51e25d73b3946e64f5e0b9d72d387a9"
+      ],
+      "reason": "truncate() is private to the evals and keeps line breaks, which would break the one-line report."
+    },
+    {
+      "functions": [
+        "inferOS/tooling/protected-files/event.ts#field",
+        "packages/workshop-backend/src/admin-config.ts#entriesById"
+      ],
+      "fingerprints": [
+        "7474f34892e4208caf2d403948eab9b5af8191ff0b245941ff021735168f0b0b",
+        "e80747bd8a884f50defa4b2b2fce985ece841cead63bebf74c37c942733aa923"
+      ],
+      "reason": "entriesById() indexes a list by a key. field() follows a path of names into one object."
+    },
+    {
+      "functions": [
+        "inferOS/tooling/regenerate/outputs.ts#isWithin",
+        "packages/bundled-blueprints/src/files.ts#contains"
+      ],
+      "fingerprints": [
+        "a4de6365cd74a908076de6945bfb9ec64334ef676053ee3b745914a5e69c5f8b",
+        "4fe2bd2dbddf2caac58fee95800a86f9bee42d2af1f2f3091a49ca9804a40d5d"
+      ],
+      "reason": "The same question, but it is private to the blueprints package, so using it would mean editing upstream code."
+    },
+    {
+      "functions": [
+        "inferOS/tooling/shared/files.ts#hasCode",
+        "packages/gatekeeper-context/src/artifact-sync.ts#isArtifactsError"
+      ],
+      "fingerprints": [
+        "bcd5f9e6f486bb1310aa072fd2ccd7572ebe673f1064e087133fdfdce596fb20",
+        "db80d1acb943a4eec06fa57877587339d447c81c3649be4aadf0b17dfdf9c88e"
+      ],
+      "reason": "The same test, but it is private to the Context gatekeeper and accepts only the Artifacts error codes."
+    },
+    {
+      "functions": [
+        "inferOS/tooling/shared/files.ts#hasCode",
+        "packages/gatekeeper-kit/src/credentials.ts#marked"
+      ],
+      "fingerprints": [
+        "bcd5f9e6f486bb1310aa072fd2ccd7572ebe673f1064e087133fdfdce596fb20",
+        "6ddb7a5d3b18e0b116880d92d8171e79b9c43042b216b357e440349de147e448"
+      ],
+      "reason": "marked() also accepts an error by its name, which would be wrong for system errors. It is private to the gatekeeper kit."
+    },
+    {
+      "functions": [
+        "inferOS/tooling/shared/files.ts#listFiles",
+        "scripts/assets-build-id.ts#publicFiles"
+      ],
+      "fingerprints": [
+        "b80e570316cb1f088f1e94bbe5160549aec959bacbd60ee0776d8f1460d593f0",
+        "930f8a88d2decb22c2b8bb7492f318c3bb375b6dd0fbd8a75c81e76d6e886930"
+      ],
+      "reason": "publicFiles() is private to a build plugin, treats a missing folder as empty and lists installed packages, which listFiles() must skip."
+    },
+    {
+      "functions": [
+        "inferOS/tooling/verify/process.ts#runProcess",
+        "scripts/preview/preview.ts#runAsync"
+      ],
+      "fingerprints": [
+        "8e52829003475439634e0b74efd141916901c0d469f3e16259316b47df68e414",
+        "08d330cd358aeefc01efeee6d527c483dc1338675bba5c08e928d21d52df8ad7"
+      ],
+      "reason": "runAsync() streams output and rejects on failure. runProcess() captures output, enforces a time limit and kills the whole process group."
+    }
+  ]
+}

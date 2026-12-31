@@ -18,7 +18,7 @@ export function toAction(tool: string, input: JsonObject): Action {
   const paths = PATH_KEYS.flatMap((key) => input[key]).filter((path) => typeof path === 'string')
     .map((path) => path.replace(/^file:\/\//, ''))
   const edits = proposedEdits(tool, input)
-  if (edits.length > 0) return { kind: 'edit', paths: edits.map(({ path }) => path) }
+  if (edits.length > 0) return { kind: 'edit', edits }
   if (/^(?:Bash|Monitor)$/.test(tool)) {
     return {
       kind: 'shell',

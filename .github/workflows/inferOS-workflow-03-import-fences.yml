@@ -1,0 +1,87 @@
+# Law 03: imports stay inside the inferOS layers, and only a maintainer changes protected files.
+# inferOS/docs/import-fences.md says what this can and cannot stop.
+name: inferOS-workflow-03-import-fences
+
+on:
+  pull_request:
+    # `edited` covers a changed base branch, which changes the diff without a push.
+    types: [opened, reopened, synchronize, edited, labeled, unlabeled]
+
+permissions:
+  contents: read
+
+env:
+  NODE_VERSION: "24.19.0"
+
+# No `concurrency` group: a cancelled run could leave an old approval in place. No job that decides
+# has an `if`: GitHub counts a skipped required check as passed.
+jobs:
+  imports:
+    name: inferOS-workflow-03-import-fences (imports)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out the pull request
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Enable Corepack
+        run: corepack enable
+
+      - name: Set up Vite+, Node.js and dependencies
+        uses: voidzero-dev/setup-vp@cab1ab9eaff52d4857875f4f2c016e36af8f2c76 # v1.22.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: false
+          run-install: true
+
+      - name: Check imports
+        run: node inferOS/tooling/import-fences/cli.ts
+
+  # The checker and its path list come from the base commit, so a pull request cannot relax them for
+  # itself. The pull request's files are only read, never run.
+  protected-files:
+    name: inferOS-workflow-03-import-fences (protected files)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out the base commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: voidzero-dev/setup-vp@cab1ab9eaff52d4857875f4f2c016e36af8f2c76 # v1.22.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: false
+          run-install: false
+
+      # The label approves one exact diff: event.ts ignores it after a push or a new base, and
+      # `withdraw-approval` takes it off.
+      - name: Check protected files
+        env:
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          git fetch --no-tags origin "$HEAD"
+          node inferOS/tooling/protected-files/cli.ts --event "$GITHUB_EVENT_PATH"
+
+  withdraw-approval:
+    name: Withdraw approval after a change
+    if: >-
+      (github.event.action == 'synchronize' || github.event.changes.base)
+      && contains(github.event.pull_request.labels.*.name, 'protected-change-approved')
+      && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      pull-requests: write
+    steps:
+      - name: Remove the label
+        env:
+          GH_TOKEN: ${{ github.token }}
+          LABELS: repos/${{ github.repository }}/issues/${{ github.event.pull_request.number }}/labels
+        run: gh api --method DELETE "$LABELS/protected-change-approved"

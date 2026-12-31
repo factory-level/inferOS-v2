@@ -9,6 +9,7 @@ import { copyFileSync, existsSync, mkdirSync, mkdtempSync, rmSync } from 'node:f
 import { tmpdir } from 'node:os'
 import { basename, dirname, join } from 'node:path'
 import { parseArgs } from 'node:util'
+import { commitOf, git, gitEnv } from '../git.ts'
 
 const COMMAND = 'node inferOS/tooling/task/task.ts'
 const USAGE = `Usage:
@@ -38,35 +39,6 @@ interface Worktree {
   path: string
   /** Full ref name, or undefined when HEAD is detached. */
   branch: string | undefined
-}
-
-// Git sets these inside hooks, where they would point every command below at the wrong checkout.
-const HOOK_VARIABLES = [
-  'GIT_DIR', 'GIT_WORK_TREE', 'GIT_INDEX_FILE', 'GIT_PREFIX', 'GIT_COMMON_DIR', 'GIT_OBJECT_DIRECTORY',
-]
-
-function gitEnv(extra: Record<string, string> = {}): NodeJS.ProcessEnv {
-  const env: NodeJS.ProcessEnv = { ...process.env }
-  for (const name of HOOK_VARIABLES) delete env[name]
-  return { ...env, ...extra }
-}
-
-function git(cwd: string, args: string[], extraEnv?: Record<string, string>): string {
-  // Without optional locks, `status` cannot rewrite the index of a checkout we only look at.
-  return execFileSync('git', ['--no-optional-locks', '-C', cwd, ...args], {
-    encoding: 'utf8',
-    env: gitEnv(extraEnv),
-    maxBuffer: 64 * 1024 * 1024,
-    stdio: ['ignore', 'pipe', 'pipe'],
-  }).replace(/\n$/, '')
-}
-
-function commitOf(cwd: string, ref: string): string | undefined {
-  try {
-    return git(cwd, ['rev-parse', '--verify', '--quiet', `${ref}^{commit}`])
-  } catch {
-    return undefined
-  }
 }
 
 const repositoryRoot = (cwd: string): string => git(cwd, ['rev-parse', '--show-toplevel'])

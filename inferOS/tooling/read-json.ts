@@ -1,7 +1,9 @@
 // Checks for JSON from outside, without zod: the baseline runner starts before dependencies exist.
 
+import { isObject } from './agent-policy/json.ts'
+
 export function readRecord(value: unknown, what: string): Record<string, unknown> {
-  if (!isRecord(value)) throw new Error(`${what}: expected an object`)
+  if (!isObject(value)) throw new Error(`${what}: expected an object`)
   return value
 }
 
@@ -24,8 +26,4 @@ export function readOneOf<const Option extends string>(value: unknown, options: 
   const option = options.find((candidate) => candidate === value)
   if (option === undefined) throw new Error(`${what}: expected one of ${options.join(', ')}`)
   return option
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
