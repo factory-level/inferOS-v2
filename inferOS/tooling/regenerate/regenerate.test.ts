@@ -1,4 +1,4 @@
-import { mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { createFixture, EQUIVALENT_TITLE, type Fixture } from './fixture.ts'
@@ -115,6 +115,14 @@ describe('files that are not ours to generate', () => {
     symlinkSync(outside, form.at(FIELDS))
     expectRun([], 1, 'upstream files keep their own generators')
     expect(readFileSync(outside, 'utf8')).toBe('upstream')
+  })
+
+  it('does not create a file through a link whose target is missing', () => {
+    const outside = join(form.base, 'missing.ts')
+    rmSync(form.at(FIELDS))
+    symlinkSync(outside, form.at(FIELDS))
+    expect(form.run().status).not.toBe(0)
+    expect(existsSync(outside)).toBe(false)
   })
 
   it('refuses to overwrite a handwritten file beside the manifest', () => {

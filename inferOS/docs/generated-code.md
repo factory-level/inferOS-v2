@@ -61,4 +61,6 @@ then records it, so a manifest change needs review.
 node inferOS/tooling/regenerate/demo.ts
 # Regenerate in an export of the last commit, then run the form's own tests
 node inferOS/tooling/regenerate/clean-checkout.ts
+# The same with a hand-edited file: exits 1
+node inferOS/tooling/regenerate/clean-checkout.ts --known-bad
 ```
