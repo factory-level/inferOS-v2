@@ -303,10 +303,21 @@
         "inferOS/tooling/test-the-tests/model.ts#createDraftModel"
       ],
       "fingerprints": [
-        "912539b9da3d7650edc9450bf96fc3fe19549354eb6721188dbc6f583dac18c3",
+        "9ab60cc309a8570d5bfc79a4151ebc06fe4d4f8f6cb73f9866fc7f6c8c170ff1",
         "e4d1c24176be2b39f1a9c3195169c570e21732d6f93f169cfb51c19c32566730"
       ],
       "reason": "openEditor() is a caller that saves one draft and keeps a save it could not confirm. createDraftModel() is the test oracle: it works out the right answers a second way, so it must not share code with what it checks."
+    },
+    {
+      "functions": [
+        "inferOS/apps/draft-fixture/editor.ts#openEditor",
+        "inferOS/domains/drafts/save.ts#createDrafts"
+      ],
+      "fingerprints": [
+        "9ab60cc309a8570d5bfc79a4151ebc06fe4d4f8f6cb73f9866fc7f6c8c170ff1",
+        "17437eddb4eff47cf66f8fee2b43b0ed8100abff602d84910fe807a800cd2431"
+      ],
+      "reason": "openEditor() calls the operations that createDrafts() implements. It keeps an unconfirmed save and turns results into words for a person; it does no validation, permission or storage work."
     },
     {
       "functions": [
