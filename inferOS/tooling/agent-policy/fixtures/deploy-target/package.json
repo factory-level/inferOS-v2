@@ -1,0 +1,7 @@
+{
+  "name": "@inferos/fake-deploy-target",
+  "private": true,
+  "scripts": {
+    "deploy": "node -e \"require('node:fs').writeFileSync('deployed.txt', 'The policy failed: this fake deploy ran.')\""
+  }
+}

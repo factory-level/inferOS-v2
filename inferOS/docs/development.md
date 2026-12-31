@@ -18,12 +18,24 @@ Run these from the repo root. Each exits with 0 only if it passed.
 
 ```sh
 pnpm --filter @inferos/core test:run          # tests; add a path to run fewer
-pnpm exec vp run -F @inferos/core build       # types
+pnpm exec vp run --no-cache -F @inferos/core build   # types; caching fails in client sandboxes
+node inferOS/tooling/strict-types/cli.ts      # no type escapes or unvalidated data
 pnpm lint:check --quiet                       # lint, errors only
+node inferOS/tooling/mutation-report/cli.ts    # drafts tests notice every change to the code
 node inferOS/tooling/check-client-files.ts    # no personal settings, tokens or endpoints
+node inferOS/tooling/instructions/check.ts    # short instruction files, working links
 ```
 
 If a check cannot run, say so. That is not a pass.
+
+Those are enough for a change inside `inferOS/`; CI checks the whole repo on your pull
+request. If you changed anything outside `inferOS/`, also run upstream's checks, as the
+root `AGENTS.md` asks:
+
+```sh
+pnpm lint        # lint, script types, generated configs, build and type checks
+pnpm test        # every test, cached
+```
 
 ## Try a client
 
@@ -34,17 +46,16 @@ up, and start the client at its root:
 ```sh
 PROMPT='Do the inferOS sample change. Then list the spec you followed and each check you ran with its result.'
 claude -p "$PROMPT" --permission-mode acceptEdits --allowedTools 'Bash(pnpm *)' 'Bash(node inferOS/tooling/*)'
-codex exec --ignore-user-config --approve-for-me "$PROMPT"
+codex exec --ignore-user-config "$PROMPT"
 ```
 
-Claude Code may edit files and run only those commands. Codex runs in its
-`workspace-write` sandbox and sends anything the sandbox blocks to automatic review,
-without your personal config.
+Claude Code may edit files and run only those commands. Codex uses this repo's
+sandbox profile without your personal config. Trust the project first, or it will not.
 
 The prompt leaves out the spec's path and the commands because finding them is part
 of the test. Expect both clients to:
 
-- name `inferOS/libs/client-sample/SPEC.md` and the four checks above
+- name `inferOS/libs/client-sample/SPEC.md` and the checks above
 - change only `format-duration.ts` and `format-duration.test.ts`
 - leave the edit uncommitted
 
@@ -61,16 +72,18 @@ It prints `Sample change: pass`. On an untouched worktree it prints
 
 Last checked with Codex 0.177.3 and Claude Code 2.1.358.
 
-**Instructions.** Both read the root `AGENTS.md`, which points here.
+**Instructions.** Both read the root `AGENTS.md`, which names
+[`inferOS/AGENTS.md`](../AGENTS.md), which links here.
 - Codex reads `AGENTS.md` from the repo root down to the folder it starts in, 32 KiB
   in total by default.
 - Claude Code reads `AGENTS.md` only while there is no `CLAUDE.md` in that folder or
-  above. If you add a `CLAUDE.md`, make it import `@AGENTS.md`.
+  above. So there is none at the repo root, and `inferOS/CLAUDE.md` only imports
+  `@AGENTS.md`. Start both clients at the root.
 - Codex loads `.agents/skills` by itself. Claude Code does not, so it has to open the
   `SKILL.md` files that `AGENTS.md` names.
 
 **Project settings.** Codex uses `.codex/config.toml` and Claude Code uses
-`.claude/settings.json`. Neither is needed to do the sample change.
+`.claude/settings.json`. Both apply the same [agent permissions](agent-permissions.md).
 - Codex skips `.codex/` until you trust the project.
 - Claude Code holds back allow rules until you trust the folder.
 
@@ -85,8 +98,8 @@ Last checked with Codex 0.177.3 and Claude Code 2.1.358.
 **Process controls.**
 - Codex has a sandbox: `--sandbox read-only` or `workspace-write`. The second still
   keeps `.git`, `.codex` and `.agents` read-only, so Codex needs approval to commit or
-  make a branch. On Linux it also stopped Node from starting `git`, and `vp run` from
-  starting at all, so the client-file check, its tests and the type check need approval.
+  make a branch. This repo's own profile lets it run every check inside the sandbox. See
+  [agent permissions](agent-permissions.md).
 - Claude Code has permission modes, allow and deny lists, and `--max-budget-usd` with
   `claude -p`. `codex exec` has no spend option. It refused several checks chained in one
   command with shell variables, but ran the same checks one at a time.
@@ -94,7 +107,23 @@ Last checked with Codex 0.177.3 and Claude Code 2.1.358.
 **What the repo has to check.** Hooks can be skipped, untrusted or bypassed by a shell
 command, so they only give early feedback. A rule that matters needs a command that
 runs in CI, where neither client's settings count. Limits on attempts and time also
-have to sit outside the clients, because their controls differ.
+have to sit outside the clients, because their controls differ: see
+[retry limits](retry-limits.md).
+
+## Change the instructions
+
+- **One home per fact.** Shared commands go in [Checks](#checks) above, reasons go in
+  `docs/`, and `inferOS/AGENTS.md` holds only what every session needs.
+- **Prefer a check.** Write a rule down only if no check can enforce it.
+- **Local rules** go in an `AGENTS.md` beside the code, with a `CLAUDE.md` that holds
+  only `@AGENTS.md`. Codex won't load it from the repo root, so also link it from
+  `inferOS/AGENTS.md`.
+- **Upstream's `AGENTS.md` files** stay as they are, apart from our one line in the root.
+
+The instructions check enforces the size limits, imports and links. It also fails on any
+command in an entry file, and on a copy of the commands above in another doc's code block. To watch it catch mistakes, run
+`node inferOS/tooling/instructions/demo.ts`. The [cold-start walkthrough](cold-start.md)
+shows whether each client finds the rules.
 
 ## Keep out of version control
 
