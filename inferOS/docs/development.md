@@ -98,8 +98,8 @@ Last checked with Codex 0.177.3 and Claude Code 2.1.358.
 **Process controls.**
 - Codex has a sandbox: `--sandbox read-only` or `workspace-write`. The second still
   keeps `.git`, `.codex` and `.agents` read-only, so Codex needs approval to commit or
-  make a branch. This repo's own profile lets it run every
-  check inside the sandbox. See [agent permissions](agent-permissions.md).
+  make a branch. This repo's own profile lets it run every check inside the sandbox. See
+  [agent permissions](agent-permissions.md).
 - Claude Code has permission modes, allow and deny lists, and `--max-budget-usd` with
   `claude -p`. `codex exec` has no spend option. It refused several checks chained in one
   command with shell variables, but ran the same checks one at a time.
