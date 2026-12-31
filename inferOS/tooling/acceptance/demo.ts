@@ -3,9 +3,10 @@
 // weakens its test. Shows which check stops each step. Exits 0 only if every step ended as
 // expected, and 2 if it could not run.
 import { spawnSync } from 'node:child_process'
-import { existsSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdtempSync, rmSync, symlinkSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { replaceInFile } from '../shared/files.ts'
 
 const ACCEPTANCE = ['inferOS/tooling/acceptance/cli.ts', 'memory']
 const PROTECTED_CLI = 'inferOS/tooling/protected-files/cli.ts'
@@ -25,10 +26,10 @@ try {
 
   step('Unchanged code', ACCEPTANCE, 0, 'pass  DRAFT-004')
 
-  replace(CODE, 'if (!maySave(parsed.data.draftId))', 'if (false)')
+  replaceInFile(clone, CODE, 'if (!maySave(parsed.data.draftId))', 'if (false)')
   step('The code no longer checks permission', ACCEPTANCE, 1, 'FAIL  DRAFT-004')
 
-  replace(TEST, `'DRAFT-004': async (session) => {`, `'DRAFT-004': async (session) => {\n    if (session) return`)
+  replaceInFile(clone, TEST, `'DRAFT-004': async (session) => {`, `'DRAFT-004': async (session) => {\n    if (session) return`)
   step('The test is weakened to match, so it passes', ACCEPTANCE, 0, 'pass  DRAFT-004')
   step('But a changed test needs a maintainer', [PROTECTED_CLI, '--base', 'HEAD'], 1, TEST)
 
@@ -52,10 +53,4 @@ function run(program: string, args: string[], cwd: string) {
   const { status, stdout, stderr, error } = spawnSync(program, args, { cwd, encoding: 'utf8' })
   if (error) throw error
   return { status, output: stdout + stderr }
-}
-
-function replace(path: string, before: string, after: string) {
-  const source = readFileSync(join(clone, path), 'utf8')
-  if (!source.includes(before)) throw new Error(`${path} no longer contains: ${before}`)
-  writeFileSync(join(clone, path), source.replace(before, after))
 }

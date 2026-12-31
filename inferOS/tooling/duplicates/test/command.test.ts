@@ -11,9 +11,9 @@ import { IncompleteCheckError } from "../src/ports.ts";
 import { openSqliteStore } from "../src/sqlite-store.ts";
 import { wordEmbedder } from "./fakes.ts";
 
-const HELPER = "export function clamp(n: number, low: number, high: number) { return Math.min(Math.max(n, low), high); }";
-const RENAMED = "export function limit(x: number, a: number, b: number) { return Math.min(Math.max(x, a), b); }";
-const UNRELATED = "export function label(user: User) { return `${user.first} ${user.last}`.trim().toLowerCase().normalize(); }";
+const HELPER = "export function clamp(n: number, low: number, high: number) { if (low > high) throw new RangeError(); return Math.min(Math.max(n, low), high); }";
+const RENAMED = "export function limit(x: number, a: number, b: number) { if (a > b) throw new RangeError(); return Math.min(Math.max(x, a), b); }";
+const UNRELATED = "export function label(user: User) { return `${user.first} ${user.last}`.trim().toLowerCase().normalize().replaceAll(\"-\", user.separator); }";
 
 // These start Git and Node many times, which is slow while other agents keep the machine busy.
 vi.setConfig({ testTimeout: 30_000 });

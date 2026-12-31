@@ -9,7 +9,7 @@ import { downloadModel, modelDirectory, verifiedModelDirectory } from "../src/mo
 import type { Model, ModelFile } from "../src/models.ts";
 import { pool } from "../src/onnx-embedder.ts";
 import { IncompleteCheckError } from "../src/ports.ts";
-import { isIndexedPath, isMarkedGenerated } from "../src/source-tree.ts";
+import { isIndexedPath, isMarkedGenerated, isToolingTest } from "../src/source-tree.ts";
 import { openSqliteStore } from "../src/sqlite-store.ts";
 
 let folder: string;
@@ -119,4 +119,11 @@ test("accepted.json needs a reason and well-formed entries", () => {
   for (const bad of ["{", "{}", file({ ...entry, reason: "" }), file({ ...entry, functions: ["a.ts", "b.ts#g"] })]) {
     assert.throws(() => parseAcceptances(bad), IncompleteCheckError);
   }
+});
+
+test("tooling that imports an assertion library is a test, and other code cannot use that to be skipped", () => {
+  const source = 'import assert from "node:assert/strict";\n';
+  assert.equal(isToolingTest("inferOS/tooling/acceptance/save-draft.ts", source), true);
+  assert.equal(isToolingTest("inferOS/tooling/shared/files.ts", 'import { join } from "node:path";\n'), false);
+  assert.equal(isToolingTest("inferOS/infra/drafts/sqlite.ts", source), false);
 });

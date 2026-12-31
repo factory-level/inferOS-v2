@@ -82,21 +82,21 @@ async function execute(args: readonly string[], env: Environment): Promise<numbe
     return EXIT.clean;
   }
 
-  const root = await repositoryRoot(env.directory);
+  const root = repositoryRoot(env.directory);
   if (command === "index") {
     using store = env.store();
-    const { stats } = await updateIndex({ tree: await readTree(root, store), store, embedder: env.embedder, onProgress });
+    const { stats } = await updateIndex({ tree: readTree(root, store), store, embedder: env.embedder, onProgress });
     env.print(`indexed ${stats.distinct} functions, ${stats.embedded} new, in ${Math.round(stats.milliseconds)} ms`);
     return EXIT.clean;
   }
 
   if (command !== "check" || values.all === (values.changed !== undefined)) throw new IncompleteCheckError(USAGE);
   if (env.threshold === null) throw new IncompleteCheckError("the model has not been calibrated");
-  const changed = values.changed === undefined ? undefined : await changedFiles(root, values.changed);
+  const changed = values.changed === undefined ? undefined : changedFiles(root, values.changed);
   const maxNew = values["max-new"] === undefined ? undefined : parseCount(values["max-new"]);
   const acceptances = parseAcceptances(await readFile(join(root, ACCEPTED_FILE), "utf8"));
   using store = env.store();
-  const tree = await readTree(root, store);
+  const tree = readTree(root, store);
   const result = await checkDuplicates({
     tree,
     isChecked: ({ file }) => isCheckedPath(file) && (changed === undefined || changed.has(file)),

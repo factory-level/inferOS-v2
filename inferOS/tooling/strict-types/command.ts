@@ -1,12 +1,12 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { EXIT, reportVerdict } from '../shared/verdict.ts'
 import { applyExceptions, parseExceptions } from './exceptions.ts'
-import { findEscapes, type Finding } from './escapes.ts'
+import { findEscapes } from './escapes.ts'
 import { loadProject, settingFindings, uncheckedFiles } from './project.ts'
 import { changedUpstreamSettings } from './upstream-settings.ts'
 
-/** What the exit code says. Anything but `clean` must block. */
-export const EXIT = { clean: 0, violation: 1, incomplete: 2 } as const
+export { EXIT }
 
 const LAW = 'inferOS-workflow-10-strict-types'
 
@@ -18,25 +18,18 @@ export const EXCEPTIONS_FILE = 'inferOS/tooling/strict-types/exceptions.json'
  * that cannot reach a verdict is `incomplete`, never clean. Findings name the place, not the code.
  */
 export function runCheck(root: string, print: (line: string) => void): number {
-  let findings: Finding[]
-  let checked: number
-  try {
+  return reportVerdict(LAW, print, () => {
     const exceptions = parseExceptions(readFileSync(join(root, EXCEPTIONS_FILE), 'utf8'))
     const project = loadProject(root)
-    checked = project.files.length
-    findings = [
+    const findings = [
       ...settingFindings(project),
       ...uncheckedFiles(project),
       ...changedUpstreamSettings(root),
       ...applyExceptions(findEscapes(project), exceptions, EXCEPTIONS_FILE),
     ]
-  } catch (error) {
-    print(`${LAW}: incomplete, ${error instanceof Error ? error.message : String(error)}`)
-    return EXIT.incomplete
-  }
-  for (const { file, line, rule, message } of findings) print(`${file}:${line} ${rule}: ${message}`)
-  print(findings.length === 0
-    ? `${LAW}: passed, ${checked} files checked`
-    : `${LAW}: failed, ${findings.length} violation(s) in ${checked} files`)
-  return findings.length === 0 ? EXIT.clean : EXIT.violation
+    return {
+      checked: project.files.length,
+      violations: findings.map(({ file, line, rule, message }) => `${file}:${line} ${rule}: ${message}`),
+    }
+  })
 }

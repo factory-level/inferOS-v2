@@ -1,7 +1,8 @@
 // One deliberate mistake per required check, used by prove.ts to show that the check catches it.
 
-import { appendFileSync, globSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
-import { dirname, join } from 'node:path'
+import { appendFileSync, globSync, rmSync } from 'node:fs'
+import { join } from 'node:path'
+import { putFile, replaceInFile } from '../shared/files.ts'
 
 export interface Seed {
   stage: string
@@ -14,17 +15,10 @@ export interface Seed {
   round: 1 | 2 | 3 | 4
 }
 
-const write = (file: string, text: string) => (root: string) => {
-  mkdirSync(dirname(join(root, file)), { recursive: true })
-  writeFileSync(join(root, file), text)
-}
+const write = (file: string, text: string) => (root: string) => putFile(root, file, text)
 const append = (file: string, text: string) => (root: string) => appendFileSync(join(root, file), text)
 
-const replace = (file: string, from: string, to: string) => (root: string) => {
-  const text = readFileSync(join(root, file), 'utf8')
-  if (!text.includes(from)) throw new Error(`the seed for ${file} no longer applies`)
-  writeFileSync(join(root, file), text.replace(from, to))
-}
+const replace = (file: string, from: string, to: string) => (root: string) => replaceInFile(root, file, from, to)
 
 /** The clean run covers the other tests, so the planted one can run alone. */
 function writeOnlyTest(text: string) {

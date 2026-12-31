@@ -9,7 +9,8 @@ import { createHash } from 'node:crypto'
 import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { listFiles, renderedFiles } from './outputs.ts'
+import { listFiles } from '../shared/files.ts'
+import { renderedFiles } from './outputs.ts'
 import { FORM } from './fixture.ts'
 
 const REPOSITORY = join(import.meta.dirname, '../../..')

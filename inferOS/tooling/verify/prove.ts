@@ -9,6 +9,7 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { parseArgs } from 'node:util'
+import { check, missedChecks } from '../shared/demo.ts'
 import { makeClone } from './clone.ts'
 import { verify } from './command.ts'
 import { EXIT, overallStatus } from './pipeline.ts'
@@ -18,20 +19,14 @@ import { git, repositoryRoot, resolveBase } from './repository.ts'
 import { PLANTED_SECRET, SEEDS, type Seed } from './seeds.ts'
 import { STAGES } from './stages.ts'
 
-let unexpected = 0
 let notShown = 0
-
-function tell(good: boolean, text: string): void {
-  if (!good) unexpected += 1
-  console.log(`${good ? 'as expected ' : 'UNEXPECTED  '}${text}`)
-}
 
 /** Runs the real command on the clone as it is. */
 async function proveClean(clone: string, base: string): Promise<void> {
   const { code, output } = await runProcess(
     process.execPath, ['inferOS/tooling/verify/cli.ts', 'full', '--base', base],
     { cwd: clone, timeoutMilliseconds: 1_800_000 })
-  tell(code === EXIT.passed, `no mistake: exit ${code}`)
+  check(`no mistake: exit ${code}`, code === EXIT.passed)
   if (code !== EXIT.passed) console.log(output)
 }
 
@@ -43,18 +38,18 @@ async function proveRound(clone: string, base: string, seeds: readonly Seed[]): 
   for (const { stage, mistake, expected, names } of seeds) {
     const result = report.stages.find(({ id }) => id === stage)
     if (result === undefined) {
-      tell(false, `${mistake}: there is no ${stage} check`)
+      check(`${mistake}: there is no ${stage} check`, false)
       continue
     }
     const alone = overallStatus([result])
     const finding = result.findings.find((line) => line.includes(names))
-    tell(
-      alone === expected && finding !== undefined,
+    check(
       `${mistake}: exit ${EXIT[alone]}, ${stage}: ${finding ?? result.findings[0] ?? 'nothing reported'}`,
+      alone === expected && finding !== undefined,
     )
   }
   const published = JSON.stringify(report) + formatMarkdown(report) + report.stages.map(formatStage).join('\n')
-  if (wanted.has('secrets')) tell(!published.includes(PLANTED_SECRET), 'the reports leave out the planted secret')
+  if (wanted.has('secrets')) check('the reports leave out the planted secret', !published.includes(PLANTED_SECRET))
   git(clone, 'reset', '--quiet', '--hard')
   git(clone, 'clean', '--quiet', '-fd')
 }
@@ -88,8 +83,9 @@ async function main(): Promise<number> {
   const unproven = STAGES.filter(({ id }) => !SEEDS.some(({ stage }) => stage === id)).map(({ id }) => id)
   if (values.stage === undefined && unproven.length > 0) {
     notShown += 1
-    console.log(`NOT SHOWN   no planted mistake yet for: ${unproven.join(', ')}`)
+    console.log(`NOT SHOWN: no planted mistake yet for: ${unproven.join(', ')}`)
   }
+  const unexpected = missedChecks()
   if (unexpected > 0) console.log(`\n${unexpected} case(s) did not go as expected.`)
   else console.log(notShown > 0 ? '\nThe rest went as expected.' : '\nEvery case went as expected.')
   return unexpected > 0 ? EXIT.failed : notShown > 0 ? EXIT.incomplete : EXIT.passed

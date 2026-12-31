@@ -7,14 +7,15 @@ import { dirname, join } from "node:path";
 import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { type Model, type ModelFile, modelFiles } from "./models.ts";
-import { IncompleteCheckError, isMissingFile } from "./ports.ts";
+import { hasCode } from "../../shared/files.ts";
+import { IncompleteCheckError } from "./ports.ts";
 
 async function sha256(path: string): Promise<string | undefined> {
   const hash = createHash("sha256");
   try {
     await pipeline(createReadStream(path), hash);
   } catch (error) {
-    if (isMissingFile(error)) return undefined;
+    if (hasCode(error, "ENOENT")) return undefined;
     throw error;
   }
   return hash.digest("hex");

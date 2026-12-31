@@ -8,10 +8,10 @@ import ts from "typescript6";
 import type { FunctionInFile } from "./ports.ts";
 
 /**
- * Bodies with fewer syntax nodes than this are skipped. It drops accessors and one-call wrappers,
- * which all resemble each other, and keeps one-line helpers such as a clamp or a type guard.
+ * Bodies with fewer syntax nodes than this are skipped: about one expression, such as a clamp or a
+ * call with one changed argument. inferOS/docs/duplicates.md explains the number.
  */
-const MINIMUM_BODY_NODES = 10;
+const MINIMUM_BODY_NODES = 20;
 
 type FunctionWithBody = ts.FunctionLikeDeclaration & { readonly body: ts.ConciseBody };
 
@@ -179,8 +179,8 @@ export const EXTRACTOR_ID = createHash("sha256")
   .update(readFileSync(import.meta.filename))
   .digest("hex");
 
-/** Finds every named function with a body of useful size, in source order. */
-export function extractFunctions(file: string, source: string): FunctionInFile[] {
+/** Finds every named function with a body of at least `minimumNodes` syntax nodes, in source order. */
+export function extractFunctions(file: string, source: string, minimumNodes = MINIMUM_BODY_NODES): FunctionInFile[] {
   const kind = file.endsWith(".tsx") ? ts.ScriptKind.TSX : ts.ScriptKind.TS;
   const sourceFile = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true, kind);
   const functions: FunctionInFile[] = [];
@@ -191,7 +191,7 @@ export function extractFunctions(file: string, source: string): FunctionInFile[]
     let inner = own === undefined ? path : [...path, own];
     if (hasBody(node) && isNamed(node)) {
       if (inner.length === 0) inner = ["default"];
-      if (countNodes(node.body) >= MINIMUM_BODY_NODES) {
+      if (countNodes(node.body) >= minimumNodes) {
         const base = inner.join(".");
         const seen = (used.get(base) ?? 0) + 1;
         used.set(base, seen);

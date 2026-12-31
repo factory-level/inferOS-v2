@@ -1,10 +1,10 @@
 import { execFileSync } from 'node:child_process'
 import { lstatSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { EXIT } from '../shared/verdict.ts'
 import { findProtectedEdits, isSource, type Edit } from './protected.ts'
 
-/** What the exit code says. Anything but `clean` must block. */
-export const EXIT = { clean: 0, violation: 1, incomplete: 2 } as const
+export { EXIT }
 
 const LAW = 'inferOS-workflow-03-import-fences'
 export const APPROVAL_LABEL = 'protected-change-approved'

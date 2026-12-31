@@ -16,22 +16,36 @@ import type { Embedder } from "./ports.ts";
 
 const FOLDER = join(import.meta.dirname, "..", "calibration");
 
+interface Pair {
+  readonly name: string;
+  readonly texts: readonly [string, string];
+  /** Whether the check skips one of the two for its size, so that it can never report the pair. */
+  readonly tooSmall: boolean;
+}
+
 /** Reads the pairs in one file. Each property of its `pairs` object holds two functions. */
-async function readPairs(split: string, label: string): Promise<{ name: string; texts: [string, string] }[]> {
+async function readPairs(split: string, label: string): Promise<Pair[]> {
   const file = join(FOLDER, split, `${label}.ts`);
-  const byPair = Map.groupBy(extractFunctions(file, await readFile(file, "utf8")), (fn) => fn.symbol.split(".")[1] ?? "");
+  const source = await readFile(file, "utf8");
+  const indexed = new Set(extractFunctions(file, source).map((fn) => fn.fingerprint));
+  const byPair = Map.groupBy(extractFunctions(file, source, 1), (fn) => fn.symbol.split(".")[1] ?? "");
   return [...byPair].map(([name, functions]) => {
     // Helpers nested inside a pair's functions are extracted too, with longer symbols.
     const [first, second, ...rest] = functions.filter((fn) => fn.symbol.split(".").length === 3);
     if (!first || !second || rest.length > 0) throw new Error(`${file}: ${name} must hold exactly two functions`);
-    return { name, texts: [first.text, second.text] };
+    const tooSmall = !indexed.has(first.fingerprint) || !indexed.has(second.fingerprint);
+    return { name, texts: [first.text, second.text], tooSmall };
   });
 }
 
 async function score(split: string, embedder: Embedder): Promise<ScoredPair[]> {
   const scored: ScoredPair[] = [];
   for (const label of ["duplicate", "unrelated"]) {
-    for (const { name, texts } of await readPairs(split, label)) {
+    for (const { name, texts, tooSmall } of await readPairs(split, label)) {
+      if (tooSmall) {
+        scored.push({ name: `${name} (too small to be checked)`, duplicate: label === "duplicate", similarity: 0 });
+        continue;
+      }
       const [a, b] = [await embedder.embed(texts[0]), await embedder.embed(texts[1])];
       scored.push({ name, duplicate: label === "duplicate", similarity: similarity(a, b) });
     }

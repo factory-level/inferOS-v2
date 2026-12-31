@@ -33,9 +33,11 @@ An entry stops applying when either function is changed, moved or renamed.
 ## How far to trust it
 
 It catches most copies, not all, and some matches are false. On 20 labelled pairs that
-played no part in choosing the threshold, it found 9 of 10 copies and also reported 2
-of 10 lookalikes. The lookalikes were written to be hard, and 20 pairs is a small
-sample. `node inferOS/tooling/duplicates/src/calibrate.ts` prints every score.
+played no part in choosing the threshold, it found 8 of 10 copies and also reported 2
+of 10 lookalikes. One of the two it missed, `stripPrefix`, is below the size limit. On the
+52 pairs used for tuning, it found 19 of 26 copies and reported 6 of 26 lookalikes. The
+pairs were written to be hard, and the samples are small.
+`node inferOS/tooling/duplicates/src/calibrate.ts` prints every score.
 
 On real code, expect false alarms. The first full check flagged 10 functions in
 `inferOS/`. Two were copies of another function and two were test cases, which are
@@ -43,8 +45,10 @@ now skipped. The other six only looked alike.
 
 It does not see:
 
-- functions with very small bodies, and unnamed callbacks on their own
-- tests, declarations, and generated, vendored or bundled-blueprint code
+- functions whose body has fewer than 20 syntax nodes, about one expression, and unnamed
+  callbacks on their own
+- tests, declarations, and generated, vendored or bundled-blueprint code. In
+  `inferOS/tooling/`, a file that imports an assertion library counts as a test
 - the end of long functions: only the first 512 tokens are compared, which cuts
   short about 3% of them
 - JavaScript files
@@ -83,11 +87,12 @@ same machine. It has not been measured on a quiet one.
 |---|---|
 | First index: 21,882 functions | 75 min 49 s |
 | Check after editing one function | 3.4 to 4.1 s |
-| `check --all`, 24 functions flagged | 24 s |
+| `check --all` | 17 to 29 s |
 
-The first index already skips tiny functions, tests, generated and vendored code, and
-identical functions. Comparing only the first 256 tokens would take a little over half
-the time, but would cut short many more functions, so it was not done.
+That was before the size limit, which leaves 18,220 functions. The first index also
+skips tests, generated and vendored code, and identical functions. Comparing only the
+first 256 tokens would take a little over half the time, but would cut short many more
+functions, so it was not done.
 
 ## Choices
 
@@ -108,6 +113,14 @@ in `inferOS/` at the time, matches between 0.88 and 0.92 included real ones, suc
 two stores (0.885). A higher threshold gives fewer false alarms and misses more copies.
 If you change the model, the threshold or how functions are read, move the pairs in
 `calibration/report/` to `calibration/tune/` and write new ones before scoring them.
+
+**Size limit, 20 syntax nodes:** chosen from the labelled pairs and the size of the
+repository's functions, before looking at which matches it would remove. Bodies below it
+are about one expression, and many of those are alike by chance. It drops 18% of the
+functions but only about 4% of the indexing work, because they are short. Of the 36
+labelled copies it gives up 3: `clamp`, which was missed anyway, `slug` and
+`stripPrefix`. Every other labelled copy that was found before is still found. A limit
+of 25 would have given up 7, including `escapeMarkup`.
 
 **One function at a time:** a quantized model scales its numbers by the largest in the
 batch, so in a batch the same function could score differently next to other functions.

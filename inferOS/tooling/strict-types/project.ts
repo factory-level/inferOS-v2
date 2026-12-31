@@ -1,6 +1,6 @@
-import { readdirSync } from 'node:fs'
 import { dirname, join, relative, sep } from 'node:path'
 import ts from 'typescript6'
+import { listFiles } from '../shared/files.ts'
 import type { Finding } from './escapes.ts'
 
 /** The fork's sources as the build sees them. */
@@ -75,22 +75,12 @@ export function settingFindings({ options }: Pick<Project, 'options'>): Finding[
 /** Reports source files the build leaves out, whose types nothing would check. */
 export function uncheckedFiles({ root, files }: Pick<Project, 'root' | 'files'>): Finding[] {
   const inBuild = new Set(files.map((file) => repositoryPath(root, file)))
-  return sourceFiles(root, 'inferOS')
-    .filter((file) => !inBuild.has(file) && !file.startsWith(FIXTURES))
+  return listFiles(root, 'inferOS', (name) => name.startsWith('.'))
+    .filter((file) => SOURCE.test(file) && !inBuild.has(file) && !file.startsWith(FIXTURES))
     .map((file) => ({
       file, line: 1, rule: 'unchecked-file', code: file,
       message: `not type-checked: write it in TypeScript and include it in ${CONFIG}`,
     }))
-}
-
-function sourceFiles(root: string, directory: string): string[] {
-  return readdirSync(join(root, directory), { withFileTypes: true }).flatMap((entry) => {
-    const path = `${directory}/${entry.name}`
-    if (entry.isDirectory()) {
-      return entry.name === 'node_modules' || entry.name.startsWith('.') ? [] : sourceFiles(root, path)
-    }
-    return SOURCE.test(entry.name) ? [path] : []
-  })
 }
 
 function describe(diagnostic: ts.Diagnostic): string {

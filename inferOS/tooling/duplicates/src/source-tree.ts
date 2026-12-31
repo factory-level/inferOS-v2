@@ -1,15 +1,12 @@
 // Reads the current source tree through Git: which files to index, and which have changed.
 
-import { execFile } from "node:child_process";
 import { createHash } from "node:crypto";
-import { readFile } from "node:fs/promises";
 import { join } from "node:path";
-import { promisify } from "node:util";
+import { git } from "../../git.ts";
+import { readIfPresent } from "../../shared/files.ts";
 import { EXTRACTOR_ID, extractFunctions, syntaxError } from "./extract.ts";
 import type { IndexedFunction } from "./matching.ts";
-import { type FunctionInFile, IncompleteCheckError, type IndexStore, isMissingFile } from "./ports.ts";
-
-const run = promisify(execFile);
+import { type FunctionInFile, IncompleteCheckError, type IndexStore } from "./ports.ts";
 
 /** Fork-owned code. Only functions in here are checked; the rest of the tree is what they are compared with. */
 const CHECKED_ROOT = "inferOS/";
@@ -29,9 +26,8 @@ const EXCLUDED = [
   /(^|\/)(__tests__|__fixtures__|test|tests|fixtures|testdata)\//,
   // Deliberate duplicates, used to calibrate this tool
   /^inferOS\/tooling\/duplicates\/calibration\//,
-  // Test cases, and implementations that are broken on purpose to prove the tests can fail
-  /^inferOS\/tooling\/deep-interfaces\/(contract|subjects)\.ts$/,
-  /^inferOS\/tooling\/acceptance\/save-draft\.ts$/,
+  // Implementations that are broken on purpose, to prove that the tests can fail
+  /^inferOS\/tooling\/deep-interfaces\/subjects\.ts$/,
 ];
 
 /** A comment near the top of a file saying that a program wrote it. */
@@ -47,15 +43,25 @@ export function isMarkedGenerated(source: string): boolean {
   return GENERATED_HEADER.test(source.split("\n", 10).join("\n"));
 }
 
+/**
+ * Whether a file in `inferOS/tooling/` holds test cases without being named as a test: it imports an
+ * assertion library. Elsewhere that would be a way around the check. A change in tooling needs a
+ * maintainer.
+ */
+export function isToolingTest(path: string, source: string): boolean {
+  return (
+    path.startsWith("inferOS/tooling/") && /^import .* from ["'](node:assert(\/strict)?|vitest)["']/m.test(source)
+  );
+}
+
 /** Whether functions in this file are checked, rather than only compared with. */
 export function isCheckedPath(path: string): boolean {
   return path.startsWith(CHECKED_ROOT);
 }
 
-async function git(root: string, ...args: string[]): Promise<string> {
+function readGit(root: string, ...args: string[]): string {
   try {
-    const { stdout } = await run("git", args, { cwd: root, maxBuffer: 64 * 1024 * 1024 });
-    return stdout;
+    return git(root, args);
   } catch (error) {
     throw new IncompleteCheckError(`git ${args[0]} failed`, { cause: error });
   }
@@ -64,29 +70,17 @@ async function git(root: string, ...args: string[]): Promise<string> {
 const paths = (output: string) => output.split("\0").filter((path) => path !== "");
 
 /** The top folder of the worktree that contains `directory`. */
-export async function repositoryRoot(directory: string): Promise<string> {
-  return (await git(directory, "rev-parse", "--show-toplevel")).trimEnd();
+export function repositoryRoot(directory: string): string {
+  return readGit(directory, "rev-parse", "--show-toplevel");
 }
 
 /** Files that differ from where this branch left `base`, including uncommitted and untracked ones. */
-export async function changedFiles(root: string, base: string): Promise<Set<string>> {
-  const commit = (await git(root, "rev-parse", "--verify", "--end-of-options", `${base}^{commit}`)).trim();
-  const fork = (await git(root, "merge-base", commit, "HEAD")).trim();
-  const [changed, untracked] = await Promise.all([
-    git(root, "diff", "--name-only", "-z", fork),
-    git(root, "ls-files", "-z", "--others", "--exclude-standard"),
-  ]);
+export function changedFiles(root: string, base: string): Set<string> {
+  const commit = readGit(root, "rev-parse", "--verify", "--end-of-options", `${base}^{commit}`);
+  const fork = readGit(root, "merge-base", commit, "HEAD");
+  const changed = readGit(root, "diff", "--name-only", "-z", fork);
+  const untracked = readGit(root, "ls-files", "-z", "--others", "--exclude-standard");
   return new Set([...paths(changed), ...paths(untracked)]);
-}
-
-async function readIfPresent(path: string): Promise<string | undefined> {
-  try {
-    return await readFile(path, "utf8");
-  } catch (error) {
-    // Git still lists a file that was deleted without staging the deletion.
-    if (isMissingFile(error)) return undefined;
-    throw error;
-  }
 }
 
 /** Identifies what parsing a file depends on: its content, whether it may hold JSX, and the extractor. */
@@ -98,13 +92,13 @@ function contentId(file: string, source: string): string {
  * Extracts every indexable function from the files as they are on disk now, so moved and deleted
  * functions need no clean-up. The store saves parsing files that have not changed.
  */
-export async function readTree(root: string, store: IndexStore): Promise<IndexedFunction[]> {
-  const listed = paths(await git(root, "ls-files", "-z", "--cached", "--others", "--exclude-standard"));
+export function readTree(root: string, store: IndexStore): IndexedFunction[] {
+  const listed = paths(readGit(root, "ls-files", "-z", "--cached", "--others", "--exclude-standard"));
   const sources: { file: string; source: string; content: string }[] = [];
   // A file with merge conflicts is listed once per side.
   for (const file of [...new Set(listed)].filter(isIndexedPath).toSorted()) {
-    const source = await readIfPresent(join(root, file));
-    if (source === undefined || isMarkedGenerated(source)) continue;
+    const source = readIfPresent(join(root, file)); // Git still lists a file whose deletion is not staged.
+    if (source === undefined || isMarkedGenerated(source) || isToolingTest(file, source)) continue;
     if (isCheckedPath(file)) {
       const error = syntaxError(file, source);
       if (error) throw new IncompleteCheckError(`${file} does not parse: ${error}`);

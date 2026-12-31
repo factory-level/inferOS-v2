@@ -3,6 +3,7 @@
 // Exits 0 only if every step ended as expected.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { check, missedChecks, title } from '../shared/demo.ts'
 import { createFixture, EQUIVALENT_TITLE, type Fixture } from './fixture.ts'
 
 const FIELDS = 'generated/form-fields.ts'
@@ -10,22 +11,15 @@ const TITLE = 'generated/suggest-title.ts'
 const SPEC = 'draft-form.spec.json'
 const MANIFEST = 'generated.manifest.json'
 
-let unexpected = 0
-
-function expectThat(what: string, holds: boolean): void {
-  console.log(`${holds ? 'ok ' : 'NOT OK '} ${what}`)
-  if (!holds) unexpected++
-}
-
 function step(form: Fixture, args: string[], expected: number): void {
   const { status, output } = form.run(...args)
   console.log(`$ regenerate ${args.join(' ').replaceAll(form.base, '<copy>')}`)
   console.log(output.trimEnd().replaceAll(form.base, '<copy>'))
-  expectThat(`exit ${status}, expected ${expected}`, status === expected)
+  check(`exit ${status}, expected ${expected}`, status === expected)
 }
 
-function scenario(title: string, run: (form: Fixture) => void): void {
-  console.log(`\n# ${title}`)
+function scenario(name: string, run: (form: Fixture) => void): void {
+  title(name)
   const form = createFixture()
   try {
     run(form)
@@ -47,7 +41,7 @@ scenario('A correction in the spec survives regenerating twice', (form) => {
   step(form, [], 0)
   step(form, [], 0)
   step(form, ['--check'], 0)
-  expectThat('the generated file has the new label', form.read(FIELDS).includes('"Headline"'))
+  check('the generated file has the new label', form.read(FIELDS).includes('"Headline"'))
 })
 
 scenario('A direct edit to recorded model output (synthetic) is flagged', (form) => {
@@ -72,8 +66,9 @@ scenario('A manifest cannot claim an upstream file', (form) => {
   writeFileSync(upstream, 'upstream')
   form.replace(MANIFEST, `"${FIELDS}"`, '"../../../packages/router/worker-configuration.d.ts"')
   step(form, [], 1)
-  expectThat('the upstream file is unchanged', readFileSync(upstream, 'utf8') === 'upstream')
+  check('the upstream file is unchanged', readFileSync(upstream, 'utf8') === 'upstream')
 })
 
+const unexpected = missedChecks()
 console.log(unexpected === 0 ? '\nEvery step ended as expected.' : `\n${unexpected} step(s) did not end as expected.`)
 process.exitCode = unexpected === 0 ? 0 : 1

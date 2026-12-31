@@ -1,13 +1,13 @@
 import { execFileSync } from 'node:child_process'
 import { lstatSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { EXIT, reportVerdict } from '../shared/verdict.ts'
 import { EXCEPTIONS, type Exception } from './exceptions.ts'
 import { judge, LAW, placeOf, type Violation, type Workspace } from './fences.ts'
 import { findReferences } from './references.ts'
 import { aliasProblems, loadWorkspace } from './workspace.ts'
 
-/** What the exit code says. Anything but `clean` must block. */
-export const EXIT = { clean: 0, violation: 1, incomplete: 2 } as const
+export { EXIT }
 
 export interface Finding extends Violation {
   file: string
@@ -45,7 +45,7 @@ export function isExcepted(finding: Finding, exceptions: readonly Exception[]): 
 export function runCheck(
   root: string, print: (line: string) => void, exceptions: readonly Exception[] = EXCEPTIONS,
 ): number {
-  try {
+  return reportVerdict(LAW, print, () => {
     const { checked, findings } = checkRepository(root)
     if (checked === 0) throw new Error('no source files found under inferOS/')
     const stale = exceptions
@@ -54,17 +54,12 @@ export function runCheck(
         file: EXCEPTIONS_FILE, line: 1, rule: 'stale-exception', message: `remove the entry for ${specifier} in ${file}: it matches nothing`,
       }))
     const broken = [...findings.filter((finding) => !isExcepted(finding, exceptions)), ...stale]
-    for (const { file, line, rule, specifier, message } of broken) {
-      print(`${file}:${line} ${rule}: ${specifier === undefined ? '' : `'${specifier}': `}${message}`)
+    return {
+      checked,
+      violations: broken.map(({ file, line, rule, specifier, message }) =>
+        `${file}:${line} ${rule}: ${specifier === undefined ? '' : `'${specifier}': `}${message}`),
     }
-    print(broken.length === 0
-      ? `${LAW}: passed, ${checked} files checked`
-      : `${LAW}: failed, ${broken.length} violation(s) in ${checked} files`)
-    return broken.length === 0 ? EXIT.clean : EXIT.violation
-  } catch (error) {
-    print(`${LAW}: incomplete, ${error instanceof Error ? error.message : String(error)}`)
-    return EXIT.incomplete
-  }
+  })
 }
 
 function checkRepository(root: string): { checked: number; findings: Finding[] } {

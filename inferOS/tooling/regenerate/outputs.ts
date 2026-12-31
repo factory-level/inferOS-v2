@@ -1,7 +1,8 @@
 import { createHash } from 'node:crypto'
-import { existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs'
+import { existsSync, lstatSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs'
 import { dirname, isAbsolute, join, relative, sep } from 'node:path'
 import { pathToFileURL } from 'node:url'
+import { listFiles } from '../shared/files.ts'
 import { generators } from './generators/index.ts'
 import {
   behaviorCases, manifest, MANIFEST_NAME,
@@ -168,15 +169,6 @@ function readManifest(path: string): Manifest {
   } catch (error) {
     throw new Error(`${path} is not a valid manifest: ${messageOf(error)}`, { cause: error })
   }
-}
-
-/** Every file under `root` but installed packages, relative to it. Links are listed, not followed. */
-export function listFiles(root: string, folder = ''): string[] {
-  return readdirSync(join(root, folder), { withFileTypes: true }).flatMap((entry) => {
-    if (entry.name === 'node_modules') return []
-    const path = folder === '' ? entry.name : `${folder}/${entry.name}`
-    return entry.isDirectory() ? listFiles(root, path) : [path]
-  })
 }
 
 function pathsOf(output: Output): string[] {
