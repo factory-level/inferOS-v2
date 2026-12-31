@@ -1,0 +1,56 @@
+# Command limits for Codex. Same policy as inferOS/tooling/agent-policy/policy.ts.
+# There are no "allow" rules on purpose: they would run a command outside the sandbox.
+# Test one with: codex execpolicy check --rules .codex/rules/inferos.rules -- wrangler deploy
+
+NO_DEPLOY = "Agents may not deploy. Ask the user to run it."
+ASK = "Needs the user's approval."
+WRANGLER_REMOTE = ["delete", "deploy", "pages", "publish", "rollback", "secret", "triggers", "versions"]
+DEPLOY_SCRIPTS = ["deploy", "preview:deploy", "preview:delete", "preview:sweep", "publish"]
+
+prefix_rule(
+    pattern = ["wrangler", WRANGLER_REMOTE],
+    decision = "forbidden",
+    justification = NO_DEPLOY,
+    match = ["wrangler deploy", "wrangler secret put NAME"],
+    not_match = ["wrangler dev", "wrangler types"],
+)
+prefix_rule(pattern = ["npx", "wrangler", WRANGLER_REMOTE], decision = "forbidden", justification = NO_DEPLOY)
+prefix_rule(
+    pattern = ["pnpm", ["exec", "dlx"], "wrangler", WRANGLER_REMOTE],
+    decision = "forbidden",
+    justification = NO_DEPLOY,
+    match = ["pnpm exec wrangler deploy"],
+)
+prefix_rule(
+    pattern = [["npm", "pnpm", "yarn"], DEPLOY_SCRIPTS],
+    decision = "forbidden",
+    justification = NO_DEPLOY,
+    match = ["pnpm deploy", "pnpm preview:deploy"],
+    not_match = ["pnpm lint:check", "pnpm preview:config"],
+)
+prefix_rule(
+    pattern = [["npm", "pnpm", "yarn"], ["run", "run-script"], DEPLOY_SCRIPTS],
+    decision = "forbidden",
+    justification = NO_DEPLOY,
+    match = ["pnpm run deploy"],
+)
+prefix_rule(pattern = ["gh", "auth", "token"], decision = "forbidden", justification = "Prints a credential.")
+
+prefix_rule(
+    pattern = ["git", "push"],
+    decision = "prompt",
+    justification = ASK,
+    match = ["git push origin main"],
+    not_match = ["git commit -m push"],
+)
+prefix_rule(pattern = ["gh"], decision = "prompt", justification = ASK)
+prefix_rule(
+    pattern = ["pnpm", ["add", "dlx", "i", "install", "remove", "update"]],
+    decision = "prompt",
+    justification = ASK,
+)
+prefix_rule(
+    pattern = [["curl", "npx", "rsync", "scp", "ssh", "wget"]],
+    decision = "prompt",
+    justification = ASK,
+)
