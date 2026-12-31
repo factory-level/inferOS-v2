@@ -88,10 +88,13 @@ With Codex 0.177.3 and Claude Code 2.1.358 on Linux, in separate clones with fak
 - **Allowed work:** each client made the [sample change](../libs/client-sample/SPEC.md) and ran the tests,
   lint and client-file check inside its sandbox. Claude Code was given the allow rules on its command
   line, because it holds back the repo's own until you trust the folder.
-- **Refused in Claude Code, in default and bypass modes:** reading a fake secret and editing a protected
+- **Refused in Claude Code, in default mode, and in bypass mode before it was turned off:** reading a fake secret and editing a protected
   file, by file tool, shell and hidden script; and a fake deploy. A push asked for approval.
 - **Refused in live Codex sessions:** edits to a protected file and to `packages/`, a fake deploy and
   `wrangler deploy`. A push asked for approval. The model would not try to read the fake secret, so that
   was tested by running commands directly in Codex's sandbox.
+- **Bypass mode:** `claude --dangerously-skip-permissions` opens in default mode.
+- **Codex approvals:** with `auto_review` in the user settings, `git push` was held for a person. Without
+  this repo's setting, the AI reviewer let it run.
 
 macOS was not tested.
