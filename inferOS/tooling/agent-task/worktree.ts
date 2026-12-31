@@ -1,6 +1,7 @@
-import { execFileSync, spawnSync } from 'node:child_process'
+import { spawnSync } from 'node:child_process'
 import { closeSync, openSync, rmSync, statSync } from 'node:fs'
 import { findTaskChanges, Refused } from '../task/task.ts'
+import { git } from '../git.ts'
 import { CannotRun } from './errors.ts'
 
 export function findGitDirectory(cwd: string): string {
@@ -47,8 +48,4 @@ export function saveChange(gitDirectory: string, task: string, patchFile: string
   const patchSaved = statSync(patchFile).size <= MAX_PATCH_BYTES
   if (!patchSaved) rmSync(patchFile)
   return { summary, patchSaved, includesOtherWork }
-}
-
-function git(cwd: string, args: string[]): string {
-  return execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 64_000_000 }).trim()
 }

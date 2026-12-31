@@ -41,3 +41,16 @@ export function runInstalled(
 /** The start of a tool's output, for an error message. */
 export const excerpt = ({ code, stdout, stderr }: ToolResult): string =>
   `exit ${code}: ${(stderr.trim() || stdout.trim()).slice(0, 300)}`
+
+/**
+ * Turns the output of a checker into one line per violation: `format` gets the groups of each match of
+ * `pattern`. Throws if the checker failed without naming any, because then it is the setup that is broken.
+ */
+export function readViolations(
+  tool: string, result: ToolResult, pattern: RegExp, format: (...groups: string[]) => string,
+): string[] {
+  if (result.code === 0) return []
+  const violations = [...result.stdout.matchAll(pattern)].map(([, ...groups]) => format(...groups))
+  if (violations.length === 0) throw new Error(`${tool}, ${excerpt(result)}`)
+  return violations
+}

@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { isCrash, readFindings, readNotes, readReason } from './findings.ts'
-import { type ProcessResult, runNode } from './process.ts'
+import { type ProcessResult, runProcess } from './process.ts'
 import type { Stage, StageContext } from './stages.ts'
 
 /** What an exit code says. Only `passed` lets work continue. */
@@ -69,7 +69,7 @@ async function runStage(stage: Stage, { root, context, signal }: RunOptions): Pr
   // Node exits with 1 for a missing script, which would read as a violation.
   if (!existsSync(join(root, command[0]))) return incomplete(`${command[0]} is missing`)
   try {
-    const result = await runNode(command, {
+    const result = await runProcess(process.execPath, command, {
       cwd: root, timeoutMilliseconds: stage.timeoutSeconds * 1000, signal,
     })
     if (signal?.aborted) return incomplete('stopped before it finished')

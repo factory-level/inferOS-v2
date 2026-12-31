@@ -10,7 +10,7 @@ const commit = (message: string) => {
   git(root, 'add', '--all')
   git(root, '-c', 'user.name=Test', '-c', 'user.email=test@example.com', '-c', 'commit.gpgsign=false',
     'commit', '--quiet', '--no-verify', '-m', message)
-  return git(root, 'rev-parse', 'HEAD').trimEnd()
+  return git(root, 'rev-parse', 'HEAD')
 }
 
 beforeEach(() => {

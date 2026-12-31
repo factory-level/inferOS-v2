@@ -115,7 +115,7 @@ export const SEEDS: readonly Seed[] = [
   {
     round: 1, stage: 'contract-sqlite', mistake: 'a store that keeps half of a failed save', expected: 'failed',
     names: 'FAIL  a storage failure',
-    plant: replace('inferOS/infra/drafts/sqlite.ts', "db.exec('ROLLBACK')", "db.exec('COMMIT')"),
+    plant: replace('inferOS/infra/sqlite/transaction.ts', "db.exec('ROLLBACK')", "db.exec('COMMIT')"),
   },
   {
     round: 1, stage: 'generated', mistake: 'a hand edit in a generated file', expected: 'failed',

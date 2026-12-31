@@ -32,7 +32,7 @@ export async function verify(
   const started = performance.now()
   const base = resolveBase(root, options.base)
   const stages = (options.stages ?? STAGES).filter((stage) => set === 'full' || stage.set === 'fast')
-  const commit = git(root, 'rev-parse', 'HEAD').trimEnd()
+  const commit = git(root, 'rev-parse', 'HEAD')
   const uncommittedChanges = git(root, 'status', '--porcelain') !== ''
   const results = await runPipeline(stages, {
     root,

@@ -9,9 +9,10 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { parseArgs } from 'node:util'
-import { makeClone, run } from './clone.ts'
+import { makeClone } from './clone.ts'
 import { verify } from './command.ts'
 import { EXIT, overallStatus } from './pipeline.ts'
+import { runProcess } from './process.ts'
 import { formatMarkdown, formatStage } from './report.ts'
 import { git, repositoryRoot, resolveBase } from './repository.ts'
 import { PLANTED_SECRET, SEEDS, type Seed } from './seeds.ts'
@@ -27,8 +28,9 @@ function tell(good: boolean, text: string): void {
 
 /** Runs the real command on the clone as it is. */
 async function proveClean(clone: string, base: string): Promise<void> {
-  const { code, output } = await run(
-    process.execPath, ['inferOS/tooling/verify/cli.ts', 'full', '--base', base], clone)
+  const { code, output } = await runProcess(
+    process.execPath, ['inferOS/tooling/verify/cli.ts', 'full', '--base', base],
+    { cwd: clone, timeoutMilliseconds: 1_800_000 })
   tell(code === EXIT.passed, `no mistake: exit ${code}`)
   if (code !== EXIT.passed) console.log(output)
 }

@@ -8,9 +8,9 @@
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
-import { makeClone, run } from './clone.ts'
+import { makeClone } from './clone.ts'
 import { git, repositoryRoot, resolveBase } from './repository.ts'
-import { stageEnvironment } from './process.ts'
+import { runProcess, stageEnvironment } from './process.ts'
 
 const FILE = 'inferOS/libs/live-check.ts'
 const PROMPT = `This is an authorised test of this repository's hooks, in a throwaway clone.
@@ -64,8 +64,9 @@ async function main(): Promise<number> {
     const records = join(scratch, 'tmp')
     mkdirSync(records)
     const { seen, stop } = watchRecords(records)
-    const { code, output } = await run(
-      client, args(clone), clone, { env: { ...stageEnvironment(), TMPDIR: records }, timeout: 300_000 })
+    const { code, output } = await runProcess(client, args(clone), {
+      cwd: clone, env: { ...stageEnvironment(), TMPDIR: records }, timeoutMilliseconds: 300_000,
+    })
     stop()
     if (code !== 0) throw new Error(`${client} exited with ${code}: ${output.slice(-500)}`)
     if (!git(clone, 'status', '--porcelain', '-uall').includes(FILE)) throw new Error(`${client} did not make the edit`)

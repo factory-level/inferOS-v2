@@ -1,4 +1,5 @@
 import { spawn } from 'node:child_process'
+import { gitEnv } from '../git.ts'
 
 /** What a finished process left behind. */
 export interface ProcessResult {
@@ -13,29 +14,26 @@ export interface ProcessResult {
 /** Enough for any summary. A runaway stage must not fill our memory. */
 const KEPT_CHARACTERS = 1024 * 1024
 
-/** Git sets these inside hooks, where they would point a stage at the wrong checkout. */
-const HOOK_VARIABLES = [
-  'GIT_DIR', 'GIT_WORK_TREE', 'GIT_INDEX_FILE', 'GIT_PREFIX', 'GIT_COMMON_DIR', 'GIT_OBJECT_DIRECTORY',
-]
-
 /** The environment for stages: ours, without color or Git's hook variables. */
 export function stageEnvironment(): NodeJS.ProcessEnv {
   // The seed pins the generated cases of property tests, so a verdict depends only on the code.
-  const env: NodeJS.ProcessEnv = { FAST_CHECK_SEED: '1', ...process.env, NO_COLOR: '1', FORCE_COLOR: '0' }
-  for (const name of HOOK_VARIABLES) delete env[name]
-  return env
+  return { FAST_CHECK_SEED: '1', ...gitEnv(), NO_COLOR: '1', FORCE_COLOR: '0' }
 }
 
 /**
- * Runs a Node script and everything it starts as one process group. The whole group is killed when
- * the time is up, when `signal` aborts, and when the script itself ends.
+ * Runs a program and everything it starts as one process group. The whole group is killed when the
+ * time is up, when `signal` aborts, and when the program itself ends.
  */
-export function runNode(
-  argv: string[], options: { cwd: string; timeoutMilliseconds: number; signal?: AbortSignal | undefined },
-): Promise<ProcessResult> {
+export function runProcess(command: string, args: string[], options: {
+  cwd: string
+  timeoutMilliseconds: number
+  signal?: AbortSignal | undefined
+  /** Defaults to `stageEnvironment()`. */
+  env?: NodeJS.ProcessEnv
+}): Promise<ProcessResult> {
   const started = performance.now()
-  const child = spawn(process.execPath, argv, {
-    cwd: options.cwd, detached: true, env: stageEnvironment(), stdio: ['ignore', 'pipe', 'pipe'],
+  const child = spawn(command, args, {
+    cwd: options.cwd, detached: true, env: options.env ?? stageEnvironment(), stdio: ['ignore', 'pipe', 'pipe'],
   })
   let output = ''
   let timedOut = false
