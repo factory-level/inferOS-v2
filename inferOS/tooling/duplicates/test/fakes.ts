@@ -10,7 +10,12 @@ export function memoryStore(): IndexStore & { readonly rows: Map<string, Float32
     readFiles: () => new Map(),
     writeFiles() {},
     read: (modelId, fingerprints) =>
-      new Map(fingerprints.flatMap((f) => (rows.has(`${modelId} ${f}`) ? [[f, rows.get(`${modelId} ${f}`)!]] : []))),
+      new Map(
+        fingerprints.flatMap((fingerprint) => {
+          const vector = rows.get(`${modelId} ${fingerprint}`);
+          return vector ? [[fingerprint, vector]] : [];
+        }),
+      ),
     write(modelId, vectors) {
       this.writes++;
       for (const [fingerprint, vector] of vectors) rows.set(`${modelId} ${fingerprint}`, vector);
@@ -31,7 +36,7 @@ export function wordEmbedder(modelId = "words"): Embedder & { readonly seen: str
       for (const word of text.match(/\w+|[^\s\w]/g) ?? []) {
         let hash = 7;
         for (const character of word) hash = (hash * 31 + character.charCodeAt(0)) % 256;
-        vector[hash]! += 1;
+        vector[hash] = (vector[hash] ?? 0) + 1;
       }
       const length = Math.hypot(...vector);
       return vector.map((value) => value / length);

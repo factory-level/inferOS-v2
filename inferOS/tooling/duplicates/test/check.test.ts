@@ -84,7 +84,10 @@ test("keeps finished groups when indexing is interrupted", async () => {
   let calls = 0;
   const failing = {
     ...working,
-    embed: (text: string) => (++calls > 70 ? Promise.reject(new Error("killed")) : working.embed(text)),
+    async embed(text: string) {
+      if (++calls > 70) throw new Error("killed");
+      return working.embed(text);
+    },
   };
   await assert.rejects(updateIndex({ tree, store, embedder: failing }), /killed/);
   assert.equal(store.rows.size, 64);

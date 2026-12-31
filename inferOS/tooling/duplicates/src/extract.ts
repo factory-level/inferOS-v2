@@ -138,11 +138,11 @@ function normalizedText(fn: FunctionWithBody, sourceFile: ts.SourceFile): string
     (context) => (root) => {
       const visit = (node: ts.Node): ts.Node => {
         if (node === memberName) return factory.createIdentifier("self");
-        if (ts.isShorthandPropertyAssignment(node) && names.has(node.name.text)) {
-          return factory.createPropertyAssignment(
-            node.name.text,
-            factory.createIdentifier(names.get(node.name.text)!),
-          );
+        if (ts.isShorthandPropertyAssignment(node)) {
+          const replacement = names.get(node.name.text);
+          if (replacement) {
+            return factory.createPropertyAssignment(node.name.text, factory.createIdentifier(replacement));
+          }
         }
         if (ts.isBindingElement(node) && ts.isObjectBindingPattern(node.parent)) {
           const { name, propertyName, dotDotDotToken, initializer } = node;
@@ -150,8 +150,8 @@ function normalizedText(fn: FunctionWithBody, sourceFile: ts.SourceFile): string
             return factory.createBindingElement(
               undefined,
               name.text,
-              names.get(name.text)!,
-              initializer && (visit(initializer) as ts.Expression),
+              names.get(name.text) ?? name.text,
+              initializer && ts.visitNode(initializer, visit, ts.isExpression),
             );
           }
         }
@@ -166,7 +166,8 @@ function normalizedText(fn: FunctionWithBody, sourceFile: ts.SourceFile): string
   ]);
   try {
     // The printer keeps a body on one line or on several, as it was written. That is only formatting.
-    return printer.printNode(ts.EmitHint.Unspecified, result.transformed[0]!, sourceFile).replace(/\s+/g, " ");
+    const [root = fn] = result.transformed;
+    return printer.printNode(ts.EmitHint.Unspecified, root, sourceFile).replace(/\s+/g, " ");
   } finally {
     result.dispose();
   }

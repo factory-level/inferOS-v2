@@ -36,3 +36,8 @@ export interface Embedder {
 export class IncompleteCheckError extends Error {
   override readonly name = "IncompleteCheckError";
 }
+
+/** Whether a file operation failed because the file does not exist. */
+export function isMissingFile(error: unknown): boolean {
+  return error instanceof Error && "code" in error && error.code === "ENOENT";
+}

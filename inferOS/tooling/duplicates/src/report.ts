@@ -25,7 +25,8 @@ function describeFinding({ checked, matches }: Finding): string[] {
     lines.push(`  resembles ${location(match.existing)} (similarity ${match.similarity.toFixed(3)})`);
   }
   if (matches.length > SHOWN_MATCHES) lines.push(`  and ${matches.length - SHOWN_MATCHES} more`);
-  lines.push(`  to accept the first: ${JSON.stringify(acceptanceFor(checked, matches[0]!))}`);
+  const [first] = matches;
+  if (first) lines.push(`  to accept the first: ${JSON.stringify(acceptanceFor(checked, first))}`);
   return lines;
 }
 

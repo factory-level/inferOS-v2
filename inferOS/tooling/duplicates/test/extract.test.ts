@@ -4,8 +4,9 @@ import { extractFunctions, syntaxError } from "../src/extract.ts";
 
 const only = (source: string, file = "a.ts") => {
   const functions = extractFunctions(file, source);
-  assert.equal(functions.length, 1, functions.map((fn) => fn.symbol).join(", "));
-  return functions[0]!;
+  const [first, ...others] = functions;
+  assert.ok(first && others.length === 0, functions.map((fn) => fn.symbol).join(", "));
+  return first;
 };
 
 const CLAMP = "function clamp(value: number, low: number, high: number) { return Math.min(Math.max(value, low), high); }";

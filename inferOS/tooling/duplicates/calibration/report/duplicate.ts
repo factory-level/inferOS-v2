@@ -28,8 +28,8 @@ export const pairs = {
         .split(";")
         .filter((piece) => piece.includes("="))
         .map((piece): [string, string] => {
-          const [name, ...rest] = piece.split("=");
-          return [name!.trim(), decodeURIComponent(rest.join("=").trim())];
+          const [name = "", ...rest] = piece.split("=");
+          return [name.trim(), decodeURIComponent(rest.join("=").trim())];
         });
       return new Map(entries);
     },
@@ -131,10 +131,11 @@ export const pairs = {
   ],
   memoize: [
     function memoize<R>(compute: (key: string) => R): (key: string) => R {
-      const cache = new Map<string, R>();
+      const cache = new Map<string, { result: R }>();
       return (key) => {
-        if (!cache.has(key)) cache.set(key, compute(key));
-        return cache.get(key)!;
+        const entry = cache.get(key) ?? { result: compute(key) };
+        cache.set(key, entry);
+        return entry.result;
       };
     },
     function rememberResults<V>(lookup: (name: string) => V): (name: string) => V {

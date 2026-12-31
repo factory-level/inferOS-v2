@@ -81,7 +81,9 @@ test("with --changed, checks only files changed since the base", async () => {
 });
 
 test("reports incomplete whenever it cannot reach a verdict", async () => {
-  const unavailable = () => Promise.reject(new IncompleteCheckError("the embedding model is not on this device"));
+  const unavailable = async (): Promise<Float32Array> => {
+    throw new IncompleteCheckError("the embedding model is not on this device");
+  };
   const cases: [string, string[], Partial<Environment>][] = [
     ["missing model", ["check", "--all"], { embedder: { modelId: "none", embed: unavailable } }],
     ["not calibrated", ["check", "--all"], { threshold: null }],
@@ -98,7 +100,7 @@ test("reports incomplete whenever it cannot reach a verdict", async () => {
 
   put("inferOS/domains/broken.ts", "export function broken( {");
   assert.equal(await run(["check", "--all", "--json"]), EXIT.incomplete);
-  assert.equal(JSON.parse(printed[0]!).status, "incomplete");
+  assert.match(printed.join(), /"status":"incomplete"/);
 });
 
 test("the program itself exits with 2, not 1, when it cannot run", () => {

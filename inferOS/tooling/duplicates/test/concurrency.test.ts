@@ -7,6 +7,11 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { afterEach, beforeEach, test } from "vitest";
+import { z } from "zod";
+
+const verdict = z.object({
+  findings: z.array(z.object({ symbol: z.string(), matches: z.array(z.object({ symbol: z.string() })) })),
+});
 
 /** More than one saved group, so that processes interleave their writes. */
 const HELPERS = 150;
@@ -44,16 +49,17 @@ function start(delay: number) {
 
 function assertFoundCopy({ code, output }: { code: number | null; output: string }) {
   assert.equal(code, 1, output);
-  const { findings } = JSON.parse(output);
-  assert.deepEqual([findings[0].symbol, findings[0].matches[0].symbol], ["renamed", `helper${HELPERS - 1}`]);
+  const { findings } = verdict.parse(JSON.parse(output));
+  const pairs = findings.map((finding) => [finding.symbol, finding.matches[0]?.symbol]); // best match first
+  assert.deepEqual(pairs, [["renamed", `helper${HELPERS - 1}`]]);
 }
 
 function assertIndexIsSound() {
   const db = new DatabaseSync(index);
   try {
-    assert.equal(db.prepare("PRAGMA integrity_check").get()!["integrity_check"], "ok");
+    assert.equal(db.prepare("PRAGMA integrity_check").get()?.["integrity_check"], "ok");
     // The copy has the same normalized text as the helper, so they share one row.
-    assert.equal(db.prepare("SELECT count(*) AS n FROM vectors").get()!["n"], HELPERS);
+    assert.equal(db.prepare("SELECT count(*) AS n FROM vectors").get()?.["n"], HELPERS);
   } finally {
     db.close();
   }

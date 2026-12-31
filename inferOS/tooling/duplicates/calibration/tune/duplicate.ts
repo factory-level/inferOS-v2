@@ -118,7 +118,7 @@ export const pairs = {
     function encodeParameters(fields: Record<string, string | undefined>): string {
       return Object.keys(fields)
         .filter((field) => fields[field] !== undefined)
-        .map((field) => `${encodeURIComponent(field)}=${encodeURIComponent(fields[field]!)}`)
+        .map((field) => `${encodeURIComponent(field)}=${encodeURIComponent(fields[field] ?? "")}`)
         .join("&");
     },
   ],
@@ -211,8 +211,8 @@ export const pairs = {
     function sameJson(a: unknown, b: unknown): boolean {
       if (a === b) return true;
       if (typeof a !== "object" || typeof b !== "object" || a === null || b === null) return false;
-      const [left, right] = [Object.entries(a), Object.entries(b)];
-      return left.length === right.length && left.every(([key, value]) => sameJson(value, (b as never)[key]));
+      const [left, right] = [Object.entries(a), new Map<string, unknown>(Object.entries(b))];
+      return left.length === right.size && left.every(([key, value]) => sameJson(value, right.get(key)));
     },
     function structurallyEqual(first: unknown, second: unknown): boolean {
       const bothObjects = first && second && typeof first === "object" && typeof second === "object";
@@ -220,7 +220,7 @@ export const pairs = {
       const keys = Object.keys(first);
       if (keys.length !== Object.keys(second).length) return false;
       for (const key of keys) {
-        if (!structurallyEqual((first as never)[key], (second as never)[key])) return false;
+        if (!structurallyEqual(Reflect.get(first, key), Reflect.get(second, key))) return false;
       }
       return true;
     },

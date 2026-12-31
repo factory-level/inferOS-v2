@@ -5,11 +5,11 @@ import { runCommand } from "../src/command.ts";
 import { openSqliteStore } from "../src/sqlite-store.ts";
 import { wordEmbedder } from "./fakes.ts";
 
-const [directory, index, delay] = process.argv.slice(2);
+const [directory = "", index = "", delay = "0"] = process.argv.slice(2);
 const words = wordEmbedder();
 process.exitCode = await runCommand(["check", "--all", "--json"], {
-  directory: directory!,
-  store: () => openSqliteStore(index!),
+  directory,
+  store: () => openSqliteStore(index),
   embedder: {
     modelId: words.modelId,
     async embed(text) {

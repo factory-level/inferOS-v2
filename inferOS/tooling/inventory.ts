@@ -39,6 +39,10 @@ export type Comparison = {
 const SUMMARY = /^\s*\[\d+\] (\S+#\S+): .* (✓|✗)(?: \(exit code: (\d+)\))?/
 /** SIGKILL, which the launcher sends to the other tasks after a failure. */
 const KILLED = 137
+/** What `node --test` calls each count. */
+const NODE_COUNTS = new Map<string | undefined, 'passed' | 'failed' | 'skipped' | 'todo'>([
+  ['pass', 'passed'], ['fail', 'failed'], ['cancelled', 'failed'], ['skipped', 'skipped'], ['todo', 'todo'],
+])
 const LABEL = /^\[([^\]]+#[^\]]+)\] ?(.*)$/
 
 /**
@@ -50,13 +54,13 @@ export function parseTestLog(log: string, expected: TestTask[]): Record<string, 
   const lines = new Map<string, string[]>(expected.map(({ name }) => [name, []]))
   const exits = new Map<string, number[]>(expected.map(({ name }) => [name, []]))
   for (const raw of stripVTControlCharacters(log).split('\n')) {
-    const output = LABEL.exec(raw)
-    if (output) lines.get(output[1])?.push(output[2])
-    const exit = SUMMARY.exec(raw)
-    if (exit) exits.get(exit[1])?.push(exit[2] === '✓' ? 0 : Number(exit[3] ?? 1))
+    const [, task, output = ''] = LABEL.exec(raw) ?? []
+    if (task) lines.get(task)?.push(output)
+    const [, finished, mark, exitCode = 1] = SUMMARY.exec(raw) ?? []
+    if (finished) exits.get(finished)?.push(mark === '✓' ? 0 : Number(exitCode))
   }
   return Object.fromEntries(expected.toSorted((a, b) => a.name.localeCompare(b.name))
-    .map(({ name, steps }) => [name, readTask(lines.get(name)!, exits.get(name)!, steps)]))
+    .map(({ name, steps }) => [name, readTask(lines.get(name) ?? [], exits.get(name) ?? [], steps)]))
 }
 
 function readTask(output: string[], exits: number[], steps: number): TaskResult {
@@ -67,18 +71,16 @@ function readTask(output: string[], exits: number[], steps: number): TaskResult 
   const failures = new Set<string>()
   for (const line of output) {
     // Vitest: "Tests  1 failed | 12 passed | 3 skipped (16)".
-    const vitest = /^\s*Tests\s+(.*\d+ (?:failed|passed|skipped|todo).*)$/.exec(line)
+    const vitest = /^\s*Tests\s+(.*\d+ (?:failed|passed|skipped|todo).*)$/.exec(line)?.[1]
     if (vitest) {
       for (const word of ['passed', 'failed', 'skipped', 'todo'] as const) {
-        result[word] += Number(new RegExp(`(\\d+) ${word}`).exec(vitest[1])?.[1] ?? 0)
+        result[word] += Number(new RegExp(`(\\d+) ${word}`).exec(vitest)?.[1] ?? 0)
       }
     }
     // node --test: "ℹ pass 12".
-    const node = /^\s*(?:ℹ|#) (pass|fail|cancelled|skipped|todo) (\d+)$/.exec(line)
-    if (node) {
-      const word = ({ pass: 'passed', fail: 'failed', cancelled: 'failed' } as const)[node[1] as 'pass'] ?? node[1]
-      result[word as 'passed'] += Number(node[2])
-    }
+    const [, label, count] = /^\s*(?:ℹ|#) (pass|fail|cancelled|skipped|todo) (\d+)$/.exec(line) ?? []
+    const word = NODE_COUNTS.get(label)
+    if (word) result[word] += Number(count)
     const failure = /^\s*(?:FAIL\s+(.+?)|✖ (.+?)(?: \([\d.]+m?s\))?)\s*$/.exec(line)
     const name = failure?.[1] ?? failure?.[2]
     if (name && name !== 'failing tests:') failures.add(name)

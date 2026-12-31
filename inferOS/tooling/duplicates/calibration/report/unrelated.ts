@@ -31,7 +31,8 @@ export const pairs = {
       const runs: T[][] = [];
       for (const item of items) {
         const run = runs.at(-1);
-        if (run && same(run[0]!, item)) run.push(item);
+        const first = run?.[0];
+        if (run && first !== undefined && same(first, item)) run.push(item);
         else runs.push([item]);
       }
       return runs;
@@ -84,18 +85,20 @@ export const pairs = {
   ],
   cacheOrOnce: [
     function memoize<R>(compute: (key: string) => R): (key: string) => R {
-      const cache = new Map<string, R>();
+      const cache = new Map<string, { result: R }>();
       return (key) => {
-        if (!cache.has(key)) cache.set(key, compute(key));
-        return cache.get(key)!;
+        const entry = cache.get(key) ?? { result: compute(key) };
+        cache.set(key, entry);
+        return entry.result;
       };
     },
     function countCalls(onCall: (key: string) => void): (key: string) => number {
       const calls = new Map<string, number>();
       return (key) => {
         onCall(key);
-        calls.set(key, (calls.get(key) ?? 0) + 1);
-        return calls.get(key)!;
+        const total = (calls.get(key) ?? 0) + 1;
+        calls.set(key, total);
+        return total;
       };
     },
   ],

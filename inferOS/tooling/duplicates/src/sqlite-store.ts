@@ -31,6 +31,8 @@ const storedFunctions = z.array(
   z.object({ symbol: z.string(), line: z.number(), endLine: z.number(), text: z.string(), fingerprint: z.string() }),
 );
 
+const storedVector = z.instanceof(Uint8Array);
+
 const today = () => Math.floor(Date.now() / 86_400_000);
 
 function unavailable(path: string, cause: unknown): IncompleteCheckError {
@@ -115,7 +117,7 @@ export function openSqliteStore(path: string): IndexStore {
         for (const fingerprint of fingerprints) {
           const row = select.get(modelId, fingerprint);
           if (!row) continue;
-          found.set(fingerprint, toVector(row["vector"] as Uint8Array));
+          found.set(fingerprint, toVector(storedVector.parse(row["vector"])));
           if (row["used_on"] !== today()) stale.push(fingerprint);
         }
       });

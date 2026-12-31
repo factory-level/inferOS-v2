@@ -21,7 +21,7 @@ const FOLDER = join(import.meta.dirname, "..", "calibration");
 /** Reads the pairs in one file. Each property of its `pairs` object holds two functions. */
 async function readPairs(split: string, label: string): Promise<{ name: string; texts: [string, string] }[]> {
   const file = join(FOLDER, split, `${label}.ts`);
-  const byPair = Map.groupBy(extractFunctions(file, await readFile(file, "utf8")), (fn) => fn.symbol.split(".")[1]!);
+  const byPair = Map.groupBy(extractFunctions(file, await readFile(file, "utf8")), (fn) => fn.symbol.split(".")[1] ?? "");
   return [...byPair].map(([name, functions]) => {
     // Helpers nested inside a pair's functions are extracted too, with longer symbols.
     const [first, second, ...rest] = functions.filter((fn) => fn.symbol.split(".").length === 3);

@@ -7,7 +7,7 @@ import { join } from "node:path";
 import { promisify } from "node:util";
 import { EXTRACTOR_ID, extractFunctions, syntaxError } from "./extract.ts";
 import type { IndexedFunction } from "./matching.ts";
-import { type FunctionInFile, IncompleteCheckError, type IndexStore } from "./ports.ts";
+import { type FunctionInFile, IncompleteCheckError, type IndexStore, isMissingFile } from "./ports.ts";
 
 const run = promisify(execFile);
 
@@ -81,7 +81,7 @@ async function readIfPresent(path: string): Promise<string | undefined> {
     return await readFile(path, "utf8");
   } catch (error) {
     // Git still lists a file that was deleted without staging the deletion.
-    if ((error as NodeJS.ErrnoException).code === "ENOENT") return undefined;
+    if (isMissingFile(error)) return undefined;
     throw error;
   }
 }
@@ -116,6 +116,6 @@ export async function readTree(root: string, store: IndexStore): Promise<Indexed
   }
   if (parsed.size > 0) store.writeFiles(parsed);
   return sources.flatMap(({ file, content }) =>
-    (known.get(content) ?? parsed.get(content)!).map((fn) => ({ file, ...fn })),
+    (known.get(content) ?? parsed.get(content) ?? []).map((fn) => ({ file, ...fn })),
   );
 }

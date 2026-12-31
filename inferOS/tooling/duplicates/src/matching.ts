@@ -51,7 +51,7 @@ export function functionId(fn: IndexedFunction): string {
 export function similarity(a: Float32Array, b: Float32Array): number {
   if (a.length !== b.length) throw new RangeError(`vector lengths differ: ${a.length} and ${b.length}`);
   let sum = 0;
-  for (let i = 0; i < a.length; i++) sum += a[i]! * b[i]!;
+  for (let i = 0; i < a.length; i++) sum += (a[i] ?? 0) * (b[i] ?? 0);
   return sum;
 }
 

@@ -179,23 +179,23 @@ export const pairs = {
     },
     function invert(source: Record<string, string>, keys: readonly string[]): Record<string, string> {
       const inverted: Record<string, string> = {};
-      for (const key of keys) if (key in source) inverted[source[key]!] = key;
+      for (const key of keys) if (key in source) inverted[source[key] ?? ""] = key;
       return inverted;
     },
   ],
   queues: [
     async function drain(queue: string[], send: (message: string) => Promise<void>): Promise<number> {
       let sent = 0;
-      while (queue.length > 0) {
-        await send(queue.shift()!);
+      for (let message = queue.shift(); message !== undefined; message = queue.shift()) {
+        await send(message);
         sent += 1;
       }
       return sent;
     },
     async function firstAvailable(hosts: string[], probe: (host: string) => Promise<boolean>): Promise<number> {
       let index = 0;
-      while (index < hosts.length) {
-        if (await probe(hosts[index]!)) return index;
+      for (let host = hosts[index]; host !== undefined; host = hosts[index]) {
+        if (await probe(host)) return index;
         index += 1;
       }
       return -1;
