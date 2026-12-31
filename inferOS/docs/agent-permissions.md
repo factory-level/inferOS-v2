@@ -78,26 +78,8 @@ These settings stop mistakes. They do not stop someone determined to get past th
 
 - **Hidden commands:** command rules read text. A script that builds a deploy command gets past them.
   Hidden credentials and the network limits are the backstop.
-- **Claude Code's bypass mode:** the deny rules, ask rules, hook and sandbox all held when tested. It
-  is documented to skip the prompt for a new network host, so a command could reach any host not denied.
-- **Codex's `auto_review`:** if your user settings have it, an AI reviewer answers approval requests,
-  not you. Denied actions stay denied.
 - **Launch flags:** either client can be started without these settings.
 - **Shell writes to `packages/`** stay possible because builds need them. CI has to catch those.
-
-The repo does not change your own preferences. To close the bypass and `auto_review` gaps, you can add
-one line for each client:
-
-```json
-"permissions": { "disableBypassPermissionsMode": "disable" }
-```
-
-```toml
-approvals_reviewer = "user"
-```
-
-The first goes in `.claude/settings.json`, inside the existing `permissions` block. The second goes at the
-top of `.codex/config.toml`.
 
 ## Tested
 

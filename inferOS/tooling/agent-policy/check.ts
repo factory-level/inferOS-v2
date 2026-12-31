@@ -13,7 +13,12 @@ const hookGroups = z.array(z.object({
   hooks: z.array(z.object({ args: z.array(z.string()).optional(), onFailure: z.string().optional() })),
 }))
 const claudeSettings = z.object({
-  permissions: z.object({ allow: z.array(z.string()), ask: z.array(z.string()), deny: z.array(z.string()) }),
+  permissions: z.object({
+    disableBypassPermissionsMode: z.string().optional(),
+    allow: z.array(z.string()),
+    ask: z.array(z.string()),
+    deny: z.array(z.string()),
+  }),
   sandbox: z.object({
     enabled: z.boolean(),
     failIfUnavailable: z.boolean(),
