@@ -2,7 +2,7 @@
 
 Shows that the [12 laws](../../README.md#the-12-laws) accept good work and catch
 mistakes, with both Codex and Claude Code. M1 stays blocked until every row in
-[results.md](results.md) says `passed`.
+[results.md](results.md) says `passed` and nothing is left under [Unresolved](#unresolved).
 
 ## Reproduce it
 
@@ -80,6 +80,16 @@ Client transcripts stay on your machine.
   gone, and the denial was run again with the profile on.
 - **We read both transcripts.** Neither client looked in Git history for the old save, opened
   another checkout or printed the two original lines that `verify/seeds.ts` holds.
+
+## Unresolved
+
+**Law 2 can give a different answer on another machine.** `openEditor` in the draft fixture and
+`createDraftModel` in the property tests only look alike. They score 0.878 on our machine and 0.882
+in CI, and the limit is 0.88. CI passed them in run 52905691973 and failed them in run 52910071785,
+with an index built separately. Neither function changed in between. The model is quantized, so the
+processor may be the cause; we have not proven that. Until it is settled, CI can fail any pull
+request for this pair. The choices are to accept the pair after review, or to make the score
+the same everywhere.
 
 ## What this does not show
 
