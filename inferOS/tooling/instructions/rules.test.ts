@@ -3,7 +3,7 @@ import { withEdits } from './repository.ts'
 import { checkInstructions, guideCommands, type Files } from './rules.ts'
 
 const SECTIONS = '## Where to edit\n## Checks\n## Protected files\n## When to stop\n'
-const GUIDE = '# Guide\n\n## Checks\n\n```sh\npnpm test:it   # tests\npnpm lint:it\n```\n\n## Next\n'
+const GUIDE = '# Guide\n\n## Checks\n\n```sh\npnpm test:it   # tests\npnpm lint:it\n```\n\n```sh\npnpm lint-all\n```\n\n## Next\n'
 const GOOD: Record<string, string> = {
   'AGENTS.md': 'Read `inferOS/AGENTS.md`. The kernel has `packages/kernel/AGENTS.md`.\n',
   'packages/kernel/AGENTS.md': 'Kernel rules.\n',
@@ -59,6 +59,14 @@ describe('checkInstructions', () => {
     expect(problems(entry(text))).toEqual(['inferOS/AGENTS.md:7 command-outside-guide'])
   })
 
+  it.each(['pnpm test:it   # again', 'pnpm lint-all'])('rejects a copy of a shared command in a doc: %s', (command) => {
+    expect(doc(`one\n\`\`\`sh\n${command}\n\`\`\`\n`)).toEqual(['inferOS/docs/a.md:3 command-outside-guide'])
+  })
+
+  it('allows a doc to mention a shared command or run it with other arguments', () => {
+    expect(doc('Run `pnpm test:it`.\n```sh\npnpm test:it libs/a\n```\n')).toEqual([])
+  })
+
   it('finds an upstream guide that is named but gone', () => {
     expect(problems({ 'packages/kernel/AGENTS.md': null })).toEqual(['AGENTS.md:1 broken-link'])
   })
@@ -92,7 +100,10 @@ describe('links', () => {
 
 describe('guideCommands', () => {
   it('reads the commands without their comments', () => {
-    expect(guideCommands(GUIDE)).toEqual(['pnpm test:it', 'pnpm lint:it'])
+    expect(guideCommands(GUIDE)).toEqual({
+      fork: ['pnpm test:it', 'pnpm lint:it'],
+      all: ['pnpm test:it', 'pnpm lint:it', 'pnpm lint-all'],
+    })
   })
 
   it('throws, not passes, when there are none', () => {

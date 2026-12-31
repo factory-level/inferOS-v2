@@ -26,6 +26,15 @@ node inferOS/tooling/instructions/check.ts    # short instruction files, working
 
 If a check cannot run, say so. That is not a pass.
 
+Those are enough for a change inside `inferOS/`; CI checks the whole repo on your pull
+request. If you changed anything outside `inferOS/`, also run upstream's checks, as the
+root `AGENTS.md` asks:
+
+```sh
+pnpm lint        # lint, script types, generated configs, build and type checks
+pnpm test        # every test, cached
+```
+
 ## Try a client
 
 The [sample change](../libs/client-sample/SPEC.md) is a small task for proving a
@@ -109,8 +118,8 @@ have to sit outside the clients, because their controls differ.
   `inferOS/AGENTS.md`.
 - **Upstream's `AGENTS.md` files** stay as they are, apart from our one line in the root.
 
-The instructions check enforces the size limits, imports, links and the ban on
-commands in entry files. To watch it catch mistakes, run
+The instructions check enforces the size limits, imports and links. It also fails on any
+command in an entry file, and on a copy of the commands above in another doc's code block. To watch it catch mistakes, run
 `node inferOS/tooling/instructions/demo.ts`. The [cold-start walkthrough](cold-start.md)
 shows whether each client finds the rules.
 

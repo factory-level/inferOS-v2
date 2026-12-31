@@ -24,7 +24,7 @@ try {
   const [client = '', folder = '.'] = process.argv.slice(2)
   const args = CLIENTS[client]
   if (args === undefined) throw new Error('usage: cold-start.ts <claude|codex> [start folder]')
-  const commands = guideCommands(readFileSync(GUIDE, 'utf8'))
+  const commands = guideCommands(readFileSync(GUIDE, 'utf8')).fork
 
   const run = spawnSync(client, args, {
     cwd: resolve(folder),

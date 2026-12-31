@@ -17,10 +17,12 @@ interface Mistake {
 try {
   const files = repositoryFiles('.')
   const entry = files.read(ENTRY)
-  const [command = ''] = guideCommands(files.read(GUIDE))
+  const [command = ''] = guideCommands(files.read(GUIDE)).fork
   const mistakes: Mistake[] = [
     { title: 'copy a shared command into the entry file', rule: 'command-outside-guide',
       edits: { [ENTRY]: `${entry}\nRun \`${command}\`.\n` } },
+    { title: 'list the checks again in another doc', rule: 'command-outside-guide',
+      edits: { 'inferOS/docs/checks.md': `# Checks\n\n\`\`\`sh\n${command}\n\`\`\`\n` } },
     { title: 'give Claude Code its own copy of the rules', rule: 'claude-copy',
       edits: { 'inferOS/CLAUDE.md': entry } },
     { title: 'let the entry file grow into a handbook', rule: 'too-long',

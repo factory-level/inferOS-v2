@@ -49,16 +49,21 @@ export function checkInstructions(files: Files): Finding[] {
     ...entries.flatMap((path) => findCommands(path, files.read(path))),
     ...checkClaudeFiles(files, entries),
     ...inFork.flatMap((path) => [...findBrokenLinks(files, path), ...findMissingScripts(files, path)]),
+    ...findCopiedCommands(files, inFork.filter((path) => path !== GUIDE && !entries.includes(path))),
   ]
 }
 
-/** The shared check commands, read from the guide so that nothing else has to repeat them. */
-export function guideCommands(guide: string): string[] {
+/**
+ * The commands under "Checks" in the guide, so that nothing else has to repeat them. `fork` is the
+ * first block, for every change; `all` adds the blocks after it.
+ */
+export function guideCommands(guide: string): { fork: string[]; all: string[] } {
   const section = /^## Checks$([\s\S]*?)(?=^## |(?![\s\S]))/m.exec(guide)?.[1] ?? ''
-  const block = /^```sh$([\s\S]*?)^```$/m.exec(section)?.[1] ?? ''
-  const commands = block.split('\n').map((line) => line.replace(/\s+#.*$/, '').trim()).filter(Boolean)
-  if (commands.length === 0) throw new Error(`${GUIDE} lists no commands under "Checks"`)
-  return commands
+  const blocks = [...section.matchAll(/^```sh$([\s\S]*?)^```$/gm)].map(([, block = '']) =>
+    block.split('\n').map(withoutComment).filter(Boolean))
+  const [fork = []] = blocks
+  if (fork.length === 0) throw new Error(`${GUIDE} lists no commands under "Checks"`)
+  return { fork, all: blocks.flat() }
 }
 
 function checkRoot(files: Files): Finding[] {
@@ -127,6 +132,18 @@ function findCommands(path: string, text: string): Finding[] {
       ? [finding(path, index + 1, 'command-outside-guide', `move it to ${GUIDE} and link there`)]
       : [])
 }
+
+/** Finds whole lines that repeat a shared command. Its use with other arguments is not a copy. */
+function findCopiedCommands(files: Files, docs: readonly string[]): Finding[] {
+  if (!files.paths.has(GUIDE)) return []
+  const shared = new Set(guideCommands(files.read(GUIDE)).all)
+  return docs.flatMap((path) => files.read(path).split('\n').flatMap((line, index) =>
+    shared.has(withoutComment(line))
+      ? [finding(path, index + 1, 'command-outside-guide', `link to ${GUIDE} instead`)]
+      : []))
+}
+
+const withoutComment = (line: string): string => line.replace(/\s+#.*$/, '').trim()
 
 function findMissingScripts(files: Files, path: string): Finding[] {
   return matches(files.read(path), SCRIPT)
