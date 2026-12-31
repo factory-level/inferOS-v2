@@ -17,6 +17,12 @@ Dependencies point inward: `apps → infra → domains → libs`.
 A layer may import anything further in, never further out. Only `infra/` and
 `apps/` may import upstream code.
 
+## Upstream
+
+- [`upstream.json`](upstream.json): the upstream commit we are built on
+- [Syncing with upstream](docs/upstream-sync.md): review, merge and back out updates
+- [Extension points](docs/extension-points.md): where fork changes may touch upstream
+
 ## The 12 laws
 
 AI writes much of the code here, so the repo has to catch its mistakes. Each law
