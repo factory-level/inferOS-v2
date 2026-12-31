@@ -5,6 +5,7 @@ import {
   draft,
   saveDraftInput,
   type Drafts,
+  type DraftsOptions,
   type DraftStore,
   type DraftTransaction,
 } from '../../domains/drafts/adapter.ts'
@@ -33,8 +34,8 @@ export function openDraftDatabase(path: string): DatabaseSync {
   return db
 }
 
-export function createSqliteDrafts(db: DatabaseSync): Drafts {
-  return createDrafts(createSqliteDraftStore(db))
+export function createSqliteDrafts(db: DatabaseSync, options: DraftsOptions): Drafts {
+  return createDrafts(createSqliteDraftStore(db), options)
 }
 
 export function createSqliteDraftStore(db: DatabaseSync): DraftStore {
