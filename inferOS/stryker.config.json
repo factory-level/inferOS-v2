@@ -1,0 +1,10 @@
+{
+  "$schema": "./node_modules/@stryker-mutator/core/schema/stryker-schema.json",
+  "mutate": ["domains/drafts/save.ts", "domains/drafts/types.ts"],
+  "plugins": ["@stryker-mutator/vitest-runner"],
+  "testRunner": "vitest",
+  "vitest": { "configFile": "tooling/test-the-tests/vitest.mutation.config.ts" },
+  "reporters": ["json"],
+  "jsonReporter": { "fileName": "reports/mutation/drafts.json" },
+  "concurrency": 2
+}
