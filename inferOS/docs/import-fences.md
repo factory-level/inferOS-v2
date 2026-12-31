@@ -5,9 +5,11 @@ This is law 03, `inferOS-workflow-03-import-fences`. It has two checks. Both exi
 
 ## Imports
 
+The command is in the [development guide](development.md#checks). To watch it pass and
+fail on a throwaway repo:
+
 ```sh
-node inferOS/tooling/import-fences/cli.ts     # check the repo
-node inferOS/tooling/import-fences/demo.ts    # watch it pass and fail on a throwaway repo
+node inferOS/tooling/import-fences/demo.ts
 ```
 
 | Code in | May import from the fork | May import from packages |
@@ -30,7 +32,7 @@ node inferOS/tooling/import-fences/demo.ts    # watch it pass and fail on a thro
   tell what it loads.
 
 `pnpm lint:check` reports the same problems in `inferOS/`. A lint-disable comment can
-silence lint but not the command above.
+silence lint but not that command.
 
 **Exceptions** go in `inferOS/tooling/import-fences/exceptions.ts`. Each covers one
 import in one file and gives a reason. An entry that matches nothing fails, so old
