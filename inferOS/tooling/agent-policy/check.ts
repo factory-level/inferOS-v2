@@ -13,7 +13,12 @@ const hookGroups = z.array(z.object({
   hooks: z.array(z.object({ args: z.array(z.string()).optional(), onFailure: z.string().optional() })),
 }))
 const claudeSettings = z.object({
-  permissions: z.object({ allow: z.array(z.string()), ask: z.array(z.string()), deny: z.array(z.string()) }),
+  permissions: z.object({
+    disableBypassPermissionsMode: z.string().optional(),
+    allow: z.array(z.string()),
+    ask: z.array(z.string()),
+    deny: z.array(z.string()),
+  }),
   sandbox: z.object({
     enabled: z.boolean(),
     failIfUnavailable: z.boolean(),
@@ -63,6 +68,8 @@ export function findGaps(
   for (const path of list.upstream) {
     need(permissions.ask.includes(`Edit(/${path})`), `Claude Code edits ${path} without asking`)
   }
+  need(permissions.disableBypassPermissionsMode === 'disable', 'Claude Code can skip approvals')
+  need(codex.has('approvals_reviewer = "user"'), 'Codex can approve its own requests')
   need(sandbox.enabled && sandbox.failIfUnavailable, 'Claude Code can run without its sandbox')
   need(permissions.ask.includes('Bash(dangerouslyDisableSandbox:true)'),
     'Claude Code can leave its sandbox without asking')

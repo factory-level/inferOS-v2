@@ -89,9 +89,12 @@ it('finds no gap in the real settings, and one for each limit removed', () => {
   const weaker = claude()
   weaker.permissions.deny = weaker.permissions.deny.filter((rule) => rule !== 'Edit(.github/**)')
   weaker.sandbox.enabled = false
-  expect(findGaps(list, weaker, codex.replace('"~/.ssh" = "deny"', '').replace('network_proxy = true', ''), '{}')).toEqual([
+  delete weaker.permissions.disableBypassPermissionsMode
+  expect(findGaps(list, weaker, codex.replace('"~/.ssh" = "deny"', '').replace('network_proxy = true', '').replace('"user"', '"auto_review"'), '{}')).toEqual([
     'Codex can read ~/.ssh',
     'Claude Code can edit .github/**',
+    'Claude Code can skip approvals',
+    'Codex can approve its own requests',
     'Claude Code can run without its sandbox',
     'Codex has network access',
     'Codex does not run the policy hook',
