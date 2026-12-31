@@ -52,6 +52,7 @@ name, so ours are easy to tell apart from upstream's.
 5. **`inferOS-workflow-05-deep-interfaces`**
    **Deep interfaces.** Hide multi-step work behind one simple, typed operation.
    Callers never have to know the order of the steps. (FAC-499)
+   Example: [saving a draft](docs/save-draft.md).
 6. **`inferOS-workflow-06-regenerate`**
    **Never hand-edit generated code.** Fix the spec and regenerate. This covers
    files marked as generated, not everything an agent touches. (FAC-500)

@@ -1,0 +1,76 @@
+import { describe, expect, it } from 'vitest'
+import type { Drafts } from '../../domains/drafts/index.ts'
+import { createMemoryDrafts } from '../../infra/drafts/memory.ts'
+import { createSqliteDrafts, openDraftDatabase } from '../../infra/drafts/sqlite.ts'
+import { openEditor } from './editor.ts'
+import { importDrafts } from './import.ts'
+
+const implementations: { name: string; open: () => Drafts }[] = [
+  { name: 'memory', open: createMemoryDrafts },
+  { name: 'sqlite', open: () => createSqliteDrafts(openDraftDatabase(':memory:')) },
+]
+
+const keys = (prefix: string) => {
+  let count = 0
+  return () => `${prefix}-${(count += 1)}`
+}
+
+describe.each(implementations)('callers on $name', ({ open }) => {
+  it('lets the editor save, notice another change, reload and save again', async () => {
+    const drafts = open()
+    const mine = openEditor(drafts, 'notes', keys('mine'))
+    const theirs = openEditor(drafts, 'notes', keys('theirs'))
+
+    expect(await mine.save('Notes', 'one')).toBe('saved')
+    expect(await mine.save('  ', 'one')).toBe('not valid')
+    await theirs.reload()
+    expect(await theirs.save('Notes', 'two')).toBe('saved')
+    expect(await mine.save('Notes', 'three')).toBe('changed elsewhere')
+    expect(await mine.reload()).toMatchObject({ revision: 2, body: 'two' })
+    expect(await mine.save('Notes', 'three')).toBe('saved')
+    expect(await drafts.loadDraft('notes')).toMatchObject({ revision: 3, body: 'three' })
+  })
+
+  it('lets the editor retry when the answer to a save was lost', async () => {
+    const drafts = open()
+    let loseAnswer = true
+    const flaky: Drafts = {
+      ...drafts,
+      async saveDraft(input) {
+        const result = await drafts.saveDraft(input)
+        if (loseAnswer) {
+          loseAnswer = false
+          throw new Error('connection lost')
+        }
+        return result
+      },
+    }
+    const editor = openEditor(flaky, 'notes', keys('edit'))
+
+    await expect(editor.save('Notes', 'one')).rejects.toThrow('connection lost')
+    expect(await editor.save('Notes', 'one')).toBe('saved')
+    expect(await drafts.loadDraft('notes')).toMatchObject({ revision: 1, body: 'one' })
+  })
+
+  it('lets the import run twice and leaves existing drafts alone', async () => {
+    const drafts = open()
+    await openEditor(drafts, 'notes', keys('edit')).save('Notes', 'mine')
+    const file = JSON.stringify([
+      { id: 'notes', title: 'Notes', text: 'imported' },
+      { id: 'plan', title: 'Plan', text: 'imported' },
+      { id: 'untitled', title: '', text: 'imported' },
+    ])
+    const expected = {
+      imported: ['plan'],
+      skipped: [
+        { id: 'notes', reason: 'stale_revision' },
+        { id: 'untitled', reason: 'invalid_payload' },
+      ],
+    }
+
+    expect(await importDrafts(drafts, 'batch-1', file)).toEqual(expected)
+    expect(await importDrafts(drafts, 'batch-1', file)).toEqual(expected)
+    expect(await drafts.loadDraft('notes')).toMatchObject({ revision: 1, body: 'mine' })
+    expect(await drafts.loadDraft('plan')).toMatchObject({ revision: 1, body: 'imported' })
+  })
+})
