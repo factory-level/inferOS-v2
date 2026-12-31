@@ -13,9 +13,15 @@ Dependencies point inward: `apps → infra → domains → libs`.
 - `domains/`: business rules and the interfaces they need
 - `libs/`: small, pure helpers
 - `docs/`: specs and engineering rules
+- `tooling/`: shared developer scripts, outside the four layers
 
 A layer may import anything further in, never further out. Only `infra/` and
 `apps/` may import upstream code.
+
+## Develop
+
+- [Local development](docs/local-development.md): set up, run, test and compare with
+  the reviewed baseline
 
 ## Upstream
 
