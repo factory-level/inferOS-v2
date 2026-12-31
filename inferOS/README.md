@@ -54,6 +54,7 @@ name, so ours are easy to tell apart from upstream's.
    **Test the tests.** Use property tests to find breaking inputs and keep those
    inputs as regressions. Use mutation tests to prove the tests can fail. Tests
    never share calculation helpers with the code they check. (FAC-501)
+   Guide: [testing the tests](docs/test-the-tests.md).
 8. **`inferOS-workflow-08-acceptance-tests`**
    **Critical requirements are tests.** If breaking it would be serious, it gets
    an ID and an acceptance test, not just a line in a spec. (FAC-502)
