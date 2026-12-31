@@ -17,7 +17,8 @@ first of these that works, and keep the edit to the few lines needed.
 
 - **`pnpm-workspace.yaml`**: globs for packages under `inferOS/`. This also
   changes `pnpm-lock.yaml`; after a sync conflict, regenerate the lockfile.
-- **`vite.config.ts`**: lint overrides scoped to `inferOS/**`.
+- **`vite.config.ts`**: our entry in `jsPlugins`, and lint overrides scoped to
+  `inferOS/**`.
 - **`package.json`**: one script per fork command.
 - **`AGENTS.md`**: one line pointing to our guide.
 

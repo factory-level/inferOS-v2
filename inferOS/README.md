@@ -39,7 +39,8 @@ name, so ours are easy to tell apart from upstream's.
    already have, so a renamed copy still gets caught. (FAC-496)
 3. **`inferOS-workflow-03-import-fences`**
    **Fence the agent in.** Imports that break the layout above fail. Agents can't
-   edit policy, CI or deployment files. (FAC-497)
+   edit policy, CI or deployment files. [How it works](docs/import-fences.md).
+   (FAC-497)
 4. **`inferOS-workflow-04-clean-tree`**
    **Start from a clean tree.** Commit your own work first and give each agent
    task its own worktree, so its changes can be thrown away safely. (FAC-498)
