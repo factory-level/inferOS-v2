@@ -10,6 +10,8 @@ export interface ContractSession {
   drafts: Drafts
   /** Makes the nth storage write from now fail, once. */
   failOnWrite(n: number): void
+  /** Stops allowing saves from now on. */
+  denySaves(): void
   /** Everything stored, for comparing before and after. */
   snapshot(): unknown
   close(): void
@@ -135,6 +137,16 @@ export const draftsContract: ContractCase[] = [
       for (const change of changes) {
         await assertNoWrite(session, { ...first, ...change }, conflict)
       }
+    },
+  },
+  {
+    name: 'a denied save writes nothing and cannot replay an earlier result',
+    async run(session) {
+      await session.drafts.saveDraft(first)
+      session.denySaves()
+      const denied: SaveDraftResult = { ok: false, error: { code: 'denied' } }
+      await assertNoWrite(session, second, denied)
+      await assertNoWrite(session, first, denied)
     },
   },
   {

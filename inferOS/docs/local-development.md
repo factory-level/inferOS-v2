@@ -52,10 +52,8 @@ Stop it with Ctrl-C in the first terminal. Local data stays in
 
 ## Check your work
 
-```sh
-pnpm lint        # lint, script types, generated configs, build and type checks
-pnpm test        # every test, cached
-```
+The [development guide](development.md#checks) lists the commands and says when to run
+which.
 
 Tests use fake vendors and a scripted model. The suites that call a real vendor
 skip themselves without credentials, and `pnpm evals`, which calls real models,

@@ -1,8 +1,14 @@
 import type { DraftStore, DraftTransaction } from './adapter.ts'
-import { saveDraftInput, type Drafts, type SaveDraftInput, type SaveDraftResult } from './types.ts'
+import {
+  saveDraftInput,
+  type Drafts,
+  type DraftsOptions,
+  type SaveDraftInput,
+  type SaveDraftResult,
+} from './types.ts'
 
 /** The drafts operations over any store. The order of the steps in a save lives only here. */
-export function createDrafts(store: DraftStore): Drafts {
+export function createDrafts(store: DraftStore, { maySave }: DraftsOptions): Drafts {
   return {
     async saveDraft(input) {
       const parsed = saveDraftInput.safeParse(input)
@@ -10,6 +16,8 @@ export function createDrafts(store: DraftStore): Drafts {
         const issues = parsed.error.issues.map(({ path, message }) => ({ path: path.join('.'), message }))
         return { ok: false, error: { code: 'invalid_payload', issues } }
       }
+      // Before the store is opened, so a denied caller cannot replay an earlier success.
+      if (!maySave(parsed.data.draftId)) return { ok: false, error: { code: 'denied' } }
       return store.transact((tx) => commitSave(tx, parsed.data))
     },
     async loadDraft(draftId) {
