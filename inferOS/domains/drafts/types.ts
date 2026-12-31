@@ -32,10 +32,20 @@ export type SaveDraftError =
   | { code: 'stale_revision'; currentRevision: number }
   /** This key already saved something different. Use a new key. */
   | { code: 'operation_conflict' }
+  /** The caller may not save this draft. Nothing was saved, and no earlier result is revealed. */
+  | { code: 'denied' }
 
 export type SaveDraftResult =
   | { ok: true; revision: number }
   | { ok: false; error: SaveDraftError }
+
+export interface DraftsOptions {
+  /** Whether the caller may save this draft. Asked on every save. */
+  maySave: (draftId: string) => boolean
+}
+
+/** A `maySave` for when every caller may save every draft. */
+export const allowAll = () => true
 
 export interface Drafts {
   /**

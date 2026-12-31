@@ -1,6 +1,6 @@
 This project is building a platform for "vibe coded" personal applications and AI agents that run inside a strong sandbox.
 
-Before working on the InferOS fork (`inferOS/`), read `inferOS/docs/development.md`.
+Before working on the InferOS fork (`inferOS/`), read `inferOS/AGENTS.md`.
 
 The following files are commonly important to reference:
 
