@@ -20,7 +20,7 @@ export interface CiCase {
   commit: string
   /** The conclusion each check must have reached. */
   checks: Readonly<Record<string, 'success' | 'failure'>>
-  /** The run whose log must hold each of `shows`. */
+  /** The run that counts, whose log must hold each of `shows`. Another pull request can check the same commit. */
   log?: { run: number; shows: readonly string[] }
 }
 
@@ -51,11 +51,12 @@ export const CI_CASES: readonly CiCase[] = [
   {
     id: 'ci-clean', issue: 'FAC-505', title: 'The whole pipeline passes in CI on clean code',
     pullRequest: 17, commit: '6084573055039e58f941108120e824259b99009c', checks: { [PIPELINE]: 'success' },
+    log: { run: 52905691973, shows: ['inferOS checks: pass. 19 passed, 0 failed, 0 did not run'] },
   },
 ]
 
 const checkRuns = z.object({
-  check_runs: z.array(z.object({ name: z.string(), status: z.string(), conclusion: z.string().nullable() })),
+  check_runs: z.array(z.object({ name: z.string(), html_url: z.string(), status: z.string(), conclusion: z.string().nullable() })),
 })
 
 async function gh(...args: string[]): Promise<string> {
@@ -70,7 +71,8 @@ export async function readCiCase(item: CiCase, say: Say): Promise<Omit<RunRecord
   say(`\n${item.title}\n  ${url}, commit ${item.commit.slice(0, 9)}`)
   const answer: unknown = JSON.parse(await gh('api', `repos/${REPOSITORY}/commits/${item.commit}/check-runs?per_page=100`))
   const runs = checkRuns.parse(answer).check_runs
-  // A push and a pull request can each start the same check. All of them have to agree.
+    .filter(({ html_url }) => item.log === undefined || html_url.includes(`/runs/${item.log.run}/`))
+  // Without a cited run, every run of the check has to agree.
   const found = Object.entries(item.checks).map(([name, expected]) => {
     const answers = runs.filter((run) => run.name === name)
       .map(({ status, conclusion }) => (status === 'completed' ? conclusion ?? 'none' : status))
