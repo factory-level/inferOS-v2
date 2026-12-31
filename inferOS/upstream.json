@@ -1,0 +1,7 @@
+{
+  "repository": "https://github.com/cloudflare/cloudflare-os",
+  "branch": "main",
+  "commit": "f348329877d85e98087aa80f5ff984f1d20b2b67",
+  "committedAt": "2026-12-24T15:50:56Z",
+  "license": "Apache-2.0"
+}
