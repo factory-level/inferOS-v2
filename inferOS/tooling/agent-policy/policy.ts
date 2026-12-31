@@ -1,7 +1,8 @@
 import { existsSync, readFileSync, realpathSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { basename, dirname, isAbsolute, join, matchesGlob, relative, resolve } from 'node:path'
-import { readPatch } from './edits.ts'
+import { findProtectedEdits, protectedBy } from '../protected-files/protected.ts'
+import { readPatch, type ProposedEdit } from './edits.ts'
 import { parseObject } from './json.ts'
 import { readShell, type ShellCommand } from './shell.ts'
 
@@ -10,7 +11,8 @@ export type Decision = 'allow' | 'ask' | 'deny'
 
 /** A tool call, reduced to what the policy looks at. */
 export type Action =
-  | { kind: 'read' | 'edit'; paths: string[] }
+  | { kind: 'read'; paths: string[] }
+  | { kind: 'edit'; edits: ProposedEdit[] }
   | { kind: 'shell'; command: string; unsandboxed: boolean }
   | { kind: 'service'; tool: string; paths: string[]; input: string }
 
@@ -49,6 +51,8 @@ export function loadProtectedPaths(file = join(import.meta.dirname, 'protected-p
 export const REASONS: Record<string, string> = {
   'secret-read': 'This file can hold secrets. Agents may not open it.',
   'protected-edit': 'Only a person may change agent policy, CI or deployment files. Describe the change you need instead.',
+  'reviewed-edit': 'This file decides how other changes are judged. A person has to approve the edit, here and on the pull request.',
+  'mutation-opt-out': 'A new "Stryker disable" comment hides code from mutation tests. A person has to approve it.',
   'upstream-edit': 'Upstream code stays untouched. Put the change in inferOS/, or ask the user to approve it.',
   deploy: 'Agents may not deploy. Ask the user to run it.',
   'approval-label': 'Only the user may approve a protected change.',
@@ -84,13 +88,22 @@ export function decide(
     read(path)
     const area = editArea(path, cwd, list)
     if (area === 'protected') deny('protected-edit')
+    else if (area === 'reviewed') (client === 'codex' ? deny : ask)('reviewed-edit')
     // Builds write into packages/, so shell writes there are left to the clean-diff check in CI.
     else if (area === 'upstream' && !byShell) (client === 'codex' ? deny : ask)('upstream-edit')
   }
 
+  const editAll = (edits: ProposedEdit[]) => {
+    edits.forEach(({ path }) => edit(path, false))
+    const contents = edits.map(({ path, before = '', after = '' }) => ({ path, before, after }))
+    if (findProtectedEdits(contents).some(({ rule }) => rule === 'mutation-opt-out')) {
+      (client === 'codex' ? deny : ask)('mutation-opt-out')
+    }
+  }
+
   if (action.kind === 'shell') {
     if (action.unsandboxed) ask('outside-sandbox')
-    readPatch(action.command).forEach(({ path }) => edit(path, false))
+    editAll(readPatch(action.command))
     for (const command of readShell(action.command)) {
       command.writes.forEach((path) => edit(path, true))
       writtenArgs(command).forEach((path) => edit(path, true))
@@ -101,8 +114,10 @@ export function decide(
     action.paths.forEach(read)
     if (DEPLOY_TOOL.test(action.tool)) deny('deploy')
     if (action.input.includes(APPROVAL_LABEL)) deny('approval-label')
+  } else if (action.kind === 'edit') {
+    editAll(action.edits)
   } else {
-    action.paths.forEach((path) => (action.kind === 'read' ? read(path) : edit(path, false)))
+    action.paths.forEach(read)
   }
   return verdicts.find(({ decision }) => decision === 'deny') ?? verdicts[0]
     ?? { decision: 'allow', rule: 'none' }
@@ -191,12 +206,14 @@ function isSecret(path: string, cwd: string, list: ProtectedPaths): boolean {
   })
 }
 
-function editArea(path: string, cwd: string, list: ProtectedPaths): 'protected' | 'upstream' | undefined {
+function editArea(path: string, cwd: string, list: ProtectedPaths): 'protected' | 'reviewed' | 'upstream' | undefined {
   if (path === '' || path.includes('\0') || path.length > 4096) return undefined
   const inRepo = spellings(path, cwd).flatMap((full) => {
     const root = checkoutOf(full)
     return root === undefined ? [] : [relative(root, full)]
   })
   if (inRepo.some((file) => matches(file, list.protected))) return 'protected'
+  // CI checks this same list on every pull request.
+  if (inRepo.some((file) => protectedBy(file) !== undefined)) return 'reviewed'
   return inRepo.some((file) => matches(file, list.upstream)) ? 'upstream' : undefined
 }

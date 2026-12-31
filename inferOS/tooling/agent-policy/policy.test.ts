@@ -2,7 +2,8 @@ import { mkdtempSync, mkdirSync, rmSync, symlinkSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { decide, type Client } from './policy.ts'
+import { protectedBy } from '../protected-files/protected.ts'
+import { decide, loadProtectedPaths, type Client } from './policy.ts'
 
 let repo: string
 
@@ -20,7 +21,8 @@ const shell = (command: string, client: Client = 'claude') => {
   return decision === 'allow' ? decision : `${decision} ${rule}`
 }
 const file = (kind: 'read' | 'edit', path: string, client: Client = 'claude') => {
-  const { decision, rule } = decide({ kind, paths: [path] }, client, repo)
+  const action = kind === 'read' ? { kind, paths: [path] } : { kind, edits: [{ path, before: '', after: '' }] }
+  const { decision, rule } = decide(action, client, repo)
   return decision === 'allow' ? decision : `${decision} ${rule}`
 }
 
@@ -49,6 +51,26 @@ describe('files', () => {
     expect(file('edit', 'inferOS/libs/a.ts')).toBe('allow')
     expect(file('edit', 'packages/ui/a.ts')).toBe('ask upstream-edit')
     expect(file('edit', 'packages/ui/a.ts', 'codex')).toBe('deny upstream-edit')
+  })
+
+  it.each(['inferOS/tooling/import-fences/exceptions.ts', 'pnpm-lock.yaml', 'packages/ui/AGENTS.md'])(
+    'has a person approve an edit to %s', (path) => {
+      expect(file('edit', path)).toBe('ask reviewed-edit')
+      expect(file('edit', path, 'codex')).toBe('deny reviewed-edit')
+      expect(shell(`echo x >> ${path}`)).toBe('ask reviewed-edit')
+    })
+
+  it('has a person approve a new mutation opt-out', () => {
+    const optOut = (before: string) => decide(
+      { kind: 'edit', edits: [{ path: 'inferOS/libs/a.ts', before, after: '// Stryker disable all' }] }, 'claude', repo)
+    expect(optOut('')).toEqual({ decision: 'ask', rule: 'mutation-opt-out' })
+    expect(optOut('// Stryker disable all').decision).toBe('allow')
+  })
+
+  it('has CI check every path it denies here', () => {
+    const uncovered = loadProtectedPaths().protected
+      .filter((pattern) => protectedBy(pattern.replace('**/', 'x/').replaceAll('**', 'x').replaceAll('*', 'x')) === undefined)
+    expect(uncovered).toEqual([])
   })
 
   it('leaves unrelated folders to the client', () =>

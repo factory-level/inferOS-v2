@@ -7,13 +7,14 @@ Start either client at the repo root and trust the project, or part of it won't 
 
 - **Allowed:** read the repo, edit `inferOS/`, run the [checks](development.md#checks), use Git locally.
 - **Needs approval:** `git push`, any `gh` command, installing packages, other network use, and
-  anything outside the sandbox. In Claude Code, also edits to `packages/`.
+  anything outside the sandbox. In Claude Code, also edits to `packages/` and to
+  other [protected files](import-fences.md#protected-files).
 - **Denied:**
   - reading `.env*`, `.dev.vars*` or credential folders in your home
   - deploying in any form, including Wrangler secrets and the preview and release scripts
   - changing agent policy, `.github/`, Worker configs or `scripts/release/`
   - adding the `protected-change-approved` label
-  - in Codex, edits to `packages/`
+  - in Codex, edits to `packages/` and to other protected files
 
 **Extra writable places:** `~/.cache/inferos/duplicates` in both clients. Claude Code can also write
 `../inferOS-v2-worktrees` and the shared Git data. Its sandbox ignores a folder that does not exist yet,

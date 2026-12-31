@@ -12,12 +12,14 @@ first of these that works, and keep the edit to the few lines needed.
 - **New files in `.github/workflows/`**: add ours beside upstream's, with an
   `inferOS-workflow-` prefix. Checks for a law use its ID from the
   [README](../README.md#the-12-laws).
+- **`Makefile`**: `make check` and `make check-fast`. Upstream has no Makefile.
 
 ## Small edits to upstream files
 
 - **`pnpm-workspace.yaml`**: globs for packages under `inferOS/`. This also
   changes `pnpm-lock.yaml`; after a sync conflict, regenerate the lockfile.
-- **`vite.config.ts`**: lint overrides scoped to `inferOS/**`.
+- **`vite.config.ts`**: our entry in `jsPlugins`, and lint overrides scoped to
+  `inferOS/**`.
 - **`package.json`**: one script per fork command.
 - **`AGENTS.md`**: one line pointing to our guide.
 - **`.gitignore`**: personal coding-client files.

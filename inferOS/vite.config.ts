@@ -1,11 +1,12 @@
-// Vite+ tasks. Tasks and scripts cannot share a name, so package.json declares neither name.
-import { withVitestTask } from '@gadgets/scripts/vitest-task'
-
-export default withVitestTask({
+/**
+ * Vite+ tasks. There is no `test` task on purpose: upstream's CI would run it in one job with its own
+ * browser tests. inferOS-workflow-11-one-pipeline runs our tests on every pull request instead.
+ */
+export default {
   run: {
     tasks: {
       // A pure type check: the root tsconfig sets `noEmit`.
       build: { command: 'tsc' },
     },
   },
-}, 'vitest run')
+}
