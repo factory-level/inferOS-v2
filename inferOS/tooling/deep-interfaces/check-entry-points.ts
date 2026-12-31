@@ -2,7 +2,6 @@
 // Outside code may use a domain only through its public files:
 //   index.ts     anyone
 //   adapter.ts   infra/
-//   contract.ts  tests
 // Exits 0 when clean, 1 on a violation, 2 when it could not run.
 import { readdirSync, readFileSync } from 'node:fs'
 import { dirname, join, relative, resolve, sep } from 'node:path'
@@ -46,8 +45,7 @@ function isAllowed(file: string, imported: string): boolean {
   if (file.startsWith(`domains/${domain}/`)) return true
   const entry = inside.replace(/\.[cm]?[jt]s$/, '')
   if (entry === 'index') return true
-  if (entry === 'adapter') return file.startsWith('infra/')
-  return entry === 'contract' && /\.test\.[jt]sx?$/.test(file)
+  return entry === 'adapter' && file.startsWith('infra/')
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

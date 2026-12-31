@@ -1,4 +1,4 @@
-import type { ContractSession } from '../../domains/drafts/contract.ts'
+import type { ContractSession } from './contract.ts'
 import {
   createDrafts,
   type Drafts,

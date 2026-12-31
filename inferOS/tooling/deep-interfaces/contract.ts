@@ -3,7 +3,7 @@
  * values are written out by hand; nothing here calls the code that computes them.
  */
 import assert from 'node:assert/strict'
-import type { Drafts, SaveDraftInput, SaveDraftResult } from './index.ts'
+import type { Drafts, SaveDraftInput, SaveDraftResult } from '../../domains/drafts/index.ts'
 
 /** One fresh, empty implementation under test. */
 export interface ContractSession {

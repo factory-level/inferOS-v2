@@ -1,4 +1,4 @@
-import { draftsContract, type ContractSession } from '../../domains/drafts/contract.ts'
+import { draftsContract, type ContractSession } from './contract.ts'
 
 export interface CaseResult {
   name: string

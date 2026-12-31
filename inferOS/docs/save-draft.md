@@ -3,7 +3,7 @@
 The worked example for law 5, deep interfaces (`inferOS-workflow-05-deep-interfaces`).
 Saving takes several steps that must happen in order. Callers see one operation.
 Other M0 issues build on this contract, so change it only on purpose, here and in
-[`contract.ts`](../domains/drafts/contract.ts) together.
+[`contract.ts`](../tooling/deep-interfaces/contract.ts) together.
 
 ## Use it
 
@@ -48,10 +48,10 @@ bodies are at most 100,000.
 - `domains/drafts/`
   - `index.ts`: for callers
   - `adapter.ts`: for storage adapters in `infra/`
-  - `contract.ts`: the behavior every implementation must show, for tests
   - `save.ts`, `types.ts`: private
 - `infra/drafts/`: the in-memory and SQLite stores
 - `apps/draft-fixture/`: two callers, an editor and a batch import
+- `tooling/deep-interfaces/contract.ts`: the behavior every implementation must show
 
 To add a store, implement `DraftStore` from `adapter.ts`, then add it to
 [`subjects.ts`](../tooling/deep-interfaces/subjects.ts) so the contract runs against it.
