@@ -47,6 +47,11 @@ export function readFindings(output: string): { findings: string[]; omitted: num
   }
 }
 
+/** Lines a stage marks with `note: ` for a person to see even when it passes. */
+export function readNotes(output: string): string[] {
+  return linesOf(output).filter((line) => line.startsWith('note: ')).slice(0, SHOWN_LINES).map(tidy)
+}
+
 /** The line that best says why a stage reached no verdict. */
 export function readReason(output: string): string {
   const lines = linesOf(output)

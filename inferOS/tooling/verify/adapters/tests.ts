@@ -43,7 +43,8 @@ export async function check(root: string): Promise<string[]> {
   try {
     const file = join(scratch, 'report.json')
     const result = runInstalled(
-      root, 'inferOS', 'vitest', ['run', '--reporter=json', `--outputFile=${file}`], join(root, 'inferOS'))
+      root, 'inferOS', { name: 'vitest', bin: 'vitest' },
+      ['run', '--reporter=json', `--outputFile=${file}`], join(root, 'inferOS'))
     let text: string
     try {
       text = readFileSync(file, 'utf8')

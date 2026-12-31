@@ -1,6 +1,6 @@
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
-import { readFindings, readReason } from './findings.ts'
+import { readFindings, readNotes, readReason } from './findings.ts'
 import { type ProcessResult, runNode } from './process.ts'
 import type { ReadyStage, Stage, StageContext } from './stages.ts'
 
@@ -19,6 +19,8 @@ export interface StageResult {
   milliseconds: number
   /** Scrubbed lines that say what is wrong. Empty when it passed. */
   findings: string[]
+  /** Scrubbed lines a person should see although the stage passed. */
+  notes: string[]
   omittedFindings: number
 }
 
@@ -26,8 +28,8 @@ export interface RunOptions {
   root: string
   context: StageContext
   concurrency: number
-  signal?: AbortSignal
-  onResult?: (result: StageResult) => void
+  signal?: AbortSignal | undefined
+  onResult?: ((result: StageResult) => void) | undefined
 }
 
 const isReady = (stage: Stage): stage is ReadyStage => 'command' in stage
@@ -39,24 +41,29 @@ export function overallStatus(results: readonly StageResult[]): Status {
   return 'passed'
 }
 
-function readResult(result: ProcessResult, timeoutSeconds: number): Pick<StageResult, 'status' | 'findings' | 'omittedFindings'> {
-  const incomplete = (reason: string) =>
-    ({ status: 'incomplete', findings: [reason], omittedFindings: 0 }) as const
-  if (result.timedOut) return incomplete(`stopped after ${timeoutSeconds} seconds`)
-  if (result.code === EXIT.passed) return { status: 'passed', findings: [], omittedFindings: 0 }
+type Reading = Pick<StageResult, 'status' | 'findings' | 'notes' | 'omittedFindings'>
+
+const noVerdict = (reason: string): Reading =>
+  ({ status: 'incomplete', findings: [reason], notes: [], omittedFindings: 0 })
+
+function readResult(result: ProcessResult, timeoutSeconds: number): Reading {
+  if (result.timedOut) return noVerdict(`stopped after ${timeoutSeconds} seconds`)
+  if (result.code === EXIT.passed) {
+    return { status: 'passed', findings: [], notes: readNotes(result.output), omittedFindings: 0 }
+  }
   if (result.code === EXIT.failed) {
     const { findings, omitted } = readFindings(result.output)
-    return { status: 'failed', findings, omittedFindings: omitted }
+    return { status: 'failed', findings, notes: [], omittedFindings: omitted }
   }
   const ending = result.code === null ? 'it was killed' : `exit ${result.code}`
-  return incomplete(`${ending}: ${readReason(result.output)}`)
+  return noVerdict(`${ending}: ${readReason(result.output)}`)
 }
 
 async function runStage(stage: Stage, { root, context, signal }: RunOptions): Promise<StageResult> {
   const base = {
-    id: stage.id, rule: `inferOS-workflow-${stage.law}`, exitCode: null, milliseconds: 0, omittedFindings: 0,
+    id: stage.id, rule: `inferOS-workflow-${stage.law}`, exitCode: null, milliseconds: 0,
   }
-  const incomplete = (reason: string): StageResult => ({ ...base, status: 'incomplete', findings: [reason] })
+  const incomplete = (reason: string): StageResult => ({ ...base, ...noVerdict(reason) })
   if (!isReady(stage)) return incomplete(`this check does not exist yet (${stage.waitingFor})`)
   const command = stage.command(context)
   // Node exits with 1 for a missing script, which would read as a violation.

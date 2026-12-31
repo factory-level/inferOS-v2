@@ -13,5 +13,5 @@ export function readDiagnostics(result: ToolResult): string[] {
 }
 
 export async function check(root: string): Promise<string[]> {
-  return readDiagnostics(runInstalled(root, 'inferOS', 'tsc', ['-p', 'inferOS', '--pretty', 'false']))
+  return readDiagnostics(runInstalled(root, 'inferOS', { name: 'typescript', bin: 'tsc' }, ['-p', 'inferOS', '--pretty', 'false']))
 }

@@ -49,7 +49,9 @@ jobs:
           key: inferos-duplicates-${{ hashFiles('inferOS/tooling/duplicates/src/models.ts') }}-${{ github.sha }}
           restore-keys: inferos-duplicates-${{ hashFiles('inferOS/tooling/duplicates/src/models.ts') }}-
 
+      # Until FAC-496 lands there is nothing to download, and its check reports that it did not run.
       - name: Download the duplicate model
+        if: ${{ hashFiles('inferOS/tooling/duplicates/src/models.ts') != '' }}
         run: node inferOS/tooling/duplicates/src/cli.ts download
 
       - name: Run every check

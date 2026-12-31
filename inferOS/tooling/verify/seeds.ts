@@ -10,6 +10,8 @@ export interface Seed {
   /** Must appear in what the stage reports. */
   names: string
   plant: (root: string) => void
+  /** Mistakes of one round are planted together, so they must not hide each other. */
+  round: 1 | 2 | 3
 }
 
 const write = (file: string, text: string) => (root: string) => {
@@ -51,48 +53,57 @@ snapshots:
 
 export const SEEDS: readonly Seed[] = [
   {
-    stage: 'types', mistake: 'a string where a number belongs', expected: 'failed', names: `${PLANTED}.ts:1 TS2322`,
-    plant: write(`${PLANTED}.ts`, "export const planted: number = 'text'\n"),
+    round: 1, stage: 'types', mistake: 'a string where a number belongs', expected: 'failed',
+    names: `${PLANTED}-type.ts:1 TS2322`,
+    plant: write(`${PLANTED}-type.ts`, "export const planted: number = 'text'\n"),
   },
   {
-    stage: 'strict-types', mistake: 'an any type', expected: 'failed', names: `${PLANTED}.ts:1`,
-    plant: write(`${PLANTED}.ts`, 'export const planted = (value: any): string => String(value)\n'),
+    round: 1, stage: 'strict-types', mistake: 'an any type', expected: 'failed', names: `${PLANTED}-any.ts:1`,
+    plant: write(`${PLANTED}-any.ts`, 'export const planted = (value: any): string => String(value)\n'),
   },
   {
-    stage: 'entry-points', mistake: "an import of a domain's private file", expected: 'failed',
+    round: 1, stage: 'entry-points', mistake: "an import of a domain's private file", expected: 'failed',
     names: 'apps/planted-mistake.ts:1',
     plant: write('inferOS/apps/planted-mistake.ts', "export * from '../domains/drafts/save.ts'\n"),
   },
   {
-    stage: 'duplicates', mistake: 'a renamed and restructured copy of a function', expected: 'failed',
-    names: `${PLANTED}.ts`,
-    plant: write(`${PLANTED}.ts`, `export function mayReach(source: string, wanted: string): boolean {
-  const hit = /(?:^|\\/)domains\\/([^/]+)(?:\\/(.+))?$/.exec(wanted)
-  if (hit === null) return true
-  const area = hit[1] ?? ''
-  const name = (hit[2] ?? 'index').replace(/\\.[cm]?[jt]s$/, '')
-  if (source.startsWith(\`domains/\${area}/\`) || name === 'index') return true
-  if (name === 'adapter') return source.startsWith('infra/')
-  return name === 'contract' && /\\.test\\.[jt]sx?$/.test(source)
-}
-`),
+    round: 1, stage: 'imports', mistake: 'a library that imports from apps', expected: 'failed',
+    names: `${PLANTED}-import.ts`,
+    plant: write(`${PLANTED}-import.ts`, "export * from '../apps/draft-form/save-form.ts'\n"),
   },
   {
-    stage: 'lint', mistake: 'an unused variable', expected: 'failed', names: `${PLANTED}.ts:1`,
-    plant: write(`${PLANTED}.ts`, 'const planted = 1\nexport {}\n'),
+    round: 1, stage: 'lint', mistake: 'an unused variable', expected: 'failed', names: `${PLANTED}-lint.ts:1`,
+    plant: write(`${PLANTED}-lint.ts`, 'const planted = 1\nexport {}\n'),
   },
   {
-    stage: 'tests', mistake: 'a test that fails', expected: 'failed', names: `${PLANTED}.test.ts failed: planted mistake`,
+    round: 1, stage: 'tests', mistake: 'a test that fails', expected: 'failed',
+    names: `${PLANTED}.test.ts failed: planted mistake`,
     plant: write(`${PLANTED}.test.ts`,
       "import { expect, it } from 'vitest'\n\nit('planted mistake', () => { expect(1).toBe(2) })\n"),
   },
   {
-    stage: 'tests', mistake: 'a skipped test', expected: 'incomplete', names: 'skipped',
-    plant: write(`${PLANTED}.test.ts`,
-      "import { expect, it } from 'vitest'\n\nit.skip('planted mistake', () => { expect(1).toBe(2) })\n"),
+    round: 1, stage: 'contract-memory', mistake: 'a store that forgets finished saves', expected: 'failed',
+    names: 'FAIL  a retry returns the first result',
+    plant: replace('inferOS/infra/drafts/memory.ts', '      state.operations = operations\n', ''),
   },
   {
-    stage: 'client-files', mistake: 'a personal settings file', expected: 'failed', names: 'AGENTS.override.md',
+    round: 1, stage: 'contract-sqlite', mistake: 'a store that keeps half of a failed save', expected: 'failed',
+    names: 'FAIL  a storage failure',
+    plant: replace('inferOS/infra/drafts/sqlite.ts', "db.exec('ROLLBACK')", "db.exec('COMMIT')"),
+  },
+  {
+    round: 1, stage: 'generated', mistake: 'a hand edit in a generated file', expected: 'failed',
+    names: 'form-fields.ts',
+    plant: append('inferOS/apps/draft-form/generated/form-fields.ts', '// planted\n'),
+  },
+  {
+    round: 1, stage: 'instructions', mistake: 'a broken link in a guide', expected: 'failed',
+    names: 'verification.md',
+    plant: append('inferOS/docs/verification.md', '\n[planted](planted-mistake.md)\n'),
+  },
+  {
+    round: 1, stage: 'client-files', mistake: 'a personal settings file', expected: 'failed',
+    names: 'AGENTS.override.md',
     plant: (root) => {
       // Ignored files are not listed, so the ignore rule has to go as well.
       replace('.gitignore', 'AGENTS.override.md', '')(root)
@@ -100,20 +111,42 @@ export const SEEDS: readonly Seed[] = [
     },
   },
   {
-    stage: 'dependencies', mistake: 'a package with a known vulnerability', expected: 'failed', names: 'lodash',
+    round: 1, stage: 'agent-policy', mistake: 'a limit removed from the client settings', expected: 'failed',
+    names: 'Claude Code can open **/.env',
+    plant: replace('.claude/settings.json', '      "Read(.env)",\n', ''),
+  },
+  {
+    round: 1, stage: 'dependencies', mistake: 'a package with a known vulnerability', expected: 'failed',
+    names: 'lodash 4.17.20',
     plant: write('pnpm-lock.yaml', VULNERABLE_LOCKFILE),
   },
   {
-    stage: 'sources', mistake: 'an action pinned to a tag', expected: 'failed', names: 'actions/checkout@v7',
+    round: 1, stage: 'sources', mistake: 'an action pinned to a tag', expected: 'failed', names: 'actions/checkout@v7',
     plant: append('.github/workflows/inferOS-workflow-11-one-pipeline.yml', '      - uses: actions/checkout@v7\n'),
   },
   {
-    stage: 'secrets', mistake: 'a fake cloud key', expected: 'failed', names: `${PLANTED}.ts:1 aws-access-token`,
-    plant: write(`${PLANTED}.ts`, `export const planted = '${FAKE_KEY}'\n`),
+    round: 1, stage: 'secrets', mistake: 'a fake cloud key', expected: 'failed',
+    names: `${PLANTED}-key.ts:1 aws-access-token`,
+    plant: write(`${PLANTED}-key.ts`, `export const planted = '${FAKE_KEY}'\n`),
   },
   {
-    stage: 'types', mistake: 'a check that is missing', expected: 'incomplete', names: 'missing',
-    plant: (root) => rmSync(join(root, 'inferOS/tooling/verify/adapter.ts')),
+    round: 2, stage: 'tests', mistake: 'a skipped test', expected: 'incomplete', names: 'skipped',
+    plant: write(`${PLANTED}.test.ts`,
+      "import { expect, it } from 'vitest'\n\nit.skip('planted mistake', () => { expect(1).toBe(2) })\n"),
+  },
+  {
+    round: 3, stage: 'acceptance', mistake: 'a save without a permission check', expected: 'failed',
+    names: 'FAIL  DRAFT-004',
+    plant: replace('inferOS/domains/drafts/save.ts',
+      "      if (!maySave(parsed.data.draftId)) return { ok: false, error: { code: 'denied' } }\n", ''),
+  },
+  {
+    round: 3, stage: 'instructions', mistake: 'a check that is missing', expected: 'incomplete', names: 'is missing',
+    plant: (root) => rmSync(join(root, 'inferOS/tooling/instructions/check.ts')),
+  },
+  {
+    round: 3, stage: 'types', mistake: 'a check that crashes', expected: 'incomplete', names: 'planted crash',
+    plant: write('inferOS/tooling/verify/adapter.ts', "throw new Error('planted crash')\n"),
   },
 ]
 

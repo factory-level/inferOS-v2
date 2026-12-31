@@ -1,6 +1,7 @@
 import { spawnSync } from 'node:child_process'
-import { join } from 'node:path'
-import { resolveBinEntry } from '@gadgets/scripts/bin-entry'
+import { existsSync, readFileSync, realpathSync } from 'node:fs'
+import { dirname, join } from 'node:path'
+import { z } from 'zod'
 import { stageEnvironment } from '../process.ts'
 
 export interface ToolResult {
@@ -19,11 +20,22 @@ export function runTool(command: string, args: string[], cwd: string): ToolResul
   return { code: status, stdout, stderr }
 }
 
-/** Runs a program installed for the package in `folder` (`.` is the repository root). */
-export function runInstalled(root: string, folder: string, bin: string, args: string[], cwd = root): ToolResult {
-  const entry = resolveBinEntry(join(root, folder), bin)
-  if (entry === null) throw new Error(`${bin} is not installed; run pnpm install --frozen-lockfile`)
-  return runTool(process.execPath, [entry, ...args], cwd)
+const manifest = z.object({ bin: z.record(z.string(), z.string()) })
+
+/**
+ * Runs program `bin` of npm package `name`, as installed for `folder` (`.` is the repository root).
+ * Upstream's `resolveBinEntry` only finds programs named after their package, which tsc and vp are not.
+ */
+export function runInstalled(
+  root: string, folder: string, { name, bin }: { name: string; bin: string }, args: string[], cwd = root,
+): ToolResult {
+  const file = join(root, folder, 'node_modules', name, 'package.json')
+  if (!existsSync(file)) throw new Error(`${name} is not installed; run pnpm install --frozen-lockfile`)
+  const real = realpathSync(file)
+  const json: unknown = JSON.parse(readFileSync(real, 'utf8'))
+  const entry = manifest.parse(json).bin[bin]
+  if (entry === undefined) throw new Error(`${name} has no program called ${bin}`)
+  return runTool(process.execPath, [join(dirname(real), entry), ...args], cwd)
 }
 
 /** The start of a tool's output, for an error message. */

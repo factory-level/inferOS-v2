@@ -202,6 +202,39 @@
           }
         ]
       }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write|NotebookEdit|Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "args": [
+              "${CLAUDE_PROJECT_DIR}/inferOS/tooling/verify/hook.ts",
+              "edit"
+            ],
+            "timeout": 120,
+            "onFailure": "block"
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "args": [
+              "${CLAUDE_PROJECT_DIR}/inferOS/tooling/verify/hook.ts",
+              "stop"
+            ],
+            "timeout": 120,
+            "onFailure": "block"
+          }
+        ]
+      }
     ]
   }
 }

@@ -22,7 +22,12 @@ Options:
 /** Runs one set of stages on the checkout at `root`. */
 export async function verify(
   root: string, set: StageSet,
-  options: { stages?: readonly Stage[]; base?: string; signal?: AbortSignal; onStage?: (line: string) => void } = {},
+  options: {
+    stages?: readonly Stage[]
+    base?: string | undefined
+    signal?: AbortSignal | undefined
+    onStage?: (line: string) => void
+  } = {},
 ): Promise<Report> {
   const started = performance.now()
   const base = resolveBase(root, options.base)

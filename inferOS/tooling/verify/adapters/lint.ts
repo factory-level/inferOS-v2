@@ -11,5 +11,5 @@ export function readLint(result: ToolResult): string[] {
 }
 
 export async function check(root: string): Promise<string[]> {
-  return readLint(runInstalled(root, '.', 'vp', ['lint', '--format=unix', 'inferOS']))
+  return readLint(runInstalled(root, '.', { name: 'vite-plus', bin: 'vp' }, ['lint', '--format=unix', 'inferOS']))
 }

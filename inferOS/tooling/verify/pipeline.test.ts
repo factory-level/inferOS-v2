@@ -38,6 +38,11 @@ describe('one stage', () => {
     expect(result?.findings).toEqual(['libs/a.ts:3 rule: wrong'])
   })
 
+  it('keeps notes from a stage that passed', async () => {
+    const [result] = await run([fake('stage', "console.log('note: known problem'); console.log('chatter')")])
+    expect(result).toMatchObject({ status: 'passed', findings: [], notes: ['note: known problem'] })
+  })
+
   it('has no verdict when its script is missing', async () => {
     const stage: Stage = { ...fake('stage', ''), command: () => ['gone.mjs'] }
     expect(await run([stage])).toMatchObject([{ status: 'incomplete', findings: ['gone.mjs is missing'] }])
@@ -80,7 +85,7 @@ describe('the whole run', () => {
   })
 
   const result = (status: 'passed' | 'failed' | 'incomplete') => (
-    { id: 'x', rule: 'x', status, exitCode: 0, milliseconds: 0, findings: [], omittedFindings: 0 })
+    { id: 'x', rule: 'x', status, exitCode: 0, milliseconds: 0, findings: [], notes: [], omittedFindings: 0 })
 
   it('passes only if every stage passed', () => {
     expect(overallStatus([result('passed'), result('passed')])).toBe('passed')

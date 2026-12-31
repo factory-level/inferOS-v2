@@ -31,10 +31,9 @@ export function stageEnvironment(): NodeJS.ProcessEnv {
  * the time is up, when `signal` aborts, and when the script itself ends.
  */
 export function runNode(
-  argv: string[], options: { cwd: string; timeoutMilliseconds: number; signal?: AbortSignal },
+  argv: string[], options: { cwd: string; timeoutMilliseconds: number; signal?: AbortSignal | undefined },
 ): Promise<ProcessResult> {
   const started = performance.now()
-  const { promise, resolve, reject } = Promise.withResolvers<ProcessResult>()
   const child = spawn(process.execPath, argv, {
     cwd: options.cwd, detached: true, env: stageEnvironment(), stdio: ['ignore', 'pipe', 'pipe'],
   })
@@ -59,13 +58,14 @@ export function runNode(
   options.signal?.addEventListener('abort', killGroup, { once: true })
   if (options.signal?.aborted) killGroup()
 
-  child.on('error', reject)
   // A leftover grandchild would hold our pipes open, and `close` would never come.
   child.on('exit', killGroup)
-  child.on('close', (code) => {
-    resolve({ code, timedOut, output, milliseconds: Math.round(performance.now() - started) })
-  })
-  return promise.finally(() => {
+  return new Promise<ProcessResult>((resolve, reject) => {
+    child.on('error', reject)
+    child.on('close', (code) => {
+      resolve({ code, timedOut, output, milliseconds: Math.round(performance.now() - started) })
+    })
+  }).finally(() => {
     clearTimeout(timer)
     options.signal?.removeEventListener('abort', killGroup)
   })

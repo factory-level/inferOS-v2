@@ -30,7 +30,7 @@ export function buildReport(details: Omit<Report, 'status' | 'command'>): Report
 /** One stage for a terminal, followed by its findings. */
 export function formatStage(stage: StageResult): string {
   const lines = [`${LABEL[stage.status].padEnd(8)}${stage.id.padEnd(17)}${seconds(stage.milliseconds).padStart(8)}  ${stage.rule}`]
-  for (const finding of stage.findings) lines.push(`          ${finding}`)
+  for (const line of [...stage.findings, ...stage.notes]) lines.push(`          ${line}`)
   if (stage.omittedFindings > 0) lines.push(`          and ${stage.omittedFindings} more lines`)
   return lines.join('\n')
 }
@@ -61,8 +61,8 @@ export function formatMarkdown(report: Report): string {
     ...report.stages.map((stage) =>
       `| ${stage.id} | ${LABEL[stage.status]} | ${seconds(stage.milliseconds)} | ${stage.rule} |`),
   ]
-  for (const stage of report.stages.filter(({ findings }) => findings.length > 0)) {
-    lines.push('', `**${stage.id}**`, '', ...stage.findings.map((finding) => `- ${quote(finding)}`))
+  for (const stage of report.stages.filter(({ findings, notes }) => findings.length + notes.length > 0)) {
+    lines.push('', `**${stage.id}**`, '', ...[...stage.findings, ...stage.notes].map((finding) => `- ${quote(finding)}`))
     if (stage.omittedFindings > 0) lines.push(`- and ${stage.omittedFindings} more lines`)
   }
   return `${lines.join('\n')}\n`

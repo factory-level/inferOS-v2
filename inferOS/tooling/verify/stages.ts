@@ -1,4 +1,6 @@
 // Every check the pipeline requires. Removing or loosening an entry needs human review.
+// Law 03's protected-file check is not here: a person's approval decides it, and CI has to judge with
+// the base commit's copy, so inferOS-workflow-03-import-fences.yml runs it on its own.
 
 /** `fast` stages run after each edit. All stages run in CI. */
 export type StageSet = 'fast' | 'full'
@@ -48,14 +50,11 @@ export const STAGES: readonly Stage[] = [
     id: 'entry-points', law: '05-deep-interfaces', set: 'fast', timeoutSeconds: 30,
     command: () => [`${TOOLING}/deep-interfaces/check-entry-points.ts`],
   },
+  { id: 'duplicates', law: '02-no-duplicates', set: 'fast', waitingFor: 'FAC-496' },
   {
-    id: 'duplicates', law: '02-no-duplicates', set: 'fast', timeoutSeconds: 1200,
-    command: ({ set, base }) => [
-      `${TOOLING}/duplicates/src/cli.ts`, 'check', ...(set === 'full' ? ['--all'] : ['--changed', base]),
-    ],
+    id: 'imports', law: '03-import-fences', set: 'fast', timeoutSeconds: 60,
+    command: () => [`${TOOLING}/import-fences/cli.ts`],
   },
-  { id: 'imports', law: '03-import-fences', set: 'fast', waitingFor: 'FAC-497' },
-  { id: 'protected-paths', law: '03-import-fences', set: 'fast', waitingFor: 'FAC-497' },
 
   // Before merge
   { id: 'lint', law: '11-one-pipeline', set: 'full', timeoutSeconds: 120, command: adapter('lint') },
@@ -68,14 +67,27 @@ export const STAGES: readonly Stage[] = [
     id: 'contract-sqlite', law: '05-deep-interfaces', set: 'full', timeoutSeconds: 60,
     command: () => [`${TOOLING}/deep-interfaces/contract-cli.ts`, 'sqlite'],
   },
-  { id: 'generated', law: '06-regenerate', set: 'full', waitingFor: 'FAC-500' },
+  {
+    id: 'generated', law: '06-regenerate', set: 'full', timeoutSeconds: 60,
+    command: () => [`${TOOLING}/regenerate/cli.ts`, '--check'],
+  },
   { id: 'regressions', law: '07-test-the-tests', set: 'full', waitingFor: 'FAC-501' },
   { id: 'mutation', law: '07-test-the-tests', set: 'full', waitingFor: 'FAC-501' },
-  { id: 'acceptance', law: '08-acceptance-tests', set: 'full', waitingFor: 'FAC-502' },
-  { id: 'instructions', law: '09-short-rules', set: 'full', waitingFor: 'FAC-503' },
+  {
+    id: 'acceptance', law: '08-acceptance-tests', set: 'full', timeoutSeconds: 60,
+    command: () => [`${TOOLING}/acceptance/cli.ts`],
+  },
+  {
+    id: 'instructions', law: '09-short-rules', set: 'full', timeoutSeconds: 30,
+    command: () => [`${TOOLING}/instructions/check.ts`],
+  },
   {
     id: 'client-files', law: '01-least-privilege', set: 'full', timeoutSeconds: 60,
     command: () => [`${TOOLING}/check-client-files.ts`],
+  },
+  {
+    id: 'agent-policy', law: '01-least-privilege', set: 'full', timeoutSeconds: 30,
+    command: () => [`${TOOLING}/agent-policy/check.ts`],
   },
   { id: 'dependencies', law: '11-one-pipeline', set: 'full', timeoutSeconds: 120, command: adapter('dependencies') },
   { id: 'sources', law: '11-one-pipeline', set: 'full', timeoutSeconds: 30, command: adapter('sources') },

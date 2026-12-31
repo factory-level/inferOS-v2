@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { verifyArchive } from '../gitleaks.ts'
-import { readAudit } from './dependencies.ts'
+import { compareWithUpstream, readAudit } from './dependencies.ts'
 import { readLint } from './lint.ts'
 import { readLeaks } from './secrets.ts'
 import { findForeignPackages, findUnpinnedActions } from './sources.ts'
@@ -56,22 +56,32 @@ describe('tests', () => {
 
 describe('dependencies', () => {
   const audit = (severity: string) => JSON.stringify({
-    advisories: { 1: { github_advisory_id: 'GHSA-aaaa', module_name: 'pkg', severity } },
+    advisories: { 1: { github_advisory_id: 'GHSA-aaaa', module_name: 'pkg', severity, findings: [{ version: '1.0.0' }] } },
     metadata: { vulnerabilities: { [severity]: 1 } },
   })
-  it('blocks on high and critical advisories', () => {
-    expect(readAudit(audit('moderate'), '[]')).toEqual([])
-    expect(readAudit(audit('high'), '[]')).toEqual(['pnpm-lock.yaml: pkg has a high advisory, GHSA-aaaa'])
-    expect(readAudit(audit('critical'), '[]')).toHaveLength(1)
+  const line = 'pnpm-lock.yaml: pkg 1.0.0 has a high advisory, GHSA-aaaa'
+  const found = readAudit(audit('high'))
+
+  it('looks at high and critical advisories', () => {
+    expect(readAudit(audit('moderate'))).toEqual([])
+    expect(readAudit(audit('critical'))).toHaveLength(1)
+  })
+  it('blocks what the fork adds and reports what upstream already had', () => {
+    expect(compareWithUpstream(found, [], '[]')).toEqual({ added: [line], inherited: [] })
+    expect(compareWithUpstream(found, found, '[]')).toEqual({ added: [], inherited: [line] })
+  })
+  it('blocks another version of a package upstream has', () => {
+    const older = found.map((each) => ({ ...each, version: '0.9.0' }))
+    expect(compareWithUpstream(found, older, '[]').added).toEqual([line])
   })
   it('accepts a reviewed advisory for its own package only', () => {
     const accept = (name: string) => JSON.stringify([{ id: 'GHSA-aaaa', package: name, reason: 'not reachable' }])
-    expect(readAudit(audit('high'), accept('pkg'))).toEqual([])
-    expect(readAudit(audit('high'), accept('other'))).toHaveLength(1)
+    expect(compareWithUpstream(found, [], accept('pkg')).added).toEqual([])
+    expect(compareWithUpstream(found, [], accept('other')).added).toHaveLength(1)
   })
   it('has no verdict when the registry did not answer', () => {
-    expect(() => readAudit('{"error":{"code":"ENOTFOUND"}}', '[]')).toThrow()
-    expect(() => readAudit('', '[]')).toThrow()
+    expect(() => readAudit('{"error":{"code":"ENOTFOUND"}}')).toThrow()
+    expect(() => readAudit('')).toThrow()
   })
 })
 

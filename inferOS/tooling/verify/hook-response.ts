@@ -2,10 +2,13 @@ import { createHash } from 'node:crypto'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { z } from 'zod'
+import { INSIDE_AGENT_TASK } from '../agent-task/run-task.ts'
 import { verify } from './command.ts'
 import type { Status } from './pipeline.ts'
 import { formatStage, formatVerdict, type Report } from './report.ts'
 import { changedFiles, fingerprint, repositoryRoot, resolveBase } from './repository.ts'
+import { endTurn, judgeStop, readTurn, saveTurn } from './turn-budget.ts'
 
 /** Shorter than the timeout in the client's settings, because a client treats its own as harmless. */
 const TIME_LIMIT_MILLISECONDS = 100_000
@@ -27,25 +30,20 @@ export interface Verdict {
 }
 
 const SILENT: HookResponse = { exitCode: 0, stdout: '', stderr: '' }
+const sendBack = (message: string): HookResponse => ({ exitCode: 2, stdout: '', stderr: message })
+const tellPerson = (message: string): HookResponse => ({ ...SILENT, stdout: JSON.stringify({ systemMessage: message }) })
+
+const hookInput = z.object({
+  cwd: z.string().optional(),
+  session_id: z.string().optional(),
+  stop_hook_active: z.boolean().optional(),
+})
 
 /** Picks the fields we use from the client's JSON. */
-export function readInput(text: string): { cwd: string; alreadyContinued: boolean } {
-  const input: unknown = JSON.parse(text)
-  if (typeof input !== 'object' || input === null) throw new Error('the hook input is not an object')
-  return {
-    cwd: 'cwd' in input && typeof input.cwd === 'string' ? input.cwd : process.cwd(),
-    alreadyContinued: 'stop_hook_active' in input && input.stop_hook_active === true,
-  }
-}
-
-/**
- * What to tell the client. An edit always gets the verdict. The end of a turn is refused once; if
- * the checks are still not green after that, the agent stops and the person is told.
- */
-export function decide(event: HookEvent, { status, message }: Verdict, alreadyContinued: boolean): HookResponse {
-  if (status === 'passed') return SILENT
-  if (event === 'edit' || !alreadyContinued) return { exitCode: 2, stdout: '', stderr: message }
-  return { ...SILENT, stdout: JSON.stringify({ systemMessage: `Stopped without a pass.\n${message}` }) }
+export function readInput(text: string): { cwd: string; session: string; continued: boolean } {
+  const json: unknown = JSON.parse(text)
+  const { cwd, session_id: session, stop_hook_active: continued } = hookInput.parse(json)
+  return { cwd: cwd ?? process.cwd(), session: session ?? 'unnamed', continued: continued === true }
 }
 
 export function describe(report: Report): string {
@@ -56,13 +54,15 @@ export function describe(report: Report): string {
   ].join('\n')
 }
 
-const verdictFile = (root: string) =>
-  join(tmpdir(), `inferos-verify-${process.getuid?.() ?? 'user'}-${createHash('sha256').update(root).digest('hex').slice(0, 16)}`)
+const stateFile = (kind: 'verdict' | 'turn', ...key: string[]) => join(
+  tmpdir(),
+  `inferos-${kind}-${process.getuid?.() ?? 'user'}-${createHash('sha256').update(key.join('\0')).digest('hex').slice(0, 16)}`,
+)
 
 function readVerdict(root: string): Verdict | undefined {
   let lines: string[]
   try {
-    lines = readFileSync(verdictFile(root), 'utf8').split('\n')
+    lines = readFileSync(stateFile('verdict', root), 'utf8').split('\n')
   } catch {
     return undefined
   }
@@ -75,26 +75,52 @@ function readVerdict(root: string): Verdict | undefined {
 function saveVerdict(root: string, verdict: Verdict): void {
   try {
     writeFileSync(
-      verdictFile(root), [verdict.fingerprint, verdict.status, verdict.message].join('\n'), { mode: 0o600 })
+      stateFile('verdict', root), [verdict.fingerprint, verdict.status, verdict.message].join('\n'), { mode: 0o600 })
   } catch {
     // It only saves time. Without it, the next hook runs the checks again.
   }
 }
 
-/** Handles one hook call. */
-export async function respond(event: HookEvent, input: string): Promise<HookResponse> {
-  const { cwd, alreadyContinued } = readInput(input)
-  const root = repositoryRoot(cwd)
+/** Runs the fast checks, or reuses the last verdict if nothing changed since. */
+async function judge(root: string): Promise<{ verdict: Verdict; repeated: boolean }> {
   const state = fingerprint(root)
   const known = readVerdict(root)
-  if (known?.fingerprint === state) {
-    // Most shell commands change nothing. The agent has already heard this verdict.
-    return event === 'edit' ? SILENT : decide(event, known, alreadyContinued)
-  }
+  if (known?.fingerprint === state) return { verdict: known, repeated: true }
   const base = resolveBase(root)
-  if (changedFiles(root, base).length === 0) return SILENT
+  if (changedFiles(root, base).length === 0) {
+    return { verdict: { fingerprint: state, status: 'passed', message: '' }, repeated: false }
+  }
   const report = await verify(root, 'fast', { base, signal: AbortSignal.timeout(TIME_LIMIT_MILLISECONDS) })
   const verdict: Verdict = { fingerprint: state, status: report.status, message: describe(report) }
   saveVerdict(root, verdict)
-  return decide(event, verdict, alreadyContinued)
+  return { verdict, repeated: false }
+}
+
+/** Handles one hook call. An edit always gets the verdict. The end of a turn is refused within law 12's limits. */
+export async function respond(event: HookEvent, input: string): Promise<HookResponse> {
+  const { cwd, session, continued } = readInput(input)
+  // Law 12's runner checks the result itself and counts the attempts. Sending its client back here
+  // would add attempts that nobody counts.
+  if (event === 'stop' && process.env[INSIDE_AGENT_TASK] !== undefined) return SILENT
+  const root = repositoryRoot(cwd)
+  const { verdict, repeated } = await judge(root)
+  // Most shell commands change nothing, and the agent has already heard this verdict.
+  if (event === 'edit') return verdict.status === 'passed' || repeated ? SILENT : sendBack(verdict.message)
+
+  const file = stateFile('turn', root, session)
+  if (verdict.status === 'passed') {
+    endTurn(file)
+    return SILENT
+  }
+  const judgement = judgeStop(continued, readTurn(file), verdict, Date.now())
+  if (!judgement.sendBack) {
+    endTurn(file)
+    return tellPerson(`Stopped without a pass (${judgement.reason}).\n${verdict.message}`)
+  }
+  try {
+    saveTurn(file, judgement.turn)
+  } catch {
+    // The next call then finds no record and stops the turn.
+  }
+  return sendBack(verdict.message)
 }
