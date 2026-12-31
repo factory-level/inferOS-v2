@@ -99,10 +99,12 @@ export const draftsContract: ContractCase[] = [
   {
     name: 'an invalid payload is refused, names the field and writes nothing',
     async run({ drafts, snapshot }) {
+      // A caller holding outside data. It must be refused at run time, whatever the types say.
+      const untyped: { saveDraft(input: unknown): Promise<SaveDraftResult> } = drafts
       await drafts.saveDraft(first)
       const before = snapshot()
       for (const { field, json } of invalidPayloads) {
-        const result = await drafts.saveDraft(JSON.parse(json))
+        const result = await untyped.saveDraft(JSON.parse(json))
         assert(!result.ok && result.error.code === 'invalid_payload', `accepted a bad ${field}`)
         assert.deepEqual(result.error.issues.map(({ path }) => path), [field])
         assert.deepEqual(snapshot(), before)

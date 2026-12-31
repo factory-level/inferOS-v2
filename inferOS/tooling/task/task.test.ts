@@ -102,9 +102,9 @@ describe('criterion 1: a dirty target is refused and manual edits are preserved'
     expect(git(repo, 'for-each-ref', '--format=%(refname)')).toBe('refs/heads/main')
     expect(stateOf(repo)).toEqual(before)
 
-    const offered = /task\.ts (start one .*)$/m.exec(refused.stderr)?.[1]
-    expect(offered).toBeDefined()
-    expect(await run(repo, offered!.split(' '))).toMatchObject({ code: 0 })
+    const offered = /task\.ts (start one .*)$/m.exec(refused.stderr)?.[1] ?? 'no command offered'
+    expect(offered).toMatch(/^start one /)
+    expect(await run(repo, offered.split(' '))).toMatchObject({ code: 0 })
     expect(stateOf(repo)).toEqual(before)
     expect(git(folderOf('one'), 'status', '--porcelain')).toBe('')
     expect(git(folderOf('one'), 'rev-parse', 'HEAD')).toBe(base)
