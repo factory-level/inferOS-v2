@@ -47,7 +47,8 @@ name, so ours are easy to tell apart from upstream's.
    needs. Everything else is denied or needs approval. (FAC-495)
 2. **`inferOS-workflow-02-no-duplicates`**
    **No duplicates.** Every edit is compared by meaning with the functions we
-   already have, so a renamed copy still gets caught. (FAC-496)
+   already have, so most renamed copies get caught.
+   [How to](docs/duplicates.md). (FAC-496)
 3. **`inferOS-workflow-03-import-fences`**
    **Fence the agent in.** Imports that break the layout above fail. Agents can't
    edit policy, CI or deployment files. (FAC-497)
