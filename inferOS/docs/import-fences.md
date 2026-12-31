@@ -5,9 +5,11 @@ This is law 03, `inferOS-workflow-03-import-fences`. It has two checks. Both exi
 
 ## Imports
 
+The command is in the [development guide](development.md#checks). To watch it pass and
+fail on a throwaway repo:
+
 ```sh
-node inferOS/tooling/import-fences/cli.ts     # check the repo
-node inferOS/tooling/import-fences/demo.ts    # watch it pass and fail on a throwaway repo
+node inferOS/tooling/import-fences/demo.ts
 ```
 
 | Code in | May import from the fork | May import from packages |
@@ -30,7 +32,7 @@ node inferOS/tooling/import-fences/demo.ts    # watch it pass and fail on a thro
   tell what it loads.
 
 `pnpm lint:check` reports the same problems in `inferOS/`. A lint-disable comment can
-silence lint but not the command above.
+silence lint but not that command.
 
 **Exceptions** go in `inferOS/tooling/import-fences/exceptions.ts`. Each covers one
 import in one file and gives a reason. An entry that matches nothing fails, so old
@@ -49,6 +51,19 @@ checks and CI, dependencies, deployment, key upstream interfaces, acceptance
 expectations and generated-file manifests. New `Stryker disable` comments also need
 approval, in any source file. Without `--head`, the command also reads changes you have
 not committed yet.
+
+### While an agent is editing
+
+The [agent policy hook](agent-permissions.md) uses the same list before every edit:
+
+- **Agent policy, CI and deployment files:** refused in both clients.
+- **Everything else on the list, and new `Stryker disable` comments:** Claude Code asks
+  you first, and Codex refuses.
+
+`node inferOS/tooling/protected-files/hook-demo.ts` shows this without starting a client.
+
+The hook gives early feedback. A script can still write to a file behind its back, so
+the CI check decides.
 
 ### Approving a change
 

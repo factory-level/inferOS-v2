@@ -18,7 +18,8 @@ describe('protectedBy', () => {
     ['inferOS/domains/drafts/drafts.acceptance.test.ts', 'expectations'],
     ['inferOS/tooling/deep-interfaces/contract.ts', 'checks'],
     ['inferOS/docs/requirements/drafts.md', 'expectations'],
-    ['inferOS/domains/drafts/generated.manifest.json', 'generated'],
+    ['inferOS/apps/draft-form/suggest-title.cases.json', 'expectations'],
+    ['inferOS/apps/draft-form/generated.manifest.json', 'generated'],
   ])('protects %s as %s', (path, name) => expect(protectedBy(path)?.name).toBe(name))
 
   it.each([
