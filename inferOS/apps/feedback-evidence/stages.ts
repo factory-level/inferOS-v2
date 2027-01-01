@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-// Independent expectations. A test compares both sets to the verifier's public list.
+/** Independent expectations. A test compares both sets to the verifier's public list. */
 export const FAST = ['types', 'strict-types', 'entry-points', 'domain-coverage', 'duplicates', 'imports'] as const
 export const FULL = [...FAST, 'lint', 'tests', 'contract-memory', 'contract-sqlite', 'domain-contracts',
   'invariants', 'generated', 'regressions', 'mutation', 'acceptance', 'instructions', 'client-files',

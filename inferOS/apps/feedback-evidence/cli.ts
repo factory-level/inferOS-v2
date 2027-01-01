@@ -1,13 +1,7 @@
 // Local review only. The examples emit invented measurements and never start a verifier or client.
-import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { text } from 'node:stream/consumers'
-
-function revision() {
-  const git = (...args: string[]) => execFileSync('git', ['--no-optional-locks', ...args],
-    { cwd: import.meta.dirname, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim()
-  return { head: git('rev-parse', 'HEAD'), dirty: git('status', '--porcelain') !== '' }
-}
+import { beginEvidence } from '../../infra/checkout/revision.ts'
 
 async function run(command: string) {
   if (command === 'compare' || command === 'timings') {
@@ -35,15 +29,14 @@ try {
     const { pair, exampleSeries } = await import('./examples.ts')
     console.log(JSON.stringify(command === 'example-pair' ? pair() : exampleSeries()))
   } else {
-    const before = revision()
+    const finish = beginEvidence()
     const report = await run(command)
-    const after = revision()
+    const evidence = finish()
     const supplied = 'inputSha256' in report
-    const dirty = before.dirty || after.dirty
     console.log(JSON.stringify({
       command: 'node inferOS/apps/feedback-evidence/cli.ts ' + command + (supplied ? ' < records.json' : ''),
       source: supplied ? 'supplied, unauthenticated' : 'synthetic', referenceRun: false,
-      head: before.head, dirty, sourceRevision: dirty || before.head !== after.head ? null : after.head,
+      ...evidence, dirty: !evidence.clean,
       elapsedMs: Math.round(performance.now() - started), ...report,
     }, null, 2))
     process.exitCode = report.verdict === 'failed' ? 1 : report.verdict === 'incomplete' ? 2 : 0
