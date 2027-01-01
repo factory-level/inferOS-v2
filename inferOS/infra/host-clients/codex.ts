@@ -55,8 +55,9 @@ async function initialize(io: Channel) {
 }
 
 function launch(signal: AbortSignal, disabled: readonly string[]) {
-  const args = ['app-server', '--stdio', '--forced-login-method', 'chatgpt',
-    '-c', 'model_provider="openai"', '-c', 'web_search="disabled"']
+  // Pin the provider in the typed model/list and thread/start requests. Verify the returned
+  // provider and sandbox before sending a turn. No machine-wide endpoint setting is needed.
+  const args = ['app-server', '--stdio', '--forced-login-method', 'chatgpt', '-c', 'web_search="disabled"']
   for (const feature of ['apps', 'plugins', 'shell_tool', 'unified_exec', 'multi_agent', 'image_generation']) {
     args.push('--disable', feature)
   }
