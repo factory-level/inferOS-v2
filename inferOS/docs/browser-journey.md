@@ -16,9 +16,46 @@ pnpm --filter @inferos/core test:run apps/draft-screen --reporter=verbose
 The [server tests](../apps/draft-screen/server.test.ts) exercise local HTTP and count committed draft
 writes with triggers on a disposable database and a second SQLite connection. The
 [controller tests](../apps/draft-screen/client.test.ts) use simulated controls and replies. They
-check attempted focus changes, retry keys, late responses and recovery. Actual keyboard navigation,
-accessible names as announced by a browser, screenshots and failure recordings need a separate
-Playwright run. This directory contains no Playwright driver or required browser job.
+check attempted focus changes, retry keys, late responses and recovery.
+
+## Run the journey in Chromium
+
+[The driver](../apps/draft-journey/journey.ts) opens the real page and works it with the keyboard. After
+each of 16 steps it compares the page, the focus, the stored draft, the number of writes and the trace.
+It needs Node 24.19.0, the installed packages and Playwright's Chromium:
+
+```sh
+pnpm install --frozen-lockfile
+pnpm --filter @gadgets/workshop-frontend exec playwright install chromium   # downloads it once
+```
+
+Then, from the repository root, this one command runs everything in about 30 seconds:
+
+```sh
+(cd packages/workshop-frontend && node --input-type=module -e "import { chromium } from 'playwright'; import { main } from '../../inferOS/apps/draft-journey/main.ts'; await main(chromium, process.argv.slice(1))" all --client person)
+```
+
+Use `--client codex` or `--client claude-code` when a client runs it. That is a label only.
+It starts in `workshop-frontend` because that package lists Playwright and `inferOS/package.json` does not.
+
+| Exit | Meaning |
+|---|---|
+| 0 | Both planted mistakes were caught at the right step, and the real page passed |
+| 1 | The page did something else, or a mistake got through |
+| 2 | No verdict, for example because Chromium is missing or a file changed during the run |
+
+`corrected` runs the real page alone. `detached-save` and `late-answer` run one planted mistake each, so
+they exit with 1:
+
+- **`detached-save`** replaces the Save button with a copy that does nothing. It looks the same.
+- **`late-answer`** removes the line that drops an answer for a draft the person has left.
+
+Mistakes are planted in one disposable browser page. No file changes. Each run gets a new browser context,
+SQLite file and server on this machine, and blocks requests to anywhere else. The report, screenshots and
+a video of every run go to `inferOS/reports/draft-journey/<client>/`, which Git ignores. The report holds
+the revision, uncommitted files, times and each expected and observed state. It holds no typed text.
+
+No job runs this journey, so it does not block a merge.
 
 ## Start the fixture from a browser driver
 
@@ -75,6 +112,8 @@ Read the single `status` and `alert` regions. Only one should contain a message 
 
 ## Exercise and observe
 
+The driver does all of this. Use the steps to extend it or to check by hand.
+
 1. Open Ada's page, edit D-17 and call `screen.loseNextAnswer()` before saving. This drops the
    answer after the write. Verify one request, one new revision and one write.
 2. Call `screen.allow('ada', 'D-17', false)` and retry. Check the denial, retained text and unchanged
@@ -97,12 +136,15 @@ a retry from a second write.
 
 Record the revision and working-tree state, client, browser build, exact rerun command, elapsed
 time, expected and observed states, storage checks and any planted fault. Keep a screenshot of the
-refused save for human review. Capture a short sanitized video or trace on failure. Use made-up text
+refused save for human review, and the video of a failure. Use made-up text
 and omit private paths, headers, raw request bodies and credentials.
 
-A mismatch in control, visible state, focus, request count, stored result, write count or trace
-blocks sign-off. Missing browser evidence leaves the journey incomplete. A person reviews the
-screenshot, browser version and timing. The focused tests alone cannot establish a two-client run.
+- **Blocks sign-off:** a mismatch in control, visible state, focus, request count, stored result, write
+  count or trace. Missing browser evidence leaves the journey incomplete.
+- **Needs a person's judgment:** the screenshots, the browser version and the time it took.
+
+Sign-off needs a run by Codex and one by Claude Code on the same revision. The focused tests cannot replace
+either. The latest results are in the [release evidence](release-proof/release-05-evidence.md).
 
 ## Handoff to Locations
 

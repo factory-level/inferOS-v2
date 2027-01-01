@@ -1,0 +1,15 @@
+{
+  "capturedAt": "2027-01-01T06:34:54Z",
+  "source": "a saved, read-only reply of the GitHub branch API. It lists required checks and who they apply to, nothing else",
+  "branch": "main",
+  "requiredChecks": [
+    "Lint",
+    "Build and test",
+    "inferOS-workflow-11-one-pipeline",
+    "inferOS-workflow-03-import-fences (protected files)",
+    "inferOS-workflow-03-import-fences (imports)"
+  ],
+  "upToDateBeforeMerge": null,
+  "appliesToAdmins": true,
+  "pullRequestReviewRequired": null
+}

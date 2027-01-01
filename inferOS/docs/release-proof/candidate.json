@@ -1,0 +1,7 @@
+{
+  "base": "0e70c2e61b7d907898b5f94a3a7bb63c906e64b5",
+  "commit": "0578a74b1c6bdb1533452bf85ecf8618a5e8e1a5",
+  "policy": "4adf7bbb29dc8697",
+  "fixtures": "4047860528cd573e",
+  "tools": "node 24.19.0, git version 2.43.0, linux-x64, lockfile 0fc8d7912fe1"
+}
