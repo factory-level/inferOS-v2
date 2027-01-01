@@ -92,6 +92,19 @@ describe('the approval model', () => {
 })
 
 describe('the retained counterexamples', () => {
+  it('replays the six transitions TLC found when authority was ignored at claim time', () => {
+    const trace = [
+      'worker 2 asks for op-42 with content 1', 'person approves content 1', 'check passes',
+      'worker 2 is released', 'person is revoked', 'worker 2 claims op-42',
+    ]
+    const states = replay(trace, 'authority')
+    expect(states.at(-1)).toMatchObject({ authority: 'revoked', operations: { 'op-42': 'claimed' } })
+    const beforeClaim = states.at(-2)
+    if (!beforeClaim) throw new Error('missing the recheck')
+    expect(askRule(beforeClaim, 1)).toEqual([{ release: false, reason: 'authority-revoked' }])
+    expect(() => replay(trace)).toThrow('not possible here: worker 2 claims op-42')
+  })
+
   it.each(counterexamples)('is still the shortest one without $without', ({ without, breaks, trace }) => {
     expect(explore({ without })).toEqual({ verdict: 'broken', property: breaks, trace })
   })
