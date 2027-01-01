@@ -134,15 +134,21 @@ Every acceptance box in the four issues stays open. Grouped, with what each stil
 **Decided by the maintainer on 1 January 2027:** this project has one maintainer, who approves each repair.
 No step may need a second reviewer.
 
-The rest keep what the code does today. These are defaults, not approvals, and none opens live access:
+The maintainer asked for good defaults for the rest. These were chosen for the live work, and can be changed.
+**None of them is built or switched on**, and choosing them gives no access.
 
-| Question | Default until the maintainer changes it |
-| --- | --- |
-| Where a repair approval is recorded | Nowhere yet. Receipts say `not-recorded`, so no worker may start by itself |
-| Slack access | None. The dispatcher neither reads nor posts |
-| Host manifest and its pin | Supplied by the caller. A fixed place on the host is needed before going live |
-| Client, model and spend cap | None chosen. At most 3 attempts and 30 minutes |
-| Links in follow-ups | Refused. Evidence stays on the host |
+| Question | Default | Why |
+| --- | --- | --- |
+| Where a repair approval is recorded | A statement signed with the maintainer's key, as in [change approval](../change-approval.md). It names the case, job, target commit, scope and budget | An agent cannot make one without the passphrase, and no second account is needed |
+| Slack identity | One bot of its own, in the one channel. It reads posts there and replies in the source thread only | It can be withdrawn without touching a person's account |
+| Host manifest | A folder on the host, outside the worktrees and denied to agents, with the pin in a second such place | A report or an agent cannot widen its own scope |
+| Repair client | Claude Code with `claude-opus-5-6`, on the subscription. Stop if it is unavailable, never fall back | The model is explicit, and no API key is billed |
+| Verifier client | Codex, in its own session and clean worktree, read-only | A different client is less likely to share the repairer's mistake |
+| Budget | 3 attempts, 30 minutes, and 5 USD where the client reports a cost | The existing limits, and the cap in the evidence examples |
+| Evidence links | Stay refused. A follow-up may name evidence by its SHA-256, and files stay on the host | Nothing private is published by accident |
+
+Two things still need the maintainer: creating the signing key and installing the Slack bot. No agent should
+do either. An approval claim that works for anything but a merge also has to be built first.
 
 ## Limits
 
