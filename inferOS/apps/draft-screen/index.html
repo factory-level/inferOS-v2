@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Draft screen (synthetic)</title>
+  <link rel="icon" href="data:,">
+  <style>
+    body { font: 16px/1.5 system-ui, sans-serif; max-width: 40rem; margin: 2rem auto; padding: 0 1rem; }
+    label { display: block; margin-top: 1rem; font-weight: 600; }
+    input, textarea, select { box-sizing: border-box; width: 100%; font: inherit; padding: .5rem; }
+    textarea { min-height: 8rem; }
+    button { font: inherit; padding: .5rem 1rem; margin: 1rem .5rem 0 0; }
+    :focus-visible { outline: 3px solid Highlight; outline-offset: 2px; }
+    [role=status], [role=alert] { min-height: 1.5rem; margin: 1rem 0 0; }
+    [role=alert] { font-weight: 600; }
+  </style>
+</head>
+<body>
+  <h1>Draft screen</h1>
+  <p>For testing only. Every account and draft here is made up.</p>
+  <label for="draft">Draft</label>
+  <select id="draft" autocomplete="off">
+    <option value="D-17">Site notes</option>
+    <option value="D-18">Visit plan</option>
+  </select>
+  <!-- fields -->
+  <button id="save" type="button" disabled>Save</button>
+  <button id="retry" type="button" hidden>Try again</button>
+  <button id="reload" type="button">Reload draft</button>
+  <p id="status" role="status"></p>
+  <p id="alert" role="alert"></p>
+  <!-- Bind the native controls here so client.ts can use the same interface in Node tests. -->
+  <script type="module">
+    import { startScreen } from './client.ts'
+    const find = (id) => document.getElementById(id)
+    startScreen({
+      draft: find('draft'), title: find('title'), body: find('body'),
+      save: find('save'), retry: find('retry'), reload: find('reload'),
+      status: find('status'), alert: find('alert'),
+    }, new URLSearchParams(location.search).get('as') ?? 'ada', document.body.dataset.firstKey)
+  </script>
+</body>
+</html>
