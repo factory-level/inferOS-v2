@@ -12,17 +12,18 @@ import { bundleBudget } from './budgets.ts'
 export const PAGE_FAULTS = [
   /** Ships 24 KiB that do not compress and that nothing uses. */
   'oversized',
-  /** Waits before it opens the draft. Barely larger. */
+  /** Waits before it opens the draft, except on a reload, which is the control. Barely larger. */
   'delayed',
   /** Takes Save out of the keyboard order. As fast and as small as the real page. */
   'unreachable-save',
 ] as const
 export type PageFault = (typeof PAGE_FAULTS)[number]
-export const DELAY_MS = 1_500
+const DELAY_MS = 1_500
 
 const APPS = join(import.meta.dirname, '..')
 const PAGE = 'draft-screen/index.html'
 const PADDING = 'planted/unused-padding.js'
+const WAIT = `if (performance.getEntriesByType('navigation')[0].type !== 'reload') await new Promise((resolve) => setTimeout(resolve, ${DELAY_MS}))`
 const SETTINGS = { page: PAGE, bundler: `vite ${version}`, minify: 'esbuild', compression: 'gzip level 9, calculated' }
 
 export interface BuiltPage extends BuiltScreen {
@@ -97,7 +98,7 @@ export async function measureBundle({ fault, trigger, command }: { fault?: PageF
 function plant(fault: PageFault): Plugin {
   const edits: Record<PageFault, [target: string, replacement: string]> = {
     oversized: ['startScreen({', `import '${PADDING}'\n    startScreen({`],
-    delayed: ['startScreen({', `await new Promise((resolve) => setTimeout(resolve, ${DELAY_MS}))\n    startScreen({`],
+    delayed: ['startScreen({', `${WAIT}\n    startScreen({`],
     'unreachable-save': ['<button id="save"', '<button id="save" tabindex="-1"'],
   }
   const [target, replacement] = edits[fault]

@@ -181,7 +181,7 @@ import { run } from '../../inferOS/apps/screen-performance/browser.ts'
 process.exitCode = await run(chromium, process.argv.slice(1))" -- --out "$out")
 ```
 
-Add `--fault delayed` for a page that waits 1.5 seconds, or `--fault unreachable-save` for one whose Save
+Add `--fault delayed` for a page whose first load waits 1.5 seconds, or `--fault unreachable-save` for one whose Save
 button the keyboard cannot reach. The second fails with exit 1, however fast the page is.
 
 - **Each of 20 journeys** starts with a new database and browser context. It opens the page, types and
