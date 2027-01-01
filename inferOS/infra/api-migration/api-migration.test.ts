@@ -1,10 +1,13 @@
 import { rmSync } from 'node:fs'
 import { join, relative } from 'node:path'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createProject, golden, type Files } from './fixtures/project.ts'
 import { applyPlan, planMigration } from './migrate.ts'
 import { loadRecords, parseRecord } from './record.ts'
 import { findRetiredUses } from './retired-uses.ts'
+
+// Some cases type-check a project several times, which passes 5 seconds on a busy machine.
+vi.setConfig({ testTimeout: 30_000 })
 
 const record = loadRecords().find(({ legacy }) => legacy.file === 'libs/money-fixture/format-price.ts')
 if (record === undefined) throw new Error('the fixture record is missing')

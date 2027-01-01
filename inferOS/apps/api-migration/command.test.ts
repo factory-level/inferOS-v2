@@ -1,6 +1,10 @@
-import { afterEach, expect, it } from 'vitest'
+import { join } from 'node:path'
+import { afterEach, expect, it, vi } from 'vitest'
 import { createProject, golden, type Files } from '../../infra/api-migration/fixtures/project.ts'
 import { runCommand } from './command.ts'
+
+// Each case type-checks a whole project several times, which passes 5 seconds on a busy machine.
+vi.setConfig({ testTimeout: 30_000 })
 
 const projects: ReturnType<typeof createProject>[] = []
 afterEach(() => projects.splice(0).forEach((project) => project.remove()))
@@ -62,3 +66,10 @@ it('exits 2 when it cannot reach a verdict', () => {
   expect(command('destroy')).toMatchObject({ code: 2, output: expect.stringContaining('usage') })
   expect(command('plan', '--force')).toMatchObject({ code: 2 })
 })
+
+// The command is otherwise run by hand, so this is what stops a retired call from coming back unnoticed.
+it('finds no retired API in the fork itself', () => {
+  const lines: string[] = []
+  const code = runCommand(['check', '--project', join(import.meta.dirname, '../..')], (line) => lines.push(line))
+  expect({ code, output: lines.join('\n') }).toMatchObject({ code: 0, output: expect.stringContaining(' 0 use(s)') })
+}, 120_000)

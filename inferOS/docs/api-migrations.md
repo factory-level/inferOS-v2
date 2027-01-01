@@ -34,7 +34,8 @@ node inferOS/apps/api-migration/cli.ts check
 node inferOS/apps/api-migration/cli.ts plan
 ```
 
-Both commands are read-only. This is a manual diagnostic, separate from the required verification pipeline.
+Both commands are read-only. They are not a check of their own in the verification pipeline. A test runs `check`
+on `inferOS/`, so a retired call that comes back fails the pipeline's `tests` check.
 `check` reports retired files, imports, and positional calls through retained aliases. It names the
 replacement. `plan` lists the files and lines to change, removals, blockers and notes for review.
 
