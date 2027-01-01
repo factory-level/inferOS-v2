@@ -1,5 +1,7 @@
 // Runs from a bare checkout in CI, so nothing here may import an npm package.
 
+import { CRITICAL } from './critical.ts'
+
 /** A group of files only a maintainer may change. */
 export interface ProtectedGroup {
   name: string
@@ -26,13 +28,16 @@ export const PROTECTED: readonly ProtectedGroup[] = [
   {
     name: 'agent-policy',
     reason: 'it sets what agents are told and allowed to do',
-    paths: ['**/AGENTS.md', '**/CLAUDE.md', 'REVIEW.md', '**/.claude/**', '**/.codex/**', '**/.agents/**', '**/.mcp.json'],
+    paths: [
+      '**/AGENTS.md', '**/CLAUDE.md', 'REVIEW.md', 'ESCALATION_RULES.md', '**/CODEOWNERS',
+      '**/.claude/**', '**/.codex/**', '**/.agents/**', '**/.mcp.json',
+    ],
   },
   {
     name: 'checks',
     reason: 'it decides whether other changes pass',
     paths: [
-      'inferOS/tooling/**', '.github/**', 'scripts/**',
+      'inferOS/tooling/**', 'inferOS/domains/change-approval/**', '.github/**', 'scripts/**',
       '**/vite.config.*', '**/vitest*.config.*', '**/stryker*.*', '**/tsconfig*.json',
     ],
   },
@@ -67,6 +72,7 @@ export const PROTECTED: readonly ProtectedGroup[] = [
 ]
 
 const COMPILED = PROTECTED.map((group) => ({ group, patterns: group.paths.map(toRegExp) }))
+const CRITICAL_COMPILED = CRITICAL.map((entry) => ({ entry, patterns: entry.paths.map(toRegExp) }))
 const SOURCE = /\.[cm]?[jt]sx?$/
 const MUTATION_OPT_OUT = /Stryker\s+disable/i
 
@@ -78,12 +84,19 @@ export function protectedBy(path: string): ProtectedGroup | undefined {
 /** Whether an edit's contents matter, and not only its path. */
 export const isSource = (path: string): boolean => SOURCE.test(path)
 
-/** Lists what in these edits needs a maintainer. Hooks and CI both decide with this function. */
+/**
+ * Lists what in these edits needs a maintainer. Hooks and CI both decide with this function. A
+ * `critical-` finding needs review before merge. It does not stop the edit itself.
+ */
 export function findProtectedEdits(edits: readonly Edit[]): Finding[] {
   const inProtectedFiles = edits.flatMap(({ path }): Finding[] => {
     const group = protectedBy(path)
     return group ? [{ path, rule: `protected-${group.name}`, message: group.reason }] : []
   })
+
+  const withCriticalEffects = edits.flatMap(({ path }) => CRITICAL_COMPILED
+    .filter(({ patterns }) => patterns.some((pattern) => pattern.test(path)))
+    .map(({ entry }): Finding => ({ path, rule: `critical-${entry.effect}`, message: `it affects ${entry.affects}` })))
 
   // A comment that was only moved is not new, so removed ones are matched across all the edits.
   const known = edits.flatMap(({ path, before }) => optOuts(path, before))
@@ -93,7 +106,7 @@ export function findProtectedEdits(edits: readonly Edit[]): Finding[] {
     known.splice(index, 1)
     return []
   }))
-  return [...inProtectedFiles, ...newOptOuts]
+  return [...inProtectedFiles, ...withCriticalEffects, ...newOptOuts]
 }
 
 function optOuts(path: string, text: string): string[] {

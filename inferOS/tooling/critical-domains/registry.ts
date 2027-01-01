@@ -55,6 +55,20 @@ export const REGISTRY: readonly DomainEntry[] = [
     reason: 'It governs developer tooling and not product data.',
   },
   {
+    domain: 'change-approval',
+    classification: 'critical',
+    reason: 'A wrong answer releases a change that nobody approved.',
+    requirements: 'docs/requirements/change-approval.json',
+    storage: { kind: 'pure', reason: 'It decides from the evidence it is given. The caller keeps the claims.' },
+    propertyTests: ['tooling/critical-domains/change-approval/change-approval.property.test.ts'],
+    mutate: ['domains/change-approval/index.ts'],
+    notMutated: [],
+    additionalSuites: [
+      { id: 'run-once', testFile: 'domains/change-approval/change-approval.test.ts', runs: 'pr' },
+    ],
+    load: async () => (await import('./change-approval/suite.ts')).approval,
+  },
+  {
     domain: 'drafts',
     classification: 'critical',
     reason: 'A wrong save loses or exposes what a person wrote.',

@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto'
 import { DEFAULT_LIMITS, nextStep, spend, stableFailureText, type Limits } from '../../domains/agent-budget/index.ts'
 import { clients, type ClientName } from './clients.ts'
+import { raiseRequest } from '../protected-files/request.ts'
 import { CannotRun } from './errors.ts'
 import { tail, writeHandoff } from './handoff.ts'
 import { openLedger, withLock, type AttemptRecord, type Ledger, type StopReason, type TaskRecord } from './ledger.ts'
@@ -86,6 +87,7 @@ async function repair(ledger: Ledger, task: TaskRecord, request: RunRequest, roo
       if (check.code === 0) {
         ledger.save(task)
         say(`Check passed after ${count(task.attempts.length)}.`)
+        sayDecisionNeeded(task, 'the task check passed', say)
         return true
       }
       clock.save()
@@ -173,7 +175,18 @@ function stop(ledger: Ledger, task: TaskRecord, reason: StopReason, say: (line: 
   ledger.save(task)
   say(`Stopped (${reason}) after ${count(task.attempts.length)}.`)
   say(`Handoff: ${file}`)
+  sayDecisionNeeded(task, `the task stopped (${reason})`, say)
   return false
+}
+
+/** Names changes that wait for a maintainer. It costs no attempt and does not change the result. */
+function sayDecisionNeeded(task: TaskRecord, checks: string, say: (line: string) => void): void {
+  try {
+    const decision = raiseRequest(task.worktree, task.base, checks)
+    if (decision !== undefined) say(decision)
+  } catch (error) {
+    say(redact(`Could not tell whether this change needs a maintainer's review. ${error instanceof Error ? error.message : String(error)}`))
+  }
 }
 
 /** An attempt without an ending belongs to a runner that was killed. It still counts. */
