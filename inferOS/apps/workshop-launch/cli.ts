@@ -14,7 +14,7 @@ const USAGE = `Usage: node inferOS/apps/workshop-launch/cli.ts <command> [option
   list     Show every worktree's Workshop
   status   Show this worktree's Workshop
   stop     Stop this worktree's Workshop   --run <id>  --forget
-  run      Run a command against this worktree's Workshop: run -- pnpm cf-os api whoami
+  run      Run a command against this worktree's Workshop: run -- pnpm cf-os api --username dev whoami
 
   --worktree <path>  Use another worktree   --json  Print JSON   --redact  Hide paths and owners`
 

@@ -57,6 +57,9 @@ describe('the command line', () => {
     ['no manifest', ['run']],
     ['a manifest that does not exist', ['run', '/nowhere/manifest.json']],
     ['an unknown option', ['run', '--token=word']],
+    ['a demo with an unknown fault', ['demo', '--fault', 'word']],
+    ['a demo with a manifest', ['demo', 'a.json']],
+    ['a demo with a control manifest', ['demo', '--control', 'b.json']],
   ])('is incomplete with %s', async (_, args) => {
     const { code, output } = await run(...args)
     expect(code).toBe(2)
@@ -162,6 +165,7 @@ describe('the Workshop CLI', () => {
     await seedFixture(MANIFEST, run)
     expect(calls.map((args) => args[2])).toEqual(
       ['list-chats', 'create-gadget', 'subscribe-to-workpieces', 'new-chat', 'get-chat-metadata', 'submit-code-change', 'merge-changes'])
+    expect(calls[1]).toEqual(['open-workspace', MANIFEST.workspace, 'create-gadget', FIXTURE.gadgetTitle, '--binding-name', 'JOURNEY', 'list-bindings'])
     expect(calls[3]).toEqual(['open-workspace', MANIFEST.workspace, 'new-chat', FIXTURE.chatMessage, 'null', 'review'])
     await expect(seedFixture(MANIFEST, fakeCli(stored).run)).rejects.toThrow('not empty')
   })

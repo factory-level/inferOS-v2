@@ -22,7 +22,8 @@ export async function seedFixture({ workspace }: Manifest, run: RunCli): Promise
   if (readAnswer(z.array(z.unknown()), await inWorkspace('list-chats'), 'chats').length > 0) {
     throw new Incomplete('the workspace is not empty; make a new one')
   }
-  await inWorkspace('create-gadget', FIXTURE.gadgetTitle, 'list-bindings')
+  // An explicit name prevents the optional model call that would choose one.
+  await inWorkspace('create-gadget', FIXTURE.gadgetTitle, '--binding-name', 'JOURNEY', 'list-bindings')
   const [gadget, ...more] = await listGadgets(run, workspace)
   if (gadget === undefined || more.length > 0) throw new Incomplete('the workspace should hold only the new Gadget')
   // No model: nothing here may start an agent.

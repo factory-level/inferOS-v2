@@ -3,13 +3,15 @@
 FAC-560. Start, check and stop the Workshop that belongs to a Git worktree, without
 choosing ports or editing shared settings. It runs upstream's own scripts.
 
-Run these from the worktree root:
+Run these from the worktree root. For the account commands only, set `CFOS_API_PASSWORD` to
+a new throwaway password of at least eight characters in your shell.
 
 ```sh
 node inferOS/apps/workshop-launch/cli.ts start     # returns once it is ready
 node inferOS/apps/workshop-launch/cli.ts status
 node inferOS/apps/workshop-launch/cli.ts list      # every worktree's
 node inferOS/apps/workshop-launch/cli.ts run -- pnpm cf-os api create-account dev
+node inferOS/apps/workshop-launch/cli.ts run -- pnpm cf-os api --username dev whoami
 node inferOS/apps/workshop-launch/cli.ts stop
 ```
 

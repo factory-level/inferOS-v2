@@ -32,11 +32,12 @@ const REPO = join(import.meta.dirname, '../../..')
 export const PASSWORD_VARIABLE = 'CFOS_API_PASSWORD'
 
 /** Runs this checkout's `cf-os api` as the manifest's owner, with only the variables it needs. */
-export function workshopCli({ url, owner }: Manifest, password: string): RunCli {
+export function workshopCli({ url, owner }: Pick<Manifest, 'url' | 'owner'>, password: string): RunCli {
   const env = { PATH: process.env['PATH'], HOME: process.env['HOME'], [PASSWORD_VARIABLE]: password }
   const entry = join(REPO, 'packages/api-cli/src/bin.ts')
   return (args) => new Promise((resolve, reject) => {
-    execFile(process.execPath, [entry, 'api', '--url', url, '--username', owner, ...args],
+    const signIn = args[0] === 'create-account' ? [] : ['--username', owner]
+    execFile(process.execPath, [entry, 'api', '--url', url, ...signIn, ...args],
       { cwd: REPO, env, timeout: 60_000, maxBuffer: 16 * 1024 * 1024 },
       (error, stdout) => {
         // The CLI's own message may quote arguments or answers, so only the command is named.

@@ -79,13 +79,21 @@ export async function runJourneys(options: RunOptions): Promise<Result> {
     result.reason = describeError(error)
   }
   if (fault !== undefined) {
-    const last = result.steps.at(-1)
-    result.faultNoticed = result.status === 'failed' && last?.journey === 'gadget' && last.outcome === 'failed' && result.writes === 0
+    result.faultNoticed = noticedDisconnectedSave(result)
     if (result.status === 'passed') Object.assign(result, { status: 'incomplete', reason: 'the planted fault was not noticed' })
   }
   result.elapsedMs = Math.round(performance.now() - startedAt)
   save(out, 'result.json', result)
   return result
+}
+
+/** A broken fixture, changed control or unrelated browser failure is never proof of this fault. */
+export function noticedDisconnectedSave(result: Result): boolean {
+  const last = result.steps.at(-1)
+  return result.status === 'failed' && last?.journey === 'gadget' && last.step === 'accept once' && last.outcome === 'failed'
+    && result.before?.value === 'before' && result.after?.value === 'before' && result.writes === 0
+    && result.after.head === result.before.head && result.after.revisions === result.before.revisions
+    && result.blockedOrigins.length === 0 && result.secondInstance !== 'changed'
 }
 
 async function attempt(options: RunOptions, result: Result): Promise<void> {

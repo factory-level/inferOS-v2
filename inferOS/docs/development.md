@@ -24,10 +24,12 @@ Use a separate browser profile per run. The launcher chooses ports and checks th
 node inferOS/apps/workshop-launch/cli.ts start
 node inferOS/apps/workshop-launch/cli.ts status
 node inferOS/apps/workshop-launch/cli.ts list --redact --json
-node inferOS/apps/workshop-launch/cli.ts run -- pnpm cf-os api whoami
+node inferOS/apps/workshop-launch/cli.ts run -- pnpm cf-os api --username dev whoami
 node inferOS/apps/workshop-launch/cli.ts stop
 ```
 
+The CLI read assumes you created the local user `dev` and set its throwaway `CFOS_API_PASSWORD`.
+Use the [browser journey](workshop-journey.md) for a disposable account and a recorded save.
 The [run contract](workshop-run.md) describes permissions and limits for isolated trials.
 
 ## Checks

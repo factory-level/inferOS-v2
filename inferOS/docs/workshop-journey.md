@@ -4,9 +4,36 @@ FAC-568 drives the running Workshop in Playwright Chromium and checks what was s
 [Workshop CLI](../../packages/api-cli/README.md). The [draft journey](browser-journey.md) stays the
 fast control case. Everything here is synthetic.
 
-**Evidence.** A self-check uses stand-in pages. Run the journey against a real instance and check the API record to evaluate a Workshop revision.
+## Try a real save
 
-## Run it
+Start from a clean, installed disposable Linux worktree with Node 24.19.0 and
+[Playwright Chromium](local-development.md). Start a built Workshop once.
+
+```sh
+node inferOS/apps/workshop-launch/cli.ts start --owner journey-demo --json
+```
+
+Run this command to reproduce the broken button on the running Workshop.
+
+```sh
+pnpm -C packages/workshop-frontend exec node --input-type=module -e "import { main } from '../../inferOS/apps/workshop-journey/main.ts'; process.exitCode = await main(process.argv.slice(1), () => import('playwright'))" demo --fault accept-unbound
+```
+
+The expected failure is exit 1 at **accept once**. The Workshop CLI should still read **Site visits**
+as 10 and find zero new revisions. The button is disconnected only in this browser. For the healthy
+control, repeat the command without `--fault accept-unbound`. Expect 11 after reload and one new
+revision. The terminal shows the folder containing the recording and API results.
+
+Each `demo` uses a fresh alphanumeric user, a random password held in memory, a new workspace and a
+separate browser profile. It requires a healthy Workshop that started clean with the owner above,
+on the current commit of this worktree. It never chooses a model. Stop the server with
+`node inferOS/apps/workshop-launch/cli.ts stop --run <runId>` using the ID from startup. This leaves
+the sample accounts in that worktree's local state. Use disposable worktrees for repeatable trials.
+
+The separate `self-check` uses stand-in pages. For an independent second instance follow the
+manual steps below.
+
+## Run with your own manifests
 
 You need Node 24.19.0, installed dependencies and Playwright's Chromium from
 [local development](local-development.md), plus one disposable instance per worktree.
@@ -22,18 +49,19 @@ You need Node 24.19.0, installed dependencies and Playwright's Chromium from
 
    ```sh
    export CFOS_API_URL=http://localhost:8790 CFOS_API_PASSWORD=local-only-password
-   pnpm cf-os api create-account journey-owner
-   pnpm cf-os api --username journey-owner new-workspace set-title "Journey fixture"
+   pnpm cf-os api create-account journeydemo
+   pnpm cf-os api --username journeydemo new-workspace get-metadata
    ```
 
-3. Write the manifest, outside the repository:
+3. Copy the **22-character urlId** from the returned metadata. This short ID opens the workspace in
+   the browser, even before the workspace appears in the list. Write the manifest outside the repository.
 
    ```json
    {
      "runId": "fac-568-1",
      "worktreeId": "healthy",
-     "owner": "journey-owner",
-     "workspace": "<workspace id>",
+     "owner": "journeydemo",
+     "workspace": "<urlId>",
      "url": "http://localhost:8790",
      "candidateCommit": "<the worktree's full commit SHA>"
    }
@@ -54,10 +82,7 @@ You need Node 24.19.0, installed dependencies and Playwright's Chromium from
 Each run changes the fixture, so seed a new workspace before the next one. Relative paths start at the
 repository root.
 
-The long command is there because `@inferos/core` does not depend on Playwright: it runs in a
-package that does and passes Playwright in. Adding `"playwright": "catalog:"` to
-`inferOS/package.json` would allow a short one. That file is protected, so a person decides. For the same
-reason this is a library driver and not a `playwright test` file.
+The command supplies Playwright from the frontend package that already uses it.
 
 | Argument | Effect |
 |---|---|
