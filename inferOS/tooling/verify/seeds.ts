@@ -112,6 +112,11 @@ export const SEEDS: readonly Seed[] = [
     plant: replace('inferOS/infra/sqlite/transaction.ts', "db.exec('ROLLBACK')", "db.exec('COMMIT')"),
   },
   {
+    round: 1, stage: 'invariants', mistake: 'a refusal that keeps its writes', expected: 'failed',
+    names: 'FAIL  refusal.no_write on memory',
+    plant: replace('inferOS/domains/drafts/guard.ts', "counters.writes > 0 ? violate('refusal.no_write') : undefined", 'undefined'),
+  },
+  {
     round: 1, stage: 'generated', mistake: 'a hand edit in a generated file', expected: 'failed',
     names: 'form-fields.ts',
     plant: append('inferOS/apps/draft-form/generated/form-fields.ts', '// planted\n'),

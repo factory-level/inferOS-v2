@@ -1,0 +1,30 @@
+{
+  "schema": "replay-regression/v1",
+  "foundOn": "no-event-dedupe",
+  "firstDivergence": "decision 2: expected 7449 ms ev-4 changed_duplicate, got 7449 ms ev-4 accepted",
+  "fixture": {
+    "schema": "replay-fixture/v1",
+    "name": "incident-no-event-dedupe",
+    "draft": "D-17",
+    "firstOperation": 42,
+    "latenessMs": 1000,
+    "dwellMs": 2000,
+    "jitter": null,
+    "events": [
+      {
+        "kind": "reading",
+        "id": "ev-4",
+        "side": "outside",
+        "at": 7000,
+        "deliveredAt": 7171
+      },
+      {
+        "kind": "reading",
+        "id": "ev-4",
+        "side": "inside",
+        "at": 7300,
+        "deliveredAt": 7449
+      }
+    ]
+  }
+}

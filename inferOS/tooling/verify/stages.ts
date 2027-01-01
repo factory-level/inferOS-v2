@@ -76,6 +76,10 @@ export const STAGES: readonly Stage[] = [
     command: () => [`${TOOLING}/deep-interfaces/contract-cli.ts`, '--all'],
   },
   {
+    id: 'invariants', law: '05-deep-interfaces', set: 'full', timeoutSeconds: 60,
+    command: () => [`${TOOLING}/runtime-invariants/cli.ts`],
+  },
+  {
     id: 'generated', law: '06-regenerate', set: 'full', timeoutSeconds: 60,
     command: () => [`${TOOLING}/regenerate/cli.ts`, '--check'],
   },

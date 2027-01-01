@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import type { OperationTrace } from '../../libs/decision-trace/index.ts'
 
 const key = z.string().min(1).max(128)
 
@@ -50,9 +51,18 @@ export const allowAll = () => true
 export interface Drafts {
   /**
    * Saves a draft completely or not at all. Expected refusals are returned. A storage failure
-   * throws, and is safe to retry with the same input.
+   * throws, and is safe to retry with the same input. `trace` records what was decided, and never
+   * changes it.
    */
-  saveDraft(input: SaveDraftInput): Promise<SaveDraftResult>
+  saveDraft(input: SaveDraftInput, trace?: OperationTrace): Promise<SaveDraftResult>
   /** The latest saved draft, or undefined if there is none. */
-  loadDraft(draftId: string): Promise<Draft | undefined>
+  loadDraft(draftId: string, trace?: OperationTrace): Promise<Draft | undefined>
+}
+
+/** Drafts whose rules are checked on every call, traced or not. See docs/decision-trace.md. */
+export interface GuardedDrafts extends Drafts {
+  /** Calls made without a trace. They leave no record of what was decided. */
+  untracedCalls(): number
+  /** Times a trace or a statement count threw. Above 0, some traces are missing or incomplete. */
+  traceFailures(): number
 }

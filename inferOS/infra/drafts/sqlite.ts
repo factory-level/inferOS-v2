@@ -4,10 +4,10 @@ import {
   createDrafts,
   draft,
   saveDraftInput,
-  type Drafts,
   type DraftsOptions,
   type DraftStore,
   type DraftTransaction,
+  type GuardedDrafts,
 } from '../../domains/drafts/adapter.ts'
 import { inTransaction } from '../sqlite/transaction.ts'
 
@@ -34,7 +34,7 @@ export function openDraftDatabase(path: string): DatabaseSync {
   return db
 }
 
-export function createSqliteDrafts(db: DatabaseSync, options: DraftsOptions): Drafts {
+export function createSqliteDrafts(db: DatabaseSync, options: DraftsOptions): GuardedDrafts {
   return createDrafts(createSqliteDraftStore(db), options)
 }
 
@@ -52,19 +52,30 @@ export function createSqliteDraftStore(db: DatabaseSync): DraftStore {
     'INSERT INTO draft_operations (operation_key, request, revision) VALUES (?, ?, ?)',
   )
 
+  let queries = 0
   const tx: DraftTransaction = {
-    findDraft: (draftId) => draft.optional().parse(findDraft.get(draftId)),
+    findDraft(draftId) {
+      queries += 1
+      return draft.optional().parse(findDraft.get(draftId))
+    },
     findOperation(operationKey) {
+      queries += 1
       const row = operationRow.optional().parse(findOperation.get(operationKey))
       return row && { request: saveDraftInput.parse(JSON.parse(row.request)), revision: row.revision }
     },
-    putDraft: ({ draftId, revision, title, body }) => void putDraft.run(draftId, revision, title, body),
-    recordOperation: ({ request, revision }) =>
-      void recordOperation.run(request.operationKey, JSON.stringify(request), revision),
+    putDraft({ draftId, revision, title, body }) {
+      queries += 1
+      putDraft.run(draftId, revision, title, body)
+    },
+    recordOperation({ request, revision }) {
+      queries += 1
+      recordOperation.run(request.operationKey, JSON.stringify(request), revision)
+    },
   }
 
   return {
     // Another connection cannot save between our revision check and our write.
     transact: (work) => inTransaction(db, () => work(tx)),
+    countQueries: () => queries,
   }
 }

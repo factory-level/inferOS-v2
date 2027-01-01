@@ -1,0 +1,17 @@
+{
+  "schema": "replay-fixture/v1",
+  "name": "revoked-while-down",
+  "draft": "D-17",
+  "firstOperation": 42,
+  "latenessMs": 1000,
+  "dwellMs": 2000,
+  "jitter": null,
+  "events": [
+    { "kind": "lost-ack", "deliveredAt": 0, "downMs": 5000 },
+    { "kind": "reading", "id": "ev-1", "side": "inside", "at": 1000, "deliveredAt": 1100 },
+    { "kind": "grant", "allowed": false, "deliveredAt": 5000 },
+    { "kind": "reading", "id": "ev-2", "side": "outside", "at": 5500, "deliveredAt": 5600 },
+    { "kind": "reading", "id": "ev-3", "side": "inside", "at": 11000, "deliveredAt": 11000 },
+    { "kind": "grant", "allowed": true, "deliveredAt": 12000 }
+  ]
+}

@@ -6,6 +6,7 @@ export type {
   Draft,
   Drafts,
   DraftsOptions,
+  GuardedDrafts,
   SaveDraftError,
   SaveDraftInput,
   SaveDraftResult,

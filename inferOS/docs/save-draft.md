@@ -28,7 +28,7 @@ A save returns `{ ok: true, revision }`, or `{ ok: false, error }` with one of t
 | `invalid_payload` | A field is missing, unknown, the wrong type or out of range. `issues` names each one. | Fix the input. |
 | `stale_revision` | The draft is at `currentRevision` (0 if it does not exist), not the one you edited. | Reload, reapply the edit and save with a new key. |
 | `operation_conflict` | This key already saved something different. | Use a new key. |
-| `denied` | This caller may not save this draft. | Get permission, then retry. |
+| `denied` | This caller may not save this draft. | Get permission, then retry with the same key. |
 
 Limits: IDs and keys are 1 to 128 characters, titles are 1 to 200 and not blank, and
 bodies are at most 100,000.
@@ -42,7 +42,8 @@ bodies are at most 100,000.
 - **Permission comes first.** It is checked on every save, before keys are looked up, so a
   denied caller cannot get the result of an earlier save. Only the payload is checked sooner.
 - **Storage failures throw.** The save may or may not have gone through, so retry with the
-  same input, including the same key.
+  same input, including the same key. If the retry is `denied`, keep the key: the first attempt may
+  have been saved, and only its own key can tell once access is back.
 - **One winner.** When two saves start from the same revision, one succeeds and the other
   gets `stale_revision`.
 
@@ -58,12 +59,23 @@ createSqliteDrafts(db, { maySave: (draftId) => editable.has(draftId) })
 Leaving it out does not compile. If everyone may save, say so with `maySave: allowAll`, from
 `index.ts`. Permission covers saving only: `loadDraft` is not restricted.
 
+**Revoking is not instant.** Accepted on 2026-12-31 for M0.1: permission is checked before the
+transaction opens, and a save that passed the check finishes even if access is revoked meanwhile. With
+SQLite that can be up to 5 seconds later, while the save waits for the lock. The next save, retries
+included, is denied. [What a stricter check needs](decision-trace.md#accepted-permission-can-change-after-the-check).
+
+## Trace it
+
+Both operations take an optional [decision trace](decision-trace.md). The rules above are checked on
+every call, traced or not, and a broken one throws `InvariantViolation`.
+
 ## Where things are
 
 - `domains/drafts/`
   - `index.ts`: for callers
   - `adapter.ts`: for storage adapters in `infra/`
   - `save.ts`, `types.ts`: private
+  - `guard.ts`: private; checks the rules while a save runs
 - `infra/drafts/`: the in-memory and SQLite stores
 - `apps/draft-fixture/`: two callers, an editor and a batch import
 - `tooling/deep-interfaces/contract.ts`: the behavior every implementation must show

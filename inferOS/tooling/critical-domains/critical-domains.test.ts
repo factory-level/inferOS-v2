@@ -28,7 +28,11 @@ it('registers these domains, with these requirements, implementations and mutati
     },
     {
       domain: 'drafts', ids: ['DRAFT-001', 'DRAFT-002', 'DRAFT-003', 'DRAFT-004'],
-      implementations: ['memory', 'sqlite'], mutate: ['domains/drafts/save.ts', 'domains/drafts/types.ts'],
+      implementations: ['memory', 'sqlite'],
+      mutate: [
+        'domains/drafts/save.ts', 'domains/drafts/types.ts', 'domains/drafts/guard.ts', 'domains/drafts/adapter.ts',
+        'libs/decision-trace/index.ts',
+      ],
     },
     {
       domain: 'parcel-fixture', ids: ['PARCEL-001', 'PARCEL-002', 'PARCEL-003', 'PARCEL-004'],
@@ -84,7 +88,7 @@ describe('findGaps', () => {
   let copy: TemporaryFolder
   beforeEach(() => {
     copy = createTemporaryFolder('critical-domains-')
-    for (const folder of ['domains', 'infra', 'docs/requirements', 'tooling/critical-domains', 'tooling/test-the-tests']) {
+    for (const folder of ['domains', 'infra', 'libs', 'docs/requirements', 'tooling/critical-domains', 'tooling/test-the-tests']) {
       cpSync(join(INFEROS, folder), join(copy.root, folder), { recursive: true })
     }
   })
@@ -119,6 +123,12 @@ describe('findGaps', () => {
       'infra/elsewhere/store.ts: a store of parcel-fixture that is not registered',
     ],
     ['a new source file', () => copy.put('domains/drafts/more.ts', ''), 'domains/drafts/more.ts: neither a mutation target'],
+    [
+      'a library that the domain starts to import',
+      () => copy.put('domains/drafts/index.ts', "import '../../libs/client-sample/format-duration.ts'"),
+      'libs/client-sample/format-duration.ts: neither a mutation target',
+    ],
+    ['a new file in an imported library', () => copy.put('libs/decision-trace/more.ts', ''), 'libs/decision-trace/more.ts: neither a mutation target'],
     ['a deleted implementation', () => rmSync(join(copy.root, 'infra/drafts/sqlite.ts')), 'infra/drafts/sqlite.ts: registered as a store of drafts'],
     ['a deleted mutation target', () => rmSync(join(copy.root, 'domains/drafts/save.ts')), 'domains/drafts/save.ts: listed for mutation'],
     [
@@ -131,7 +141,7 @@ describe('findGaps', () => {
     const gaps = await findGaps(copy.root, REGISTRY)
     expect(gaps).toHaveLength(1)
     expect(gaps[0]).toContain(expected)
-    for (const folder of ['domains', 'infra', 'docs/requirements', 'tooling/test-the-tests']) {
+    for (const folder of ['domains', 'infra', 'libs', 'docs/requirements', 'tooling/test-the-tests']) {
       rmSync(join(copy.root, folder), { recursive: true })
       cpSync(join(INFEROS, folder), join(copy.root, folder), { recursive: true })
     }
@@ -142,6 +152,11 @@ describe('findGaps', () => {
     ['a removed entry', REGISTRY.filter(({ domain }) => domain !== 'agent-budget'), 'domains/agent-budget/index.ts: this domain is not classified'],
     ['a blank reason', REGISTRY.map((entry) => (isCritical(entry) ? entry : { ...entry, reason: ' ' })), 'domains/agent-budget/index.ts: classified without a reason'],
     ['a removed mutation target', parcels({ mutate: ['domains/parcel-fixture/parcels.ts'] }), 'domains/parcel-fixture/types.ts: neither a mutation target'],
+    [
+      'a mutation target in a library that the domain does not import',
+      parcels({ mutate: ['domains/parcel-fixture/parcels.ts', 'domains/parcel-fixture/types.ts', 'libs/decision-trace/index.ts'] }),
+      'libs/decision-trace/index.ts: listed for mutation tests of parcel-fixture, but not in it or a library it imports',
+    ],
     ['a requirement without its test', parcelSuite(({ acceptanceIds }) => ({ acceptanceIds: acceptanceIds.slice(1) })), 'PARCEL-001 has no acceptance test'],
     ['a suite that leaves out a store', parcelSuite(() => ({ implementations: ['other'] })), `${PARCELS}: no suite runs on memory`],
     ['a regression on a fault that is gone', parcelSuite(({ knownBad }) => ({ knownBad: knownBad.slice(1) })), 'a regression names bad-skips-a-state'],

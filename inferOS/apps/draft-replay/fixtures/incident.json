@@ -1,0 +1,26 @@
+{
+  "schema": "replay-fixture/v1",
+  "name": "incident",
+  "draft": "D-17",
+  "firstOperation": 42,
+  "latenessMs": 1000,
+  "dwellMs": 2000,
+  "jitter": { "seed": 543, "maxMs": 200 },
+  "events": [
+    { "kind": "reading", "id": "ev-1", "side": "inside", "at": 1000, "deliveredAt": 1100 },
+    { "kind": "reading", "id": "ev-1", "side": "inside", "at": 1000, "deliveredAt": 1350 },
+    { "kind": "reading", "id": "ev-3", "side": "inside", "at": 1600, "deliveredAt": 1700 },
+    { "kind": "reading", "id": "ev-2", "side": "outside", "at": 1500, "deliveredAt": 2000 },
+    { "kind": "lost-ack", "deliveredAt": 4000, "downMs": 500 },
+    { "kind": "resend", "operation": "op-42", "side": "inside", "deliveredAt": 6000 },
+    { "kind": "resend", "operation": "op-42", "side": "outside", "deliveredAt": 6100 },
+    { "kind": "reading", "id": "ev-4", "side": "outside", "at": 7000, "deliveredAt": 7050 },
+    { "kind": "reading", "id": "ev-4", "side": "inside", "at": 7300, "deliveredAt": 7400 },
+    { "kind": "reading", "id": "ev-5", "side": "inside", "at": 7100, "deliveredAt": 12000 },
+    { "kind": "reading", "id": "ev-6", "side": "inside", "at": 13000, "deliveredAt": 13100 },
+    { "kind": "grant", "allowed": false, "deliveredAt": 14000 },
+    { "kind": "resend", "operation": "op-42", "side": "inside", "deliveredAt": 16500 },
+    { "kind": "grant", "allowed": true, "deliveredAt": 18000 },
+    { "kind": "reading", "id": "ev-7", "side": "outside", "at": 18500, "deliveredAt": 18600 }
+  ]
+}
