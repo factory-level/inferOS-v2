@@ -24,6 +24,28 @@ const reading = (id: number, side: 'inside' | 'outside', at: number, deliveredAt
 const sequence = (...events: ReplayEvent[]): Fixture => ({ ...revoked, name: 'test', events })
 
 describe.each(STORES)('on %s', (store) => {
+  it('cannot commit a denied transition by resending it after a grant', async () => {
+    const source = sequence(
+      reading(1, 'inside', 1000),
+      { kind: 'grant', allowed: false, deliveredAt: 3500 },
+      { kind: 'grant', allowed: true, deliveredAt: 5000 },
+      { kind: 'resend', operation: 'op-42', side: 'inside', deliveredAt: 6000 },
+    )
+    const report = await replay(source, { store })
+    expect(report.state.draft).toBeNull()
+    expect(saves(report)).toEqual(['4000 op-42 denied inside 0'])
+    expect(report.decisions.at(-1)).toMatchObject({ subject: 'op-42', decision: 'unknown_operation' })
+    expect(audit(source, report)).toEqual([])
+  })
+
+  it('drains the largest valid burst without multiplying wakeups', async () => {
+    const source = sequence(...Array.from({ length: 200 }, (_, index) => reading(index + 1, 'outside', index, 200)))
+    const report = await replay(source, { store })
+    expect(report.decisions).toHaveLength(200)
+    expect(report.state.draft).toBeNull()
+    expect(audit(source, report)).toEqual([])
+  })
+
   // Worked out by hand from the rules in docs/replay.md.
   it('saves each transition of the incident once, through duplicates, a restart and a revocation', async () => {
     const report = await replay(incident, { store })

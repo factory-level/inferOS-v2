@@ -66,6 +66,7 @@ export async function replay(source: Fixture, { store = 'memory', fault }: Repla
   /** Deliveries stay here until they are finished, so a stopped process gets the same one again. */
   const inbox: Reading[] = []
   const sent = new Map<string, SaveDraftInput>()
+  const scheduled = new Set<number>()
   let checkpoint = startState(fixture)
 
   /** Returns the revision when it was saved, now or earlier. */
@@ -76,6 +77,8 @@ export async function replay(source: Fixture, { store = 'memory', fault }: Repla
     const outcome = own.find(({ event }) => event === 'operation.outcome')
     if (outcome === undefined || outcomeOf(own, trace.correlationId) === 'unknown') throw new Error('the trace is incomplete')
     const { reason, counters: { effects } } = outcome
+    // A lost reply can be replayed. A refused transition can never become a new write on regrant.
+    if (result.ok) sent.set(operation, input)
     if (effects === 1 && downMsAfterNextSave !== undefined) {
       trace.visible('unknown', 'no_response')
       log({ subject: operation, decision: 'ack_lost', side, effects })
@@ -97,7 +100,6 @@ export async function replay(source: Fixture, { store = 'memory', fault }: Repla
         attempts += 1
         input = { ...input, operationKey: `${operation}-${attempts}`, expectedRevision: await revisionOf(connection.drafts, fixture) }
       }
-      sent.set(operation, input)
       // Refused: what is stored may be newer than what this consumer last heard.
       state.revision = await save(operation, side, input) ?? await revisionOf(connection.drafts, fixture)
     }
@@ -114,7 +116,11 @@ export async function replay(source: Fixture, { store = 'memory', fault }: Repla
       const due = isDelivery ? delivery.deliveredAt : wake
       if (due === undefined) return
       if (due > clock.now()) {
-        agenda.at(due, catchUp)
+        // Later deliveries can point to the same deadline. One wake drains all due work.
+        if (!scheduled.has(due)) {
+          scheduled.add(due)
+          agenda.at(due, catchUp)
+        }
         return
       }
       try {
