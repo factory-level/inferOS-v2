@@ -98,6 +98,10 @@ The bridge cannot verify these, so each provider needs its own proof:
 - Keep error details on the host and send `failed`.
 - Join small pieces of text. A run has room for 10,000 events.
 
+Test an adapter against [stand-ins for both clients](../infra/host-clients/client-double-program.ts). They are
+real child processes, found through a `PATH` that holds nothing else, so no installed client, account or network
+is used. They copy the message shapes that the adapters expect. They cannot show that an installed client still sends them.
+
 ## How it fits the kernel
 
 No upstream file has changed. These are the places that a later change would use:

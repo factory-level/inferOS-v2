@@ -24,6 +24,7 @@ export class ClientStopped extends Error {
   constructor(reason: 'timeout' | 'client stopped' | 'selection unavailable' | 'client mismatch' | 'unavailable' |
     'unexpected reply' | 'sign in on the host' | 'host tools enabled' | 'check plan limits' | 'unsupported request') {
     super(reason)
+    this.name = 'ClientStopped'
   }
 }
 
@@ -31,6 +32,9 @@ export class ClientStopped extends Error {
 export function childEnvironment(folder: string, source: NodeJS.ProcessEnv) {
   return { HOME: source['HOME'], PATH: source['PATH'], LANG: source['LANG'], USER: source['USER'], TMPDIR: folder, NO_COLOR: '1' }
 }
+
+/** Whether a program could not be started because it is not installed. */
+export const isMissing = (error: unknown) => error instanceof Error && 'code' in error && error.code === 'ENOENT'
 
 /** Only the local adapters open a child. Arguments are built on the host, with no shell or shared log. */
 export function openClient(client: ClientName, args: string[], signal: AbortSignal): Channel {
@@ -43,6 +47,7 @@ export function openClient(client: ClientName, args: string[], signal: AbortSign
   const reader = lines[Symbol.asyncIterator]()
   let closed = false
   let bytes = 0
+  let missing = false
   function stop() {
     if (closed) return
     closed = true
@@ -52,7 +57,10 @@ export function openClient(client: ClientName, args: string[], signal: AbortSign
     const force = setTimeout(() => { if (child.exitCode === null && child.signalCode === null) child.kill('SIGKILL') }, 2_000)
     force.unref()
   }
-  child.on('error', stop)
+  child.on('error', (error) => {
+    missing = isMissing(error)
+    stop()
+  })
   child.stdin.on('error', stop)
   child.stdout.on('error', stop)
   child.once('close', () => {
@@ -70,7 +78,7 @@ export function openClient(client: ClientName, args: string[], signal: AbortSign
     async read() {
       const line = await reader.next()
       if (signal.aborted) throw new ClientStopped('timeout')
-      if (line.done) throw new ClientStopped('client stopped')
+      if (line.done) throw new ClientStopped(missing ? 'unavailable' : 'client stopped')
       bytes += Buffer.byteLength(line.value)
       if (bytes > 16 * 1024 * 1024) {
         stop()

@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import { promisify } from 'node:util'
 import { z } from 'zod'
 import { clientIdentity, modelChoices } from './catalog.ts'
-import { childEnvironment, type Channel, ClientStopped, during, openClient, readUntil } from './channel.ts'
+import { childEnvironment, type Channel, ClientStopped, during, isMissing, openClient, readUntil } from './channel.ts'
 import { notice, readAnswer } from './answers.ts'
 import { counterRequest, type Offer, pin, type ProductTurn, type Selection, twoTurns } from './counter.ts'
 
@@ -18,7 +18,7 @@ async function account(signal: AbortSignal): Promise<unknown> {
     })
     const parsed: unknown = JSON.parse(reply.stdout)
     return parsed
-  } catch { throw new ClientStopped('sign in on the host') }
+  } catch (error) { throw new ClientStopped(isMissing(error) ? 'unavailable' : 'sign in on the host') }
   finally { rmSync(folder, { recursive: true, force: true }) }
 }
 
