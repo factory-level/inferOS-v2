@@ -31,7 +31,8 @@ export const DRIVE: Record<JourneyId, (context: JourneyContext) => Promise<void>
 const workspaceTitle = (attemptId: string) => `Journey ${attemptId}`
 const messages = (attemptId: string) => [`First note ${attemptId}`, `Second note ${attemptId}`] as const
 
-async function signIn({ browser: { page }, origin, owner, password, step }: JourneyContext): Promise<void> {
+export async function signIn({ browser: { page }, origin, owner, password, step }: Pick<JourneyContext,
+  'browser' | 'origin' | 'owner' | 'password' | 'step'>): Promise<void> {
   await step('open the sign-in page with focus on Username', async () => {
     await page.goto(origin)
     await hasFocus(page, find(page, 'username'))

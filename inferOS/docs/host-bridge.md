@@ -3,9 +3,10 @@
 The host bridge lets one Workshop run use a client installed on the developer's machine, such as Codex or
 Claude Code. The code is in [`apps/host-bridge`](../apps/host-bridge/index.ts). (FAC-563)
 
-**What exists now:** the version 1 protocol, both ends, access checks and a scripted client, joined in memory.
-**What does not:** a transport, the two real providers and any connection to the kernel. Nothing here has run
-against a real client or the running Workshop.
+The examples here use a scripted client and the version 1 protocol in memory. The separate
+[counter demo](host-demo.md) connects this bridge to local Workshop through its CLI and can use
+the installed Codex or Claude Code client. The diagram below describes the intended boundary.
+No new kernel endpoint or deployed transport is installed.
 
 ## Run it
 

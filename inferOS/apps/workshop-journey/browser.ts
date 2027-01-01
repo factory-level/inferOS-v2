@@ -24,6 +24,7 @@ interface Route { request(): { url(): string }; continue(): Promise<void>; abort
 interface Socket { url(): string; connectToServer(): Socket; close(): Promise<void> }
 interface NamedOptions { name?: string; exact?: boolean }
 export interface Locator {
+  selectOption(value: string): Promise<unknown>
   click(): Promise<void>
   fill(value: string): Promise<void>
   press(key: string): Promise<void>
@@ -36,17 +37,21 @@ export interface Locator {
   or(other: Locator): Locator
 }
 export interface Page {
+  close(): Promise<void>
   goto(url: string): Promise<unknown>
   reload(): Promise<unknown>
   url(): string
   waitForURL(url: RegExp): Promise<void>
   setDefaultTimeout(milliseconds: number): void
-  getByRole(role: 'button' | 'textbox' | 'heading' | 'menuitem', options?: NamedOptions): Locator
+  getByRole(role: 'button' | 'textbox' | 'heading' | 'menuitem' | 'combobox' | 'radio', options?: NamedOptions): Locator
   getByLabel(text: string, options?: NamedOptions): Locator
   getByPlaceholder(text: string, options?: NamedOptions): Locator
   getByText(text: string, options?: NamedOptions): Locator
   locator(selector: string): Locator
-  frameLocator(selector: string): { getByText(text: string, options?: NamedOptions): Locator }
+  frameLocator(selector: string): {
+    getByText(text: string, options?: NamedOptions): Locator
+    getByRole(role: 'button' | 'heading', options?: NamedOptions): Locator
+  }
   keyboard: { press(key: string): Promise<void>; insertText(text: string): Promise<void> }
   screenshot(options: { path: string }): Promise<unknown>
   screencast: { start(options: { path: string; size: Size }): Promise<unknown>; stop(): Promise<void> }
@@ -84,6 +89,8 @@ const ACCEPT_UNBOUND = `addEventListener('click', (event) => {
 /** One Chromium that can only reach the manifest's instance. */
 export interface GuardedBrowser {
   page: Page
+  /** Another tab in this same disposable profile and network guard. */
+  openTab(): Promise<Page>
   version: string
   /** Origins it was asked to reach and did not. Any entry fails the run. */
   blocked: ReadonlySet<string>
@@ -131,6 +138,7 @@ export async function openGuarded(
     if (fault === 'accept-unbound') await context.addInitScript(ACCEPT_UNBOUND)
     return {
       page: await context.newPage(),
+      openTab: () => context.newPage(),
       version: browser.version(),
       blocked,
       async cutConnection() {
