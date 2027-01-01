@@ -109,7 +109,8 @@ export async function replay(source: Fixture, { store = 'memory', fault }: Repla
 
   /** Handles all that is due, in the order it became due, even when that was during downtime. */
   const catchUp = async (): Promise<void> => {
-    while (isUp) {
+    if (!isUp) return
+    for (;;) {
       const delivery = inbox[0]
       const wake = nextWake(checkpoint, fixture)
       const isDelivery = delivery !== undefined && (wake === undefined || delivery.deliveredAt <= wake)
@@ -128,6 +129,7 @@ export async function replay(source: Fixture, { store = 'memory', fault }: Repla
       } catch (error) {
         if (!(error instanceof ProcessStopped)) throw error
         stop()
+        return
       }
     }
   }
