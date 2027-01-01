@@ -140,15 +140,18 @@ The maintainer asked for good defaults for the rest. These were chosen for the l
 | Question | Default | Why |
 | --- | --- | --- |
 | Where a repair approval is recorded | A statement signed with the maintainer's key, as in [change approval](../change-approval.md). It names the case, job, target commit, scope and budget | An agent cannot make one without the passphrase, and no second account is needed |
-| Slack identity | One bot of its own, in the one channel. It reads posts there and replies in the source thread only | It can be withdrawn without touching a person's account |
+| Slack identity (**deferred**) | Later, one bot of its own, in the one channel. It reads posts there and replies in the source thread only | It can be withdrawn without touching a person's account |
 | Host manifest | A folder on the host, outside the worktrees and denied to agents, with the pin in a second such place | A report or an agent cannot widen its own scope |
 | Repair client | Claude Code with `claude-opus-5-6`, on the subscription. Stop if it is unavailable, never fall back | The model is explicit, and no API key is billed |
 | Verifier client | Codex, in its own session and clean worktree, read-only | A different client is less likely to share the repairer's mistake |
 | Budget | 3 attempts, 30 minutes, and 5 USD where the client reports a cost | The existing limits, and the cap in the evidence examples |
 | Evidence links | Stay refused. A follow-up may name evidence by its SHA-256, and files stay on the host | Nothing private is published by accident |
 
-Two things still need the maintainer: creating the signing key and installing the Slack bot. No agent should
-do either. An approval claim that works for anything but a merge also has to be built first.
+**The maintainer deferred the Slack bot on 1 January 2027.** Until it exists, follow-ups go only to the
+stand-in thread, and every live Slack requirement above stays open. FAC-571, FAC-573 and FAC-574 cannot
+close without it. The offline work does not need it.
+
+The signing key still needs the maintainer. No agent should create it. An approval claim that works for anything but a merge also has to be built first.
 
 ## Limits
 
