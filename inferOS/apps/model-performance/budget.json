@@ -1,0 +1,28 @@
+{
+  "schema": "performance-budget/v1",
+  "version": 2,
+  "owner": "Factory Level maintainer",
+  "workload": {
+    "name": "local-model",
+    "version": 2
+  },
+  "noise": {
+    "requireIsolated": true,
+    "maxLoadPerCpu": 0.25,
+    "maxSpread": 0.15
+  },
+  "minimumSamples": {
+    "max": 1,
+    "median": 20,
+    "p95": 200,
+    "p99": 1000
+  },
+  "rules": [
+    {"operations": ["short", "long-context", "parallel", "recovery"], "metric": "errorRate", "statistic": "max", "unit": "", "depends": "code", "better": "lower", "limit": 0, "allowedChange": {"by": "amount", "value": 0, "proposed": true}, "gate": "blocking"},
+    {"operations": ["cold-load"], "metric": "loadMs", "statistic": "max", "unit": "ms", "depends": "machine", "better": "lower", "limit": 10000, "allowedChange": {"by": "percent", "value": 20, "proposed": true}, "gate": "proposed"},
+    {"operations": ["short", "long-context", "parallel"], "metric": "firstTokenMs", "statistic": "median", "unit": "ms", "depends": "machine", "better": "lower", "limit": 1000, "allowedChange": {"by": "percent", "value": 20, "proposed": true}, "gate": "proposed"},
+    {"operations": ["short", "long-context", "parallel"], "metric": "tokensPerSecond", "statistic": "median", "unit": "/s", "depends": "machine", "better": "higher", "limit": 10, "allowedChange": {"by": "percent", "value": 15, "proposed": true}, "gate": "proposed"},
+    {"operations": ["short", "long-context", "parallel"], "metric": "endToEndMs", "statistic": "median", "unit": "ms", "depends": "machine", "better": "lower", "limit": 5000, "allowedChange": {"by": "percent", "value": 20, "proposed": true}, "gate": "proposed"},
+    {"operations": ["cancelled"], "metric": "stopMs", "statistic": "max", "unit": "ms", "depends": "machine", "better": "lower", "limit": 250, "allowedChange": {"by": "percent", "value": 20, "proposed": true}, "gate": "proposed"}
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "schema": "performance-budget/v1",
+  "version": 2,
+  "owner": "Factory Level maintainer",
+  "workload": {
+    "name": "draft-load",
+    "version": 2
+  },
+  "noise": {
+    "requireIsolated": true,
+    "maxLoadPerCpu": 0.25,
+    "maxSpread": 0.15
+  },
+  "minimumSamples": {
+    "max": 1,
+    "median": 20,
+    "p95": 200,
+    "p99": 1000
+  },
+  "rules": [
+    {"operations": ["memory/light", "memory/recovery", "sqlite/light", "sqlite/recovery"], "metric": "collisionsPerTask", "statistic": "max", "unit": "", "depends": "code", "better": "lower", "limit": 0, "allowedChange": {"by": "amount", "value": 0, "proposed": true}, "gate": "proposed"},
+    {"operations": ["memory/expected", "sqlite/expected", "memory/sustained", "sqlite/sustained"], "metric": "collisionsPerTask", "statistic": "max", "unit": "", "depends": "code", "better": "lower", "limit": 4, "allowedChange": {"by": "amount", "value": 1, "proposed": true}, "gate": "proposed"},
+    {"operations": ["memory/peak", "sqlite/peak"], "metric": "collisionsPerTask", "statistic": "max", "unit": "", "depends": "code", "better": "lower", "limit": 8, "allowedChange": {"by": "amount", "value": 2, "proposed": true}, "gate": "proposed"},
+    {"operations": ["memory/light", "memory/expected", "memory/peak", "memory/sustained", "memory/recovery", "sqlite/light", "sqlite/expected", "sqlite/peak", "sqlite/sustained", "sqlite/recovery"], "metric": "unfinishedTasks", "statistic": "max", "unit": "", "depends": "code", "better": "lower", "limit": 0, "allowedChange": {"by": "amount", "value": 0, "proposed": true}, "gate": "proposed"},
+    {"operations": ["memory/light", "memory/expected", "memory/peak", "memory/sustained", "memory/recovery", "sqlite/light", "sqlite/expected", "sqlite/peak", "sqlite/sustained", "sqlite/recovery"], "metric": "errorRate", "statistic": "max", "unit": "", "depends": "code", "better": "lower", "limit": 0, "allowedChange": {"by": "amount", "value": 0, "proposed": true}, "gate": "blocking"}
+  ]
+}
