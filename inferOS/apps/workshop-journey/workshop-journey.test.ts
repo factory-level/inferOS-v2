@@ -180,7 +180,8 @@ describe('a run without a browser', () => {
         manifest, password, observer, out: join(folder, 'out'), surface: 'stand-in',
         playwright: async () => { throw new Error('not installed') },
       })
-      expect(result).toMatchObject({ status: 'incomplete', steps: [], before: { value: 'before' } })
+      expect(result).toMatchObject({ status: 'incomplete', steps: [], before: { value: 'before' }, build: 'claimed' })
+      expect(Date.parse(result.finishedAt)).toBeGreaterThanOrEqual(Date.parse(result.startedAt))
       const files = ['plan.json', 'result.json'].map((name) => readFileSync(join(folder, 'out', name), 'utf8')).join('')
       expect(files).toContain(FIXTURE.after.shown)
       expect(files).not.toContain(password)
@@ -188,6 +189,23 @@ describe('a run without a browser', () => {
       await standIn.close()
     }
   })
+})
+
+const confirmations: [build: 'launched' | 'claimed', confirm: (() => Promise<boolean>) | undefined][] = [
+  ['launched', () => Promise.resolve(true)], ['claimed', () => Promise.resolve(false)],
+  ['claimed', async () => { throw new Incomplete('the server stopped') }], ['claimed', undefined],
+]
+it.each(confirmations)('records the build as %s only when the launcher confirms it', async (build, confirmBuild) => {
+  const standIn = await startStandIn()
+  try {
+    const { manifest, password, observer } = standIn
+    expect(await runJourneys({
+      manifest, password, observer, confirmBuild, out: join(folder, 'out'), surface: 'stand-in',
+      playwright: async () => { throw new Error('not installed') },
+    })).toMatchObject({ build })
+  } finally {
+    await standIn.close()
+  }
 })
 
 it('never repeats a browser error, which can quote what was typed', () => {

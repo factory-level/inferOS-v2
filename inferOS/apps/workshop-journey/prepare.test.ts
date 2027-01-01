@@ -42,7 +42,7 @@ it('credits a disconnected button only when the intended step failed without cha
   const observation = { value: 'before', head: 'a'.repeat(40), revisions: 2 } as const
   const step = { journey: 'gadget', step: 'accept once', outcome: 'failed', elapsedMs: 20000 } as const
   const failure: Result = {
-    status: 'failed', surface: 'workshop', attemptId: 'one', instance: { ...instance, workspace: 'w'.repeat(22) },
+    status: 'failed', surface: 'workshop', attemptId: 'one', startedAt: instance.readyAt, finishedAt: instance.readyAt, build: 'claimed', instance: { ...instance, workspace: 'w'.repeat(22) },
     agent: 'none', elapsedMs: 25000, steps: [step], before: observation, after: observation, writes: 0,
     secondInstance: 'unchanged', blockedOrigins: [], artifacts: [],
   }

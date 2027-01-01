@@ -64,6 +64,11 @@ export async function main(
     const result = await runJourneys({
       manifest, password, playwright, fault, out, surface: 'workshop', headed: options.headed ?? false,
       observer: cliObserver(manifest, run),
+      // The launcher checked that the worktree was clean when it started this server. Ask again that it is the same one.
+      confirmBuild: demo && (async () => {
+        const now = await demoTarget(REPO, 'journey-demo')
+        return now.runId === manifest.runId && now.candidateCommit === manifest.candidateCommit
+      }),
       control: control && cliObserver(control, workshopCli(control, password)),
     })
     for (const line of reportLines(result, out)) print(line)

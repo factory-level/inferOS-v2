@@ -1,5 +1,5 @@
 import { find, hasFocus, visibleText, type GuardedBrowser, type Page } from './browser.ts'
-import { FIXTURE, GADGET_FRAME, type JourneyId } from './feature-map.ts'
+import { FIXTURE, GADGET_FRAME, STEP, type JourneyId } from './feature-map.ts'
 import { checkOneSave, countWrites, type FixtureState, type Observer } from './observer.ts'
 import { Mismatch } from './outcome.ts'
 
@@ -36,7 +36,7 @@ async function signIn({ browser: { page }, origin, owner, password, step }: Jour
     await page.goto(origin)
     await hasFocus(page, find(page, 'username'))
   })
-  await step('see the error for a wrong password', async () => {
+  await step(STEP.wrongPassword, async () => {
     await find(page, 'username').fill(owner)
     await find(page, 'password').fill(`not-${password}`)
     await find(page, 'password').press('Enter')
@@ -126,11 +126,11 @@ async function saveOnce({ browser: { page }, origin, workspace, observer, before
     await find(page, 'accept').click()
     await find(page, 'accepted').waitFor()
   })
-  await step('reload and see the new value', async () => {
+  await step(STEP.reloaded, async () => {
     await page.reload()
     await shown(FIXTURE.after.shown)
   })
-  await step('find exactly one new revision through the API', async () => {
+  await step(STEP.oneRevision, async () => {
     checkOneSave(before, await observer.fixture())
   })
 }
@@ -152,7 +152,7 @@ async function recover({ browser, origin, observer, before, step }: JourneyConte
     await find(page, 'toWorkspaces').press('Enter')
     await page.waitForURL(/\/workspaces$/)
   })
-  await step('find no further revision through the API', async () => {
+  await step(STEP.noFurtherRevision, async () => {
     const after = await observer.fixture()
     if (after.head !== stored.head || countWrites(before, after) !== countWrites(before, stored)) {
       throw new Mismatch('recovering changed the stored Gadget')

@@ -60,6 +60,14 @@ export const FIXTURE = {
 export const JOURNEY_IDS = ['sign-in', 'workspace', 'chat', 'gadget', 'recovery'] as const
 export type JourneyId = (typeof JOURNEY_IDS)[number]
 
+/** Steps that other code reads back from a result, by name. */
+export const STEP = {
+  wrongPassword: 'see the error for a wrong password',
+  reloaded: 'reload and see the new value',
+  oneRevision: 'find exactly one new revision through the API',
+  noFurtherRevision: 'find no further revision through the API',
+} as const
+
 export interface Journey {
   controls: readonly ControlName[]
   /** What the person sees, including where focus goes. */

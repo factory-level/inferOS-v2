@@ -23,6 +23,8 @@ export interface RunOptions {
   /** A new or empty folder for the evidence. */
   out: string
   playwright: () => Promise<Playwright>
+  /** Confirms, after the run, that the instance still is a clean build of the manifest's commit. */
+  confirmBuild?: (() => Promise<boolean>) | undefined
   /** How long each browser wait may take. */
   timeout?: number
 }
@@ -36,8 +38,12 @@ export interface Result {
   faultNoticed?: boolean
   surface: Surface
   attemptId: string
+  startedAt: string
+  finishedAt: string
   /** From the manifest. `candidateCommit` is what the manifest claims; the Workshop does not report it. */
   instance: Manifest
+  /** `launched` if the launcher confirmed that commit and a clean worktree. `claimed` if only the manifest says so. */
+  build: 'launched' | 'claimed'
   browser?: string
   agent: 'none'
   elapsedMs: number
@@ -53,21 +59,28 @@ export interface Result {
 interface Observation { value: FixtureState['value']; head: string; revisions: number }
 const summarize = ({ value, head, revisions }: FixtureState): Observation => ({ value, head, revisions: revisions.length })
 
+/** What a run is held to, and the digest that pins it. */
+export function planOf() {
+  const plan = { mapVersion: MAP_VERSION, controls: CONTROLS, journeys: JOURNEYS, fixture: FIXTURE }
+  return { digest: digestOf(plan), ...plan }
+}
+export const digestOf = (value: unknown) => createHash('sha256').update(JSON.stringify(value)).digest('hex')
+
 /** Runs every journey against one instance, writes the evidence and returns what happened. */
 export async function runJourneys(options: RunOptions): Promise<Result> {
   const { manifest, surface, fault, out } = options
   if (existsSync(out) && readdirSync(out).length > 0) throw new Incomplete('the evidence folder is not empty')
   mkdirSync(out, { recursive: true })
   const startedAt = performance.now()
+  const began = new Date().toISOString()
   const result: Result = {
-    status: 'incomplete', surface, attemptId: randomUUID().slice(0, 8), instance: manifest, agent: 'none',
+    status: 'incomplete', surface, attemptId: randomUUID().slice(0, 8), startedAt: began, finishedAt: began,
+    instance: manifest, build: 'claimed', agent: 'none',
     elapsedMs: 0, steps: [], secondInstance: 'not checked', blockedOrigins: [], artifacts: [],
   }
   // Written first, so the expected result cannot be fitted to what was observed.
-  const plan = { mapVersion: MAP_VERSION, controls: CONTROLS, journeys: JOURNEYS, fixture: FIXTURE }
   save(out, 'plan.json', {
-    caseId: `workshop-journey@${MAP_VERSION}`, attemptId: result.attemptId, fault: fault ?? 'none', surface,
-    digest: createHash('sha256').update(JSON.stringify(plan)).digest('hex'), ...plan,
+    caseId: `workshop-journey@${MAP_VERSION}`, attemptId: result.attemptId, fault: fault ?? 'none', surface, ...planOf(),
   })
   try {
     await attempt(options, result)
@@ -82,6 +95,8 @@ export async function runJourneys(options: RunOptions): Promise<Result> {
     result.faultNoticed = noticedDisconnectedSave(result)
     if (result.status === 'passed') Object.assign(result, { status: 'incomplete', reason: 'the planted fault was not noticed' })
   }
+  if (await options.confirmBuild?.().catch(() => false)) result.build = 'launched'
+  result.finishedAt = new Date().toISOString()
   result.elapsedMs = Math.round(performance.now() - startedAt)
   save(out, 'result.json', result)
   return result
