@@ -118,7 +118,8 @@ Do not paste a dependency into generated JavaScript to bypass review.
 
 [FAC-534](https://linear.app/factorylevel/issue/FAC-534) owns trusted approval.
 [FAC-556](https://linear.app/factorylevel/issue/FAC-556) owns reconciliation with the
-resolved dependency graph, SBOM and candidate artifact. The lookup evaluates requests supplied to it.
+resolved dependency graph, SBOM and candidate artifact. The [offline demonstration](dependency-evidence.md)
+shows the evidence and its limits. The lookup evaluates requests supplied to it.
 Scanning actual imports belongs to the integration work. [FAC-558](https://linear.app/factorylevel/issue/FAC-558)
 tracks review deadlines, remediation and expiring exceptions. Preserve before/after
 evidence for FAC-549 and the FAC-550 walkthrough.

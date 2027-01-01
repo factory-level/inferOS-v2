@@ -1,0 +1,4 @@
+import { formatMoney as formatPrice } from '../../libs/money-fixture/index.ts'
+
+const formatMoney = (text: string): string => `<${text}>`
+export const nameTaken = formatMoney(formatPrice({ cents: 5 }))

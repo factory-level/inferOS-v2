@@ -1,0 +1,6 @@
+import { formatPrice } from '../../libs/money-fixture/all.ts'
+
+function twice(formatPrice: (cents: number, times: number) => number): number {
+  return formatPrice(8, 2)
+}
+export const shadowed = [formatPrice(8), twice((cents, times) => cents * times)]
