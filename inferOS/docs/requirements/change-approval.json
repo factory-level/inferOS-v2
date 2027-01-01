@@ -1,0 +1,39 @@
+{
+  "requirements": [
+    {
+      "id": "APPROVAL-001",
+      "statement": "A current approval releases the change it covers, under the ID of its request.",
+      "example": "A person approves request 1, its checks pass and nothing moved. The answer releases operation request-1."
+    },
+    {
+      "id": "APPROVAL-002",
+      "statement": "Only a decision by a person whose key may decide now can release a change.",
+      "example": "An agent answers approve, or a withdrawn key signs. The answers are not-human and authority-revoked."
+    },
+    {
+      "id": "APPROVAL-003",
+      "statement": "A rejection or a request for changes never releases a change.",
+      "example": "The person rejects a change whose checks all pass. The answer is rejected."
+    },
+    {
+      "id": "APPROVAL-004",
+      "statement": "An approval covers only the operation, target, commits, diff and rules that were reviewed.",
+      "example": "A commit is pushed after the approval. The answer is head-changed until the new commit is approved."
+    },
+    {
+      "id": "APPROVAL-005",
+      "statement": "An approval never stands in for a required check.",
+      "example": "The change is approved and one required check failed. The answer is check-failed."
+    },
+    {
+      "id": "APPROVAL-006",
+      "statement": "An operation that is known to have started or finished is not released again.",
+      "example": "The operation started and nobody recorded its end. The answer is outcome-uncertain, not a second release."
+    },
+    {
+      "id": "APPROVAL-007",
+      "statement": "State that could not be read releases nothing.",
+      "example": "Nobody could tell whether the operation already ran. The answer is state-unavailable."
+    }
+  ]
+}

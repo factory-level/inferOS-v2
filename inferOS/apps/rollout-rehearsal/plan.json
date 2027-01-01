@@ -1,0 +1,8 @@
+{
+  "schema": "rollout-plan/v1",
+  "flag": "drafts.read-ahead",
+  "percent": 25,
+  "windowMs": 6000,
+  "minimumRequests": 50,
+  "guards": { "errorRateIncrease": 0.02, "p95LatencyRatio": 1.5 }
+}

@@ -1,0 +1,42 @@
+{
+  "schema": "replay-regression/v1",
+  "foundOn": "cached-grant",
+  "firstDivergence": "decision 7: expected 16000 ms op-44 denied inside 0, got 16000 ms op-44 ok inside 1",
+  "fixture": {
+    "schema": "replay-fixture/v1",
+    "name": "incident-cached-grant",
+    "draft": "D-17",
+    "firstOperation": 42,
+    "latenessMs": 1000,
+    "dwellMs": 2000,
+    "jitter": null,
+    "events": [
+      {
+        "kind": "reading",
+        "id": "ev-3",
+        "side": "inside",
+        "at": 1600,
+        "deliveredAt": 1854
+      },
+      {
+        "kind": "reading",
+        "id": "ev-4",
+        "side": "outside",
+        "at": 7000,
+        "deliveredAt": 7171
+      },
+      {
+        "kind": "reading",
+        "id": "ev-6",
+        "side": "inside",
+        "at": 13000,
+        "deliveredAt": 13247
+      },
+      {
+        "kind": "grant",
+        "allowed": false,
+        "deliveredAt": 14000
+      }
+    ]
+  }
+}

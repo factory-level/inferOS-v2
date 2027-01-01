@@ -1,0 +1,30 @@
+{
+  "schema": "replay-regression/v1",
+  "foundOn": "arrival-order",
+  "firstDivergence": "decision 3: expected 4600 ms op-42 ok inside 1, got nothing",
+  "fixture": {
+    "schema": "replay-fixture/v1",
+    "name": "incident-arrival-order",
+    "draft": "D-17",
+    "firstOperation": 42,
+    "latenessMs": 1000,
+    "dwellMs": 2000,
+    "jitter": null,
+    "events": [
+      {
+        "kind": "reading",
+        "id": "ev-3",
+        "side": "inside",
+        "at": 1600,
+        "deliveredAt": 1854
+      },
+      {
+        "kind": "reading",
+        "id": "ev-2",
+        "side": "outside",
+        "at": 1500,
+        "deliveredAt": 2104
+      }
+    ]
+  }
+}

@@ -1,0 +1,4 @@
+import { formatMoney, price } from '../../libs/money-fixture/index.ts'
+
+export { formatMoney }
+export const reexported = [formatMoney({ cents: 6, currency: 'NOK' }), price({ cents: 7 })]

@@ -41,7 +41,8 @@ export async function findGaps(root: string, registry: readonly DomainEntry[]): 
 
 function findFileGaps(root: string, entry: CriticalDomain, inDomains: string[], inInfra: string[]): string[] {
   const { domain, storage, mutate, notMutated, propertyTests, additionalSuites, requirements } = entry
-  const sources = inDomains.filter((file) => file.startsWith(`domains/${domain}/`) && SOURCE.test(file) && !TEST.test(file))
+  const own = inDomains.filter((file) => file.startsWith(`domains/${domain}/`) && SOURCE.test(file) && !TEST.test(file))
+  const sources = [...own, ...findLibraryFiles(root, own)]
   const adapters = inInfra.filter((file) => importsAdapter(root, file, domain))
   const registered: string[] = storage.kind === 'pure' ? [] : storage.implementations.map(({ adapter }) => adapter)
   const targets: string[] = [...mutate, ...notMutated.map(({ file }) => file)]
@@ -52,7 +53,7 @@ function findFileGaps(root: string, entry: CriticalDomain, inDomains: string[], 
     ...registered.filter((file) => !adapters.includes(file))
       .map((file) => `${file}: registered as a store of ${domain}, but it is missing or does not use its adapter.ts`),
     ...sources.filter((file) => !targets.includes(file)).map((file) => `${file}: neither a mutation target nor left out with a reason`),
-    ...targets.filter((file) => !sources.includes(file)).map((file) => `${file}: listed for mutation tests of ${domain}, but not in it`),
+    ...targets.filter((file) => !sources.includes(file)).map((file) => `${file}: listed for mutation tests of ${domain}, but not in it or a library it imports`),
     ...notMutated.filter(({ reason }) => reason.trim() === '').map(({ file }) => `${file}: left out of mutation tests without a reason`),
     ...[requirements, ...tests].filter((file) => !existsSync(join(root, file))).map((file) => `${file}: registered for ${domain}, but missing`),
   ]
@@ -66,10 +67,20 @@ function findFileGaps(root: string, entry: CriticalDomain, inDomains: string[], 
   return gaps
 }
 
-function importsAdapter(root: string, file: string, domain: string): boolean {
-  return findReferences(file, readFileSync(join(root, file), 'utf8')).some(({ specifier }) =>
-    specifier?.startsWith('.') === true
-    && posix.join(posix.dirname(file), specifier).replace(SOURCE, '') === `domains/${domain}/adapter`)
+const importsAdapter = (root: string, file: string, domain: string): boolean =>
+  findImports(root, file).some((path) => path.replace(SOURCE, '') === `domains/${domain}/adapter`)
+
+/** The files that `file` imports by a relative path. */
+function findImports(root: string, file: string): string[] {
+  return findReferences(file, readFileSync(join(root, file), 'utf8')).flatMap(({ specifier }) =>
+    (specifier?.startsWith('.') === true ? [posix.join(posix.dirname(file), specifier)] : []))
+}
+
+/** Every source file of the libraries that `files` import. Rules moved into one still need mutation tests. */
+function findLibraryFiles(root: string, files: string[]): string[] {
+  const folders = new Set(files.flatMap((file) => findImports(root, file))
+    .filter((path) => path.startsWith('libs/')).map((path) => path.split('/').slice(0, 2).join('/')))
+  return [...folders].flatMap((folder) => listFiles(root, folder)).filter((file) => SOURCE.test(file) && !TEST.test(file))
 }
 
 async function findSuiteGaps(root: string, entry: CriticalDomain): Promise<string[]> {

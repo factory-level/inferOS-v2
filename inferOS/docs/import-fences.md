@@ -52,6 +52,11 @@ expectations and generated-file manifests. New `Stryker disable` comments also n
 approval, in any source file. Without `--head`, the command also reads changes you have
 not committed yet.
 
+Some code needs approval for its effect: access, sign-in, Gatekeepers, locations and
+stored data. [`critical.ts`](../tooling/protected-files/critical.ts) lists it, with who is
+affected and what a revert cannot undo. It compares paths only, so register each new entry
+point there. All of `packages/gatekeeper-*/src` is on the list.
+
 ### While an agent is editing
 
 The [agent policy hook](agent-permissions.md) uses the same list before every edit:
@@ -59,6 +64,9 @@ The [agent policy hook](agent-permissions.md) uses the same list before every ed
 - **Agent policy, CI and deployment files:** refused in both clients.
 - **Everything else on the list, and new `Stryker disable` comments:** Claude Code asks
   you first, and Codex refuses.
+- **Code on the critical list:** the edit goes ahead under the other rules. Only the merge
+  waits. When the client ends its turn, or a [task](retry-limits.md) stops, you get one
+  request that covers the whole change. It comes again only if a file under review changes.
 
 `node inferOS/tooling/protected-files/hook-demo.ts` shows this without starting a client.
 

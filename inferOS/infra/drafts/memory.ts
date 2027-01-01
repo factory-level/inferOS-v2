@@ -1,9 +1,9 @@
 import {
   createDrafts,
   type Draft,
-  type Drafts,
   type DraftsOptions,
   type DraftStore,
+  type GuardedDrafts,
   type SavedOperation,
 } from '../../domains/drafts/adapter.ts'
 
@@ -12,7 +12,7 @@ export interface MemoryDraftState {
   operations: Map<string, SavedOperation>
 }
 
-export function createMemoryDrafts(options: DraftsOptions): Drafts {
+export function createMemoryDrafts(options: DraftsOptions): GuardedDrafts {
   return createDrafts(createMemoryDraftStore({ drafts: new Map(), operations: new Map() }), options)
 }
 
@@ -23,7 +23,11 @@ export function createMemoryDraftStore(state: MemoryDraftState): DraftStore {
       const drafts = new Map(state.drafts)
       const operations = new Map(state.operations)
       const result = work({
-        findDraft: (draftId) => drafts.get(draftId),
+        findDraft(draftId) {
+          const found = drafts.get(draftId)
+          // A copy, so that whoever loads a draft cannot change the stored one.
+          return found && { ...found }
+        },
         findOperation: (operationKey) => operations.get(operationKey),
         putDraft: (draft) => void drafts.set(draft.draftId, draft),
         recordOperation: (operation) => void operations.set(operation.request.operationKey, operation),

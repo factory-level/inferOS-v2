@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { z } from 'zod'
 import { INSIDE_AGENT_TASK } from '../agent-task/run-task.ts'
+import { raiseRequest } from '../protected-files/request.ts'
 import { verify } from './command.ts'
 import type { Status } from './pipeline.ts'
 import { formatStage, formatVerdict, type Report } from './report.ts'
@@ -96,6 +97,15 @@ async function judge(root: string, event: HookEvent): Promise<{ verdict: Verdict
   return { verdict, repeated: false }
 }
 
+/** Names changes that wait for a maintainer. A failure is reported, because silence would read as none. */
+function findDecisionNeeded(root: string, status: Status): string | undefined {
+  try {
+    return raiseRequest(root, resolveBase(root), `fast checks ${status}`)
+  } catch (error) {
+    return `Could not tell whether this change needs a maintainer's review. ${error instanceof Error ? error.message : String(error)}`
+  }
+}
+
 /** Handles one hook call. An edit always gets the verdict. The end of a turn is refused within law 12's limits. */
 export async function respond(event: HookEvent, input: string): Promise<HookResponse> {
   const { cwd, session, continued } = readInput(input)
@@ -110,12 +120,14 @@ export async function respond(event: HookEvent, input: string): Promise<HookResp
   const file = stateFile('turn', root, session)
   if (verdict.status === 'passed') {
     endTurn(file)
-    return SILENT
+    const decision = findDecisionNeeded(root, verdict.status)
+    return decision === undefined ? SILENT : tellPerson(decision)
   }
   const judgement = judgeStop(continued, readTurn(file), verdict, Date.now())
   if (!judgement.sendBack) {
     endTurn(file)
-    return tellPerson(`Stopped without a pass (${judgement.reason}).\n${verdict.message}`)
+    const decision = findDecisionNeeded(root, verdict.status)
+    return tellPerson([`Stopped without a pass (${judgement.reason}).`, verdict.message, decision ?? []].flat().join('\n'))
   }
   try {
     saveTurn(file, judgement.turn)

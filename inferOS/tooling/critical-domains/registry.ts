@@ -34,10 +34,11 @@ export interface CriticalDomain {
   reason: string
   requirements: string
   storage: Storage
-  /** The tests that judge each mutant. */
+  /** Every test file that judges the mutants, unit tests included. If one is weakened, mutants survive. */
   propertyTests: readonly [string, ...string[]]
+  /** Files of the domain, and of the libraries in libs/ that it imports. */
   mutate: readonly [string, ...string[]]
-  /** Every other source file of the domain, with why it is left out. */
+  /** Every other such file, with why it is left out. */
   notMutated: readonly { file: string; reason: string }[]
   /** More test files that must exist, such as a permission matrix. */
   additionalSuites: readonly { id: string; testFile: string; runs: 'pr' | 'merged' }[]
@@ -55,6 +56,20 @@ export const REGISTRY: readonly DomainEntry[] = [
     reason: 'It governs developer tooling and not product data.',
   },
   {
+    domain: 'change-approval',
+    classification: 'critical',
+    reason: 'A wrong answer releases a change that nobody approved.',
+    requirements: 'docs/requirements/change-approval.json',
+    storage: { kind: 'pure', reason: 'It decides from the evidence it is given. The caller keeps the claims.' },
+    propertyTests: ['tooling/critical-domains/change-approval/change-approval.property.test.ts'],
+    mutate: ['domains/change-approval/index.ts'],
+    notMutated: [],
+    additionalSuites: [
+      { id: 'run-once', testFile: 'domains/change-approval/change-approval.test.ts', runs: 'pr' },
+    ],
+    load: async () => (await import('./change-approval/suite.ts')).approval,
+  },
+  {
     domain: 'drafts',
     classification: 'critical',
     reason: 'A wrong save loses or exposes what a person wrote.',
@@ -66,12 +81,14 @@ export const REGISTRY: readonly DomainEntry[] = [
         { name: 'sqlite', adapter: 'infra/drafts/sqlite.ts' },
       ],
     },
-    propertyTests: ['tooling/test-the-tests/drafts.property.test.ts'],
-    mutate: ['domains/drafts/save.ts', 'domains/drafts/types.ts'],
-    notMutated: [
-      { file: 'domains/drafts/index.ts', reason: NO_LOGIC },
-      { file: 'domains/drafts/adapter.ts', reason: NO_LOGIC },
+    propertyTests: [
+      'tooling/test-the-tests/drafts.property.test.ts', 'infra/drafts/guard.test.ts', 'libs/decision-trace/index.test.ts',
     ],
+    mutate: [
+      'domains/drafts/save.ts', 'domains/drafts/types.ts', 'domains/drafts/guard.ts', 'domains/drafts/adapter.ts',
+      'libs/decision-trace/index.ts',
+    ],
+    notMutated: [{ file: 'domains/drafts/index.ts', reason: NO_LOGIC }],
     additionalSuites: [],
     load: async () => (await import('./drafts.ts')).drafts,
   },

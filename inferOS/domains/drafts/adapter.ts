@@ -1,11 +1,13 @@
 /**
  * For storage adapters in infra/ only. Callers use index.ts.
  */
-import type { Draft, SaveDraftInput } from './types.ts'
+import { guardDrafts } from './guard.ts'
+import { createDrafts as createUnguardedDrafts } from './save.ts'
+import type { Draft, DraftsOptions, GuardedDrafts, SaveDraftInput } from './types.ts'
 
-export { createDrafts } from './save.ts'
+export { guardDrafts } from './guard.ts'
 export { draft, saveDraftInput } from './types.ts'
-export type { Draft, Drafts, DraftsOptions, SaveDraftInput } from './types.ts'
+export type { Draft, Drafts, DraftsOptions, GuardedDrafts, SaveDraftInput } from './types.ts'
 
 /** A completed save, kept so that a retry returns the first result. */
 export interface SavedOperation {
@@ -26,4 +28,11 @@ export interface DraftStore {
    * throws. `work` is synchronous so that nothing can interleave with it.
    */
   transact<T>(work: (tx: DraftTransaction) => T): T
+  /** How many statements the database has run for this store so far. Left out if it cannot say. */
+  countQueries?(): number
+}
+
+/** The drafts operations over any store, with their rules checked as they run. */
+export function createDrafts(store: DraftStore, options: DraftsOptions): GuardedDrafts {
+  return guardDrafts(createUnguardedDrafts, store, options)
 }

@@ -69,6 +69,8 @@ the shell counts too.
 - **At the end of a turn**, the agent is sent back while the checks are red, within the default limits of
   [law 12](retry-limits.md): 3 attempts, 30 minutes, or the same failure twice in a row. A check that
   cannot run is not retried. Then the agent stops and you are told. Your next message starts a new count.
+- **When the turn ends with a change that needs approval before merge**, you are also told where to read the
+  [request](import-fences.md#while-an-agent-is-editing). It does not send the agent back.
 - **Under law 12's runner**, the end-of-turn hook stays out of the way, because the runner checks the
   result and counts the attempts itself.
 

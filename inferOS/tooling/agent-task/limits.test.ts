@@ -1,7 +1,7 @@
 // Runs the real command, supervisor and Git against fake clients. No model is called.
 
 import { execFileSync } from 'node:child_process'
-import { readFileSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createProject, runArgs, type Behaviour, type Project } from './fixtures/project.ts'
@@ -53,6 +53,16 @@ describe.each(clients)('retry limits with %s', (client) => {
     expect(output).toContain('Stopped (tokens) after 1 attempt')
     expect(project.launches()).toHaveLength(1)
   })
+})
+
+it.each([['fix', 0, 1], ['wrong', 1, 3]] as const)('names a critical change without using an attempt: %s', async (behaviour, code, launches) => {
+  const folder = join(project.directory, 'inferOS/domains/places')
+  mkdirSync(folder, { recursive: true })
+  writeFileSync(join(folder, 'access.ts'), 'export {}\n')
+  const result = await run(behaviour)
+  expect(result.code).toBe(code)
+  expect(result.output.match(/Decision needed before merge/g)).toHaveLength(1)
+  expect(project.launches()).toHaveLength(launches)
 })
 
 it('uses 3 attempts by default', async () => {

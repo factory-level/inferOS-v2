@@ -70,6 +70,30 @@ describe('in a checkout whose checks cannot run', () => {
     expect(last.stdout).toContain('Stopped without a pass (a check could not run)')
   })
 
+  it('adds the review that a critical change needs, once', async () => {
+    mkdirSync(join(root, 'inferOS/domains/places'), { recursive: true })
+    writeFileSync(join(root, 'inferOS/domains/places/access.ts'), 'export {}\n')
+    expect(await respond('edit', input())).toMatchObject({ exitCode: 2, stdout: '' })
+    await respond('stop', input())
+    expect((await respond('stop', input(true))).stdout).toContain('Decision needed before merge')
+    await respond('stop', input())
+    expect((await respond('stop', input(true))).stdout).not.toContain('Decision needed')
+  })
+
+  it('adds it after a pass too, here for a critical file that was deleted', async () => {
+    const path = join(root, 'inferOS/domains/places/access.ts')
+    mkdirSync(join(root, 'inferOS/domains/places'), { recursive: true })
+    writeFileSync(path, 'export {}\n')
+    const git = (...args: string[]) => execFileSync(
+      'git', ['-C', root, '-c', 'user.name=t', '-c', 'user.email=t@example.com', ...args], { env: stageEnvironment() })
+    git('add', '--all')
+    git('commit', '--quiet', '-m', 'access')
+    git('update-ref', 'refs/remotes/origin/main', 'HEAD')
+    rmSync(path)
+    expect((await respond('stop', input())).stdout).toContain('Decision needed before merge')
+    expect(await respond('stop', input())).toEqual(silent)
+  })
+
   it('leaves a client that law 12 started to its runner', async () => {
     edit()
     vi.stubEnv('INFEROS_AGENT_TASK', 'some-task')

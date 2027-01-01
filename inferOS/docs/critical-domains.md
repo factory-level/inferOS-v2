@@ -19,7 +19,8 @@ commands each cover every critical domain. To run one implementation of a domain
 2. A critical domain is registered once. The contract, acceptance, regression and mutation commands
    all read that registration.
 3. The check lists domains, storage adapters, source files and requirement files from the file tree
-   and compares them with the registry. What is missing from the registry fails.
+   and compares them with the registry. What is missing from the registry fails. The source files
+   include every library in `libs/` that the domain imports, so moving a rule there does not hide it.
 4. A suite that is skipped, empty or cannot load has no verdict, which is not a pass.
 5. A person reviews every exception: a `supporting` domain, a file left out of mutation tests and a
    domain without storage.

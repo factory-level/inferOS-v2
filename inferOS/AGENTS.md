@@ -35,6 +35,7 @@ Stop and ask the person you work for when:
 
 - the task needs a protected file, a new dependency, a deployment or a secret
 - the spec is unclear or conflicts with these rules
+- the [escalation rules](../ESCALATION_RULES.md) call for a person's decision
 - a check still fails after 3 attempts or 30 minutes
 
 Leave the worktree as it is. Hand over the diff, the last errors and the decision you need. Never

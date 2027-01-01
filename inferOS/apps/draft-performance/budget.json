@@ -1,0 +1,41 @@
+{
+  "schema": "performance-budget/v1",
+  "version": 2,
+  "owner": "Factory Level maintainer",
+  "workload": {
+    "name": "drafts",
+    "version": 1
+  },
+  "noise": {
+    "requireIsolated": true,
+    "maxLoadPerCpu": 0.25,
+    "maxSpread": 0.15
+  },
+  "minimumSamples": {
+    "max": 1,
+    "median": 20,
+    "p95": 200,
+    "p99": 1000
+  },
+  "rules": [
+    {"operations": ["memory/save", "sqlite/save"], "metric": "storageReads", "statistic": "max", "unit": "", "depends": "code", "better": "lower", "limit": 2, "allowedChange": {"by": "amount", "value": 0, "proposed": true}, "gate": "proposed"},
+    {"operations": ["memory/retry", "memory/reload", "memory/conflict", "sqlite/retry", "sqlite/reload", "sqlite/conflict"], "metric": "storageReads", "statistic": "max", "unit": "", "depends": "code", "better": "lower", "limit": 1, "allowedChange": {"by": "amount", "value": 0, "proposed": true}, "gate": "proposed"},
+    {"operations": ["memory/revoked", "sqlite/revoked"], "metric": "storageReads", "statistic": "max", "unit": "", "depends": "code", "better": "lower", "limit": 0, "allowedChange": {"by": "amount", "value": 0, "proposed": true}, "gate": "proposed"},
+    {"operations": ["memory/save", "sqlite/save"], "metric": "storageWrites", "statistic": "max", "unit": "", "depends": "code", "better": "lower", "limit": 2, "allowedChange": {"by": "amount", "value": 0, "proposed": true}, "gate": "proposed"},
+    {"operations": ["memory/retry", "memory/conflict", "memory/revoked", "sqlite/retry", "sqlite/conflict", "sqlite/revoked"], "metric": "storageWrites", "statistic": "max", "unit": "", "depends": "code", "better": "lower", "limit": 0, "allowedChange": {"by": "amount", "value": 0, "proposed": true}, "gate": "blocking"},
+    {"operations": ["memory/reload", "sqlite/reload"], "metric": "storageWrites", "statistic": "max", "unit": "", "depends": "code", "better": "lower", "limit": 0, "allowedChange": {"by": "amount", "value": 0, "proposed": true}, "gate": "proposed"},
+    {"operations": ["sqlite/save"], "metric": "queries", "statistic": "max", "unit": "", "depends": "code", "better": "lower", "limit": 4, "allowedChange": {"by": "amount", "value": 0, "proposed": true}, "gate": "blocking"},
+    {"operations": ["sqlite/retry", "sqlite/reload", "sqlite/conflict"], "metric": "queries", "statistic": "max", "unit": "", "depends": "code", "better": "lower", "limit": 1, "allowedChange": {"by": "amount", "value": 0, "proposed": true}, "gate": "proposed"},
+    {"operations": ["sqlite/revoked"], "metric": "queries", "statistic": "max", "unit": "", "depends": "code", "better": "lower", "limit": 0, "allowedChange": {"by": "amount", "value": 0, "proposed": true}, "gate": "proposed"},
+    {"operations": ["memory/save", "memory/retry", "memory/reload", "memory/conflict", "memory/revoked", "sqlite/save", "sqlite/retry", "sqlite/reload", "sqlite/conflict", "sqlite/revoked"], "metric": "errorRate", "statistic": "max", "unit": "", "depends": "code", "better": "lower", "limit": 0, "allowedChange": {"by": "amount", "value": 0, "proposed": true}, "gate": "blocking"},
+    {"operations": ["memory/save", "memory/retry", "memory/reload", "memory/conflict", "memory/revoked", "sqlite/save", "sqlite/retry", "sqlite/reload", "sqlite/conflict", "sqlite/revoked"], "metric": "endToEndMs", "statistic": "median", "unit": "ms", "depends": "machine", "better": "lower", "limit": 50, "allowedChange": {"by": "percent", "value": 15, "proposed": true}, "gate": "advisory"},
+    {"operations": ["memory/save", "memory/retry", "memory/reload", "memory/conflict", "memory/revoked", "sqlite/save", "sqlite/retry", "sqlite/reload", "sqlite/conflict", "sqlite/revoked"], "metric": "endToEndMs", "statistic": "p95", "unit": "ms", "depends": "machine", "better": "lower", "limit": 100, "allowedChange": {"by": "percent", "value": 20, "proposed": true}, "gate": "advisory"},
+    {"operations": ["memory/save", "memory/retry", "memory/reload", "memory/conflict", "memory/revoked", "sqlite/save", "sqlite/retry", "sqlite/reload", "sqlite/conflict", "sqlite/revoked"], "metric": "endToEndMs", "statistic": "p99", "unit": "ms", "depends": "machine", "better": "lower", "limit": 250, "allowedChange": {"by": "percent", "value": 30, "proposed": true}, "gate": "advisory"},
+    {"operations": ["memory/save", "memory/retry", "memory/reload", "memory/conflict", "memory/revoked", "sqlite/save", "sqlite/retry", "sqlite/reload", "sqlite/conflict", "sqlite/revoked"], "metric": "handlerMs", "statistic": "median", "unit": "ms", "depends": "machine", "better": "lower", "limit": 40, "allowedChange": {"by": "percent", "value": 15, "proposed": true}, "gate": "proposed"},
+    {"operations": ["memory/save", "memory/retry", "memory/reload", "memory/conflict", "memory/revoked", "sqlite/save", "sqlite/retry", "sqlite/reload", "sqlite/conflict", "sqlite/revoked"], "metric": "handlerMs", "statistic": "p95", "unit": "ms", "depends": "machine", "better": "lower", "limit": 80, "allowedChange": {"by": "percent", "value": 20, "proposed": true}, "gate": "proposed"},
+    {"operations": ["memory/save", "memory/retry", "memory/reload", "memory/conflict", "memory/revoked", "sqlite/save", "sqlite/retry", "sqlite/reload", "sqlite/conflict", "sqlite/revoked"], "metric": "handlerMs", "statistic": "p99", "unit": "ms", "depends": "machine", "better": "lower", "limit": 200, "allowedChange": {"by": "percent", "value": 30, "proposed": true}, "gate": "proposed"},
+    {"operations": ["memory/save", "memory/retry", "memory/reload", "memory/conflict", "sqlite/save", "sqlite/retry", "sqlite/reload", "sqlite/conflict"], "metric": "callsPerSecond", "statistic": "median", "unit": "/s", "depends": "machine", "better": "higher", "limit": 20, "allowedChange": {"by": "percent", "value": 15, "proposed": true}, "gate": "proposed"},
+    {"operations": ["memory/save", "memory/retry", "memory/reload", "memory/conflict", "memory/revoked", "sqlite/save", "sqlite/retry", "sqlite/reload", "sqlite/conflict", "sqlite/revoked"], "metric": "cpuMsPerCall", "statistic": "median", "unit": "ms", "depends": "machine", "better": "lower", "limit": 20, "allowedChange": {"by": "percent", "value": 20, "proposed": true}, "gate": "proposed"},
+    {"operations": ["process"], "metric": "peakMemoryMiB", "statistic": "max", "unit": "MiB", "depends": "machine", "better": "lower", "limit": 512, "allowedChange": {"by": "percent", "value": 20, "proposed": true}, "gate": "advisory"}
+  ]
+}

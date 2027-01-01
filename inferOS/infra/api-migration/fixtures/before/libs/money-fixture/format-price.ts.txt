@@ -1,0 +1,5 @@
+/** The retired API. It exists only in this fixture. */
+export function formatPrice(cents: number, currency = 'USD'): string {
+  if (!Number.isSafeInteger(cents)) throw new RangeError('cents must be a whole number')
+  return `${currency} ${(cents / 100).toFixed(2)}`
+}

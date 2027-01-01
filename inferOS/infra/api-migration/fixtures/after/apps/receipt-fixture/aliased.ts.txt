@@ -1,0 +1,4 @@
+import { formatMoney as show } from '../../libs/money-fixture/format-money.ts';
+
+export const aliased = show({ cents: 300, currency: 'GBP' });
+export const nested = show({ cents: show({ cents: 100 }).length, currency: show({ cents: 200, currency: 'CHF' }) });
