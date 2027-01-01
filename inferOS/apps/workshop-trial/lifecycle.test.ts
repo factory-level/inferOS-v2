@@ -4,9 +4,11 @@ import { execFileSync, spawn } from 'node:child_process'
 import { once } from 'node:events'
 import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { DatabaseSync } from 'node:sqlite'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createFixture, type Behaviour } from '../workshop-launch/fixture/repository.ts'
+import { PORT_RANGE } from '../workshop-launch/ports.ts'
 import { isRunning, ownedProcesses } from '../workshop-launch/processes.ts'
 import { openRegistry, type Registry } from '../workshop-launch/registry.ts'
 import { openWorkshopTrials, type AttemptRecord } from './trials.ts'
@@ -48,6 +50,9 @@ describe.skipIf(process.platform !== 'linux')('the life of an attempt, with real
     vi.stubEnv('TMPDIR', join(fixture.folder, 'tmp'))
     vi.stubEnv('CLOUDFLARE_API_TOKEN', 'synthetic-token')
     registry = openRegistry(join(fixture.folder, 'state'))
+    // The launcher's own tests run at the same time with another book of ports, and start from the lowest.
+    using db = new DatabaseSync(join(registry.folder, 'runs.sqlite'))
+    for (let port: number = PORT_RANGE.first; port < PORT_RANGE.first + 100; port++) db.prepare('INSERT INTO ports VALUES (?, ?)').run(port, 'launcher-tests')
     trials = await openWorkshopTrials({ repository: main, registry })
   })
   afterEach(async () => {
