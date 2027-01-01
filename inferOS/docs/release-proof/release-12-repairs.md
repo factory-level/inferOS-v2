@@ -1,0 +1,144 @@
+# M0.2 handoff: bug reports and repair proof
+
+FAC-571, FAC-572, FAC-573 and FAC-574, on 1 January 2027, with Node 24.19.0, pnpm 11.17.0 and the frozen
+lockfile.
+
+**None of the four issues is done.** The local rules work with stand-ins. No Slack post, Linear issue,
+repair job, client session, pull request or merge was real. One real Workshop ran in Chromium, but its
+result is not connected to a case.
+
+## Revisions
+
+| Commit | Holds |
+| --- | --- |
+| `a37192f8307de484ba57ba99eda7fb51dda5a2ef` | The start: bug intake and repair evidence, already committed |
+| `bb4f7a2b996a1e68061ca5b2282acc10c5fd1cbe` | The case dispatcher and its document, byte-identical to the uncommitted files |
+| `6f2c61e61de86dda1caaadb5a3f40c45bd1f8bbd` | The follow-up and the `trace` command |
+| `12ab2e8d53c5f21b2261764834a3c03dfa0f9be2` | Test changes only: a time limit, and made-up tokens joined at run time |
+
+Later commits change only this file. Every changed file is in `inferOS/apps/case-dispatch/`, or is
+[case dispatch](../case-dispatch.md) or this file. No protected file or dependency changed.
+
+## From one report to one follow-up
+
+| Step | Code | Proven with stand-ins | Still missing |
+| --- | --- | --- | --- |
+| Report to case | `dispatch.ts` | One case per root post, issue and workflow run | A collector for Slack and Linear |
+| Case to job | `dispatch.ts`, `journal.ts` | One request per failure, after repeats, a lost answer and a killed process | A real queue, and the owner's decision |
+| Job to repair | `repair-evidence` | Failing test first, one budget, no reset under a new name | A client session that writes the receipts |
+| Repair to proof | `repair-evidence` | A separate read-only verifier, faulty and healthy controls, one exact commit | Receipts made from a real Chromium run |
+| Proof to thread | `followup.ts` (new) | One post per status and revision, read back, private text refused | Slack access, and who may post |
+
+Before this work, the last step did not exist, and nothing compared the evidence with the dispatched job.
+
+## Synthetic proof
+
+```sh
+node inferOS/apps/case-dispatch/cli.ts demo     # 12 deliveries
+node inferOS/apps/case-dispatch/cli.ts trace    # 12 steps of one case
+pnpm --filter @inferos/core test:run apps/case-dispatch
+```
+
+| What | Expected | Observed |
+| --- | --- | --- |
+| `demo`, on the unchanged files | Exit 0, 12 steps `ok` | The same |
+| `trace`, on the files of `6f2c61e61` | Exit 0, 1 job and 3 posts in total | The same |
+| Follow-up tests against an empty `followUp` | They fail | 42 failed, 68 passed |
+| The same tests with the code of `6f2c61e61` | They pass | 110 passed |
+
+The 3 posts are the first status, the verified repair and the merged revision. In `trace`:
+
+- **Failing, then corrected:** the first repair shows the right text but saves twice. The verifier rejects it
+  and nothing is posted. The second passes on the same budget.
+- **Wrong revision:** with another commit on the pull request, nothing is posted.
+- **Lost answer:** the post arrives and its answer does not. After a restart it is found, not repeated.
+
+The tests also refuse evidence for another job, build, test, fixture, issue, root, owner, scope or budget.
+A post in another thread or with other words stays `pending`. A text or job ID that looks like a credential
+is never posted.
+
+## Real Chromium, on `12ab2e8d5`
+
+The [Workshop journey](../workshop-journey.md) ran twice against one Workshop that started from a clean
+worktree. Chromium was 159.0.8154.6, with no agent or model. The server was stopped afterwards.
+
+| Run | Expected | Observed | SHA-256 of `result.json` |
+| --- | --- | --- | --- |
+| `demo --fault accept-unbound` | Exit 1 at `accept once`, 0 writes | Exit 1 there, `before` stays, 0 writes | `78084a12a1977ac7c20e5c03d32b54eeac444ca34e51d16d54f717e21ae06f14` |
+| `demo` | Exit 0, 1 write | Exit 0, `before` to `after`, 1 write | `1eae9e630cdb3a4b3627d4835a53927a35fb24d481631a322bc80c29025a9a1a` |
+
+The API read the stored value and revisions separately from the page. **This is not repair proof:** the
+fault is switched on in the browser, so both runs used one build and no code was repaired. Recordings and
+pictures stayed on the host, and nobody has looked through them yet.
+
+## Checks
+
+The [required checks](../development.md#checks) all exit with 0 on `12ab2e8d5`: types, strict types, import
+fences, lint, critical domains, mutation report (82 of 82 changes noticed), client files and instructions.
+So do the duplicate check since `a37192f83` and both `case-dispatch` commands.
+
+The whole test suite needed three runs. The machine was shared, with a load of 27 to 57 on 14 cores:
+
+| Run | Commit | Result |
+| --- | --- | --- |
+| 1 | `6f2c61e61` | 2 of 2,225 failed, both at the 5-second limit |
+| 2, beside the mutation report and a Workshop build | `12ab2e8d5` | 20 of 2,225 failed, most at the same limit |
+| 3, alone, with `--maxWorkers=3` | `12ab2e8d5` | 2,225 passed |
+
+- One failure in run 1 was the dispatcher's kill test. Its child may take 20 seconds, so its limit is now 30.
+  No assertion changed.
+- The others are in code that this work did not touch. They passed in run 3 without a change, but remain
+  sensitive to load.
+- Client files failed once, on `6f2c61e61`, because of five made-up tokens and paths in a test. That is fixed.
+- The edit hook often ran out of its 100 seconds before the duplicate check finished. Run directly, that check passes.
+
+Not run: upstream's `pnpm lint` and `pnpm test`, because nothing outside `inferOS/` changed, and CI.
+
+## Live requirements left
+
+Every acceptance box in the four issues stays open. Grouped, with what each still needs:
+
+**FAC-571, intake and dispatch: incomplete**
+
+- A filing with `@Linear` from a real thread, its synced issue, and the automatic workflow run and handoff.
+- A dispatcher that picks up the handoff itself. Today a caller has to supply the event.
+- An acknowledgement in the thread, and one question when details are missing.
+- Two real Chromium attempts, a base run and a minimized failure, as the replay of a case.
+- Exploratory findings without their own root post.
+- The worker's own receipt for the job.
+
+**FAC-572, repair: incomplete**
+
+- A session with a chosen client, model and effort on the developer's subscription, started by the job.
+- The owner's decision before it starts. Every receipt says `ownerDecision: "not-recorded"`.
+- A real diagnosis, failing checkpoint and minimal repair commit.
+- A budget stop and a protected change in a real run.
+
+**FAC-573, verification and delivery: incomplete**
+
+- A verifier session in its own clean worktree, on separately built faulty, healthy and repaired commits.
+- A converter from `result.json` to a verification receipt. The `runner` field is free text today.
+- A check that the commits exist in Git and that the repair does not only undo a planted fault.
+- Real posts in the source thread, read back, with permalinks and links to evidence. Links are refused today.
+- A replay on a really merged commit, and a recurrence that reopens a real case.
+- A follow-up for a defect that the base also has. It needs a pinned healthy build.
+
+**FAC-574, the whole flow: not started**
+
+- Three instances, two live subscriptions and a sealed defect injected by a maintainer.
+- One continuous run from a Slack post to the merged revision, without a hand-started step.
+- The five verifier roles in isolated trials.
+
+## Decisions for a person
+
+1. Who approves each repair, and where that decision is recorded so that a worker can check it.
+2. Whether a dispatcher may read and post in the channel, with which identity and access.
+3. Where the host manifest and its pin live, out of reach of reports and agents.
+4. Which client, model and spend cap a repair may use.
+5. Whether a follow-up may contain links to evidence, and where that evidence is stored.
+
+## Limits
+
+- Receipts are not signed. One writer could invent the repair and its verification.
+- The token and address patterns know common shapes only. A person reads each text before it goes live.
+- If a process dies while a post is on its way, the next lookup can miss it and the thread could show it twice.
