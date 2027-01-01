@@ -9,6 +9,9 @@ import { z } from "zod";
 import { type Model, modelId } from "./models.ts";
 import { type Embedder, IncompleteCheckError } from "./ports.ts";
 
+// Otherwise ONNX Runtime reports its use to Microsoft. It reads this when the first session starts.
+process.env["ORT_DISABLE_TELEMETRY"] = "1";
+
 const TOKEN_VECTORS = "last_hidden_state";
 
 /** Leaves room for whatever else the device is doing, such as other agents and their tests. */

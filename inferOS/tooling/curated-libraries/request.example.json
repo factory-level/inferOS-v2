@@ -1,0 +1,13 @@
+{
+  "name": "@example/geo-distance",
+  "version": "1.0.0",
+  "registry": "https://registry.npmjs.org/",
+  "integrity": "sha512-q/ac0ago8A0VOAOwStCjwt1y/6QoM6/M+9R0d9i1KuHsYY6J5vx4V0q3/18H31nHNLwOYHCXWp04diVZrZ7zZg==",
+  "license": "MIT",
+  "entry": ".",
+  "target": "infra",
+  "runtime": "worker",
+  "purpose": "distance-between-points",
+  "capabilities": [],
+  "bundleSha256": null
+}
