@@ -60,6 +60,17 @@ describe.skipIf(process.platform !== 'linux')('workshop launcher', { timeout: 90
     expect(await answers(runB.url)).toBe(true)
   })
 
+  it.concurrent('starts the server again when another one took its debugging port, but not for ever', async () => {
+    const [once, always] = [fixture.addWorktree('loses-port-once'), fixture.addWorktree('loses-port')]
+    const tries = (worktree: string) => readFileSync(`${worktree}/node_modules/tries`, 'utf8').length
+    expect((await start(once)).code).toBe(0)
+    expect(tries(once)).toBe(2)
+    expect(await status(once)).toMatchObject({ health: 'healthy' })
+    const failed = await start(always)
+    expect(failed).toMatchObject({ code: 1, err: expect.stringContaining('Everything it started was stopped') })
+    expect(tries(always)).toBe(3)
+  })
+
   it.concurrent('gives each child its own addresses and nothing else from the shell', async () => {
     const { url, runId } = parse(await start(fixture.addWorktree()))
     const env = z.record(z.string(), z.string()).parse(await (await fetch(`${url}/environment`)).json())

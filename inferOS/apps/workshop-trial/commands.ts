@@ -62,6 +62,8 @@ export function workshopEnvironment(folder: string, packages: string): Record<st
     ...attemptEnvironment(folder), PATH, LANG,
     INFEROS_WORKSHOP_POLLING: '1',
     XDG_STATE_HOME: join(attemptPaths(folder).home, '.state'),
+    // pnpm notes here which lockfiles passed its release-age check. Without that, every attempt would ask the registry again.
+    pnpm_config_cache_dir: join(packages, 'pnpm-cache'),
     XDG_DATA_HOME: packages, COREPACK_HOME: join(packages, 'corepack'), COREPACK_ENABLE_DOWNLOAD_PROMPT: '0',
     // pnpm would otherwise link every worktree to the same files, so an edit in one would show up in the others.
     pnpm_config_package_import_method: 'copy',

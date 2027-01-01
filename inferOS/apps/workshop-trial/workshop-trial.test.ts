@@ -161,7 +161,10 @@ describe.skipIf(process.platform !== 'linux')('disposable Workshops', () => {
     expect(inWorktrees).toHaveLength(4)
     for (const { env } of inWorktrees) {
       expect(env).not.toHaveProperty('CLOUDFLARE_API_TOKEN')
-      expect(env).toMatchObject({ HOME: expect.stringContaining('inferos-trial-'), pnpm_config_package_import_method: 'copy' })
+      expect(env).toMatchObject({
+        HOME: expect.stringContaining('inferos-trial-'), pnpm_config_package_import_method: 'copy',
+        pnpm_config_cache_dir: join(folder, 'workshop-trials/packages/pnpm-cache'),
+      })
     }
     const created = host.commands.filter(({ name }) => name === 'creating the worktree').map(({ argv }) => argv.includes('--leave-dirty'))
     expect(created).toEqual([false, true])

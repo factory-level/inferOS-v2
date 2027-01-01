@@ -1,6 +1,6 @@
 import { spawn } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
-import { closeSync, existsSync, mkdirSync, openSync, rmSync } from 'node:fs'
+import { closeSync, existsSync, mkdirSync, openSync, readFileSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { serverCommands } from './commands.ts'
@@ -39,6 +39,13 @@ export type RunView = {
   readyAt: string | null
   logs: string
 }
+
+/**
+ * Wrangler looks for a free debugging port, and takes it only after it has built every Worker. Another server
+ * can take it in between, and upstream's scripts have no option to set it. The build is cached by the next try.
+ */
+const LOST_DEBUGGING_PORT = /Address already in use \(socket "direct:/
+const SERVER_TRIES = 3
 
 export type StartOptions = {
   path: string
@@ -136,11 +143,22 @@ export async function startRun(registry: Registry, options: StartOptions): Promi
   const lockfile = lockfileHash(worktree)
   try {
     mkdirSync(folder, { recursive: true, mode: 0o700 })
-    for (const command of serverCommands(run, folder)) {
-      run = { ...run, servers: [...run.servers, await launch(command, worktree, folder)] }
-      if (!registry.update(run)) throw new LaunchError('another command stopped this run')
+    for (let tries = 1, seen = 0; ; tries++) {
+      for (const command of serverCommands(run, folder)) {
+        run = { ...run, servers: [...run.servers, await launch(command, worktree, folder)] }
+        if (!registry.update(run)) throw new LaunchError('another command stopped this run')
+      }
+      try {
+        await untilReady(registry, run, options, deadline)
+        break
+      } catch (error) {
+        const log = readFileSync(join(folder, 'server.log'), 'utf8')
+        if (tries === SERVER_TRIES || !LOST_DEBUGGING_PORT.test(log.slice(seen))) throw error
+        seen = log.length
+        if ((await terminate({ roots: run.servers, worktree, graceful: false })).length > 0) throw error
+        run = { ...run, servers: [] }
+      }
     }
-    await untilReady(registry, run, options, deadline)
     if (revisionOf(worktree).commit !== commit) throw new LaunchError('the worktree moved to another commit during startup')
     if (lockfileHash(worktree) !== lockfile) throw new LaunchError('pnpm-lock.yaml changed during startup')
     run = { ...run, readyAt: new Date().toISOString() }

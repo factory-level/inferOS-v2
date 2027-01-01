@@ -14,6 +14,7 @@ const IDENTITY = {
 
 export type Behaviour =
   | 'works' | 'build-fails' | 'wrong-app' | 'never-listens' | 'ignores-sigterm' | 'changes-lockfile'
+  | 'loses-port-once' | 'loses-port' | 'leaves-scratch' | 'leaves-scratch-then-fails'
 
 export type Answer = { code: number; out: string; err: string }
 

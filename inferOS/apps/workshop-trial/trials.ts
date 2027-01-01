@@ -179,6 +179,8 @@ export async function openWorkshopTrials({ repository, registry, teardownMs = 30
     } catch (error) {
       const outcome: Outcome = signal?.aborted ? 'cancelled' : limit.aborted ? 'timed_out'
         : OUT_OF_RESOURCES.test(messageOf(error)) ? 'resource_failure' : 'setup_failed'
+      const failedRun = z.uuid().safeParse(messageOf(error).split(`Logs: ${registry.runFolder('')}/`).at(-1)?.slice(0, 36))
+      if (failedRun.success) save({ runId: failedRun.data })
       await reclaim(record, outcome, messageOf(error))
       throw new TrialError(outcome, `${messageOf(error)}\nEverything attempt ${attemptId} had set up was removed.`, { cause: error })
     }
@@ -255,20 +257,29 @@ export async function openWorkshopTrials({ repository, registry, teardownMs = 30
       status: 'stopping', ...inCharge, command,
       outcome: from.outcome ?? outcome, reason: from.reason ?? reason, heldBecause: null,
     })
+    // A crash can come between creating the worktree and writing down where it is.
+    const locate = async () => {
+      const worktree = record.worktree ?? (record.ownsTask ? await checkoutOf(record.task) : undefined)
+      const workshop = worktree === undefined ? undefined : registry.find(worktreeIdOf(worktree))
+      return { worktree, workshop: workshop?.worktree === worktree ? workshop : undefined }
+    }
     try {
       if (command) {
+        // An interrupted launcher drops its run but keeps the logs, so note whose they are first.
+        const { workshop } = await locate()
+        if (workshop && record.runId === null) record = ledger.update(record, { runId: workshop.runId })
         const left = await terminate({ roots: [command], worktree: record.worktree ?? root, graceful: false, graceMs: GRACE_MS })
         if (left.length > 0) throw new Error(`still running: ${left.map(({ pid }) => pid).join(', ')}`)
         record = ledger.update(record, { command: null })
       }
-      // A crash can come between creating the worktree and writing down where it is.
-      const worktree = record.worktree ?? (record.ownsTask ? await checkoutOf(record.task) : undefined)
-      const workshop = worktree === undefined ? undefined : registry.find(worktreeIdOf(worktree))
-      if (worktree !== undefined && workshop?.worktree === worktree) {
+      const { worktree, workshop } = await locate()
+      if (worktree !== undefined && workshop) {
         if (record.runId !== null && record.runId !== workshop.runId) throw new Error(`its worktree now has another run, ${workshop.runId}`)
         const logs = describeLogs(registry.runFolder(workshop.runId))
         record = ledger.update(record, { worktree, runId: workshop.runId, logs })
         await hooks.stopRun(registry, { path: worktree, runId: workshop.runId })
+      } else if (record.runId !== null && record.logs.length === 0) {
+        record = ledger.update(record, { logs: describeLogs(registry.runFolder(record.runId)) })
       }
       if (record.ownsTask) record = ledger.update(record, { keptBranch: await removeTask(record, worktree) })
       removePrivateFolder(record)
@@ -283,7 +294,7 @@ export async function openWorkshopTrials({ repository, registry, teardownMs = 30
   }
 
   /** Lets the task tool remove the worktree, if it is still the one this attempt made. Returns the branch if it was kept. */
-  async function removeTask({ task, commit, routerScratch: original }: AttemptRecord, worktree: string | undefined): Promise<string | null> {
+  async function removeTask({ task, commit, readyAt, routerScratch: original }: AttemptRecord, worktree: string | undefined): Promise<string | null> {
     const base = await tipOf(baseOf(task))
     const listed = await checkoutOf(task)
     if (listed !== worktree && (listed !== undefined || (worktree !== undefined && existsSync(worktree)))) {
@@ -303,10 +314,10 @@ export async function openWorkshopTrials({ repository, registry, teardownMs = 30
       }
       const diff = await changes(listed)
       const scratch = routerScratch(listed, diff)
-      if (diff.includes('.tanstack/') && (isEdited || scratch === undefined || original !== scratch)) {
-        throw new Error('router scratch files were not recorded at startup, were changed or accompany other edits. Inspect the worktree before cleanup')
-      }
-      isEdited ||= diff !== '' && (scratch === undefined || scratch !== original)
+      // The build's own scratch files are no edit. An attempt that never got ready has no record of them, so
+      // there their name and header decide. Beside an edit they are saved with it: nothing is deleted unseen.
+      const isOnlyScratch = scratch !== undefined && (readyAt === null || scratch === original)
+      isEdited ||= diff !== '' && !isOnlyScratch
     }
     await hooks.run(developer('removing the worktree', [process.execPath, TASK_CLI, 'abandon', task, ...(isEdited ? [] : ['--discard'])], root))
     if (await checkoutOf(task) !== undefined || (worktree !== undefined && existsSync(worktree))) throw new Error(`${worktree} is still there`)

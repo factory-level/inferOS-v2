@@ -6,7 +6,9 @@ import type { RunRecord } from './registry.ts'
  * Only these reach the server. Account tokens and settings in the caller's shell, such as AI Gateway
  * keys or another instance's address, stay out.
  */
-const PASSED_ON = ['PATH', 'HOME', 'USER', 'LANG', 'LC_ALL', 'TMPDIR', 'SHELL', 'PNPM_HOME', 'COREPACK_HOME', 'XDG_DATA_HOME', 'XDG_CACHE_HOME'] as const
+const PASSED_ON = ['PATH', 'HOME', 'USER', 'LANG', 'LC_ALL', 'TMPDIR', 'SHELL', 'PNPM_HOME', 'COREPACK_HOME', 'XDG_DATA_HOME', 'XDG_CACHE_HOME',
+  // Where pnpm notes which lockfiles passed its checks. run-local installs again, and would ask the registry without it.
+  'pnpm_config_cache_dir'] as const
 
 /** What to run for each mode: upstream's own scripts, as its local-instances guide describes them. */
 export function serverCommands(run: Pick<RunRecord, 'worktree' | 'mode' | 'ports'>, runFolder: string): { name: string; argv: string[]; env: NodeJS.ProcessEnv }[] {
