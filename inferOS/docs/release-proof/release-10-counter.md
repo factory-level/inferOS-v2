@@ -10,8 +10,9 @@ No provider was called. **The live final read is still unverified.**
 | `a36cc1eba953c4adcef05ab64a0ddadbf7bca80c` | The base |
 | `d3e41cd8d92458981121e579fac61324eadc6e7b` | The uncommitted `m02-operators` changes, a separate reload proof, and the slow-read driver |
 | `96f26920064ada8022d8f7772f4e4d6210a4244c` | The Gadget list read ends once the list is complete. **The tested candidate** |
+| `6a1c7c3542741ebe94ecabbd44c8895183dfb9b5` | Two lint fixes in `infra/host-clients`. No Workshop run was repeated |
 
-The commit that adds this file changes nothing else.
+The other commits change only this file.
 
 ## What changed
 
@@ -89,9 +90,28 @@ Machine load differed between the two revisions, so the times are not a benchmar
 | Duplicates | Pass for files changed since the base |
 | Lint | **Fails**, 2 errors, both in base files this work did not change |
 
-The lint errors are `infra/host-clients/channel.ts:24` (`no-useless-constructor`) and
+The lint errors were `infra/host-clients/channel.ts:24` (`no-useless-constructor`) and
 `channel.test.ts:24` (`no-array-sort`). An earlier full test run, before the first commit and under heavy load,
 had 16 failures in unrelated files, 12 of them 5 second timeouts. None recurred at the candidate.
+
+## Checks at `6a1c7c35`
+
+This commit sets the error's name and uses `toSorted()`. The providers branch has the same two lines, and a trial
+merge with it had no conflicts. The constructor stays because its type allows only a fixed list of messages.
+
+| Check | Result |
+|---|---|
+| Lint, types, strict types | Pass |
+| Tests | **No clean full run.** Three runs on a busy machine, then stopped at the retry limit |
+| Other checks | Not repeated |
+
+| Run | Passed | Failed |
+|---|---|---|
+| 1 | 2,282 | 2 in `protected-files/approval` |
+| 2 | 2,281 | 2 in `protected-files/approval`, 1 in `workshop-launch` |
+| 3 | 2,283 | 1 in `strict-types/command`, a 5 second timeout |
+
+No test failed in all three, and none is in a file this work changed. Load is the likely cause, not a proven one.
 
 ## Reproduce
 
@@ -114,4 +134,4 @@ Use Node 24.19.0 and pnpm 11.17.0 in a clean, installed Linux worktree at the ca
 1. The release coordinator decides when to spend the live turns. Use a quiet machine: both model turns
    share the 240 s limit with the checks. If the last read fails, keep the `saved-*.json` files and do not
    repeat the turn.
-2. The owner of `infra/host-clients` needs to fix the two lint errors, or approve a fix here.
+2. Run the full tests once at the final revision on a quiet machine before merging.
