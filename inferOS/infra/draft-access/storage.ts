@@ -30,7 +30,7 @@ export function openStorage(adapter: Adapter) {
   // The public service has no list operation. Index successful saves to list IDs and require an
   // existing receipt on explicit replay. The service alone checks request equality and returns results.
   const receipts = new Map<string, string>()
-  const ids = () => [...new Set(receipts.values())].sort()
+  const ids = () => [...new Set(receipts.values())].toSorted()
   async function save({ account, input, trace, replay, maySave }: Attempt) {
     const operationKey = scopedKey(account, input.operationKey)
     const request = { ...input, operationKey }

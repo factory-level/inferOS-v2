@@ -82,7 +82,7 @@ export function openWorkspace(adapter: Adapter, owner: Account) {
       },
       listDrafts() {
         record('list', owns || grants.size > 0 ? 'ok' : 'denied')
-        return owns ? storage.ids() : [...grants.keys()].sort()
+        return owns ? storage.ids() : [...grants.keys()].toSorted()
       },
       saveDraft: (input: SaveDraftInput) => save('save', input),
       replay: (input: SaveDraftInput) => save('replay', input),
