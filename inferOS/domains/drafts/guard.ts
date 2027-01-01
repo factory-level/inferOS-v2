@@ -141,7 +141,8 @@ function watchSave(observation: Observation, input: SaveDraftInput, options: Dra
   const parsed = saveDraftInput.safeParse(input)
   let granted: string | undefined
   let seen: { draftId: string; revision: number } | undefined
-  let earlier: SavedOperation | undefined
+  // null means the implementation has not checked the key. Only a completed read can prove it unused.
+  let earlier: SavedOperation | undefined | null = null
   let put: Draft | undefined
   let recorded: number | undefined
   let accepted: number | undefined
@@ -156,19 +157,21 @@ function watchSave(observation: Observation, input: SaveDraftInput, options: Dra
       return found
     },
     findOperation(operationKey) {
+      if (operationKey !== request.operationKey) return violate('replay.same_request')
       earlier = observation.read(() => tx.findOperation(operationKey))
       return earlier
     },
     putDraft(draft) {
       counters.writes += 1
       if (draft.draftId !== request.draftId) violate('permission.granted')
+      if (earlier === null) earlier = observation.read(() => tx.findOperation(request.operationKey))
       if (put || earlier) violate('save.once')
       const based = seen?.draftId === draft.draftId && seen.revision === request.expectedRevision
       if (!based || draft.revision !== request.expectedRevision + 1) violate('revision.next')
       // Anything else would be confirmed as saved while the person's own words are lost.
       if (draft.title !== request.title || draft.body !== request.body) violate('save.once')
-      put = draft
       tx.putDraft(draft)
+      put = draft
     },
     recordOperation(operation) {
       counters.writes += 1
@@ -176,8 +179,8 @@ function watchSave(observation: Observation, input: SaveDraftInput, options: Dra
         && contentOf(operation.request) === contentOf(request)
       const matches = isThisSave && operation.revision === put?.revision
       if (!matches || recorded !== undefined) violate('save.once')
-      recorded = operation.revision
       tx.recordOperation(operation)
+      recorded = operation.revision
     },
   })
 
@@ -188,8 +191,10 @@ function watchSave(observation: Observation, input: SaveDraftInput, options: Dra
     if (data === undefined) return violate('success.committed')
     if (!data.ok) return counters.writes > 0 ? violate('refusal.no_write') : undefined
     if (counters.writes > 0) {
-      if (recorded === undefined) violate('save.once')
-    } else if (earlier && contentOf(earlier.request) !== contentOf(request)) violate('replay.same_request')
+      // A failed attempt caught inside work must still abort the transaction, even after a retry.
+      if (recorded === undefined || counters.writes !== 2) violate('save.once')
+    } else if (earlier && (earlier.request.operationKey !== request.operationKey
+      || contentOf(earlier.request) !== contentOf(request))) violate('replay.same_request')
     return data.revision === (recorded ?? earlier?.revision) ? data.revision : violate('success.committed')
   }
 

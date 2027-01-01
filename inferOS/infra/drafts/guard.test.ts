@@ -86,6 +86,48 @@ const faults: Record<string, Fault> = {
     }),
   },
   'does not remember the key': { stoppedBy: ONCE, implement: savingThen(() => {}) },
+  'replaces a receipt after skipping the operation lookup': {
+    stoppedBy: ONCE, input: { ...second, operationKey: first.operationKey },
+    corrected: { ok: false, error: { code: 'operation_conflict' } },
+    implement: savingThen(remember),
+  },
+  'claims a replay with the receipt of another key': {
+    stoppedBy: ['replay.same_request', 'persistence', 'DRAFT-002'],
+    input: { ...first, operationKey: second.operationKey }, corrected: stale,
+    implement: saving((tx) => saved(tx.findOperation(first.operationKey)?.revision ?? 0)),
+  },
+  'trusts a mismatched receipt returned by storage': {
+    stoppedBy: ['replay.same_request', 'persistence', 'DRAFT-002'],
+    input: { ...first, operationKey: second.operationKey }, corrected: stale,
+    failStore: (store) => ({
+      ...store,
+      transact: (work) => store.transact((tx) => work({ ...tx, findOperation: () => tx.findOperation(first.operationKey) })),
+    }),
+    implement: saving((tx, input) => saved(tx.findOperation(input.operationKey)?.revision ?? 0)),
+  },
+  'swallows the second write failure inside the transaction': {
+    stoppedBy: ONCE, failStore: (store) => failOnWrite(store, 2),
+    implement: savingThen((tx, input) => {
+      try {
+        remember(tx, input)
+      } catch {
+        // A draft without its receipt must roll back, even if the caller reports success.
+      }
+    }),
+  },
+  'keeps working after a failed write inside the transaction': {
+    stoppedBy: ONCE, failStore: (store) => failOnWrite(store, 1),
+    implement: saving((tx, input) => {
+      tx.findDraft(input.draftId)
+      try {
+        put(tx, input, 2)
+      } catch {
+        put(tx, input, 2)
+      }
+      remember(tx, input)
+      return saved(2)
+    }),
+  },
   'writes the draft twice': { stoppedBy: ONCE, implement: savingThen((tx, input) => put(tx, input, 2)) },
   'remembers the key twice': {
     stoppedBy: ONCE,
