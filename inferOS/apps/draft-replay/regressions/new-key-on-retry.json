@@ -1,0 +1,28 @@
+{
+  "schema": "replay-regression/v1",
+  "foundOn": "new-key-on-retry",
+  "firstDivergence": "decision 5: expected 5100 ms op-42 replayed inside 0, got 5100 ms op-42 ok inside 1",
+  "fixture": {
+    "schema": "replay-fixture/v1",
+    "name": "incident-new-key-on-retry",
+    "draft": "D-17",
+    "firstOperation": 42,
+    "latenessMs": 1000,
+    "dwellMs": 2000,
+    "jitter": null,
+    "events": [
+      {
+        "kind": "reading",
+        "id": "ev-3",
+        "side": "inside",
+        "at": 1600,
+        "deliveredAt": 1854
+      },
+      {
+        "kind": "lost-ack",
+        "deliveredAt": 4000,
+        "downMs": 500
+      }
+    ]
+  }
+}
