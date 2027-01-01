@@ -9,10 +9,15 @@ import type { RunRecord } from './registry.ts'
 const PASSED_ON = ['PATH', 'HOME', 'USER', 'LANG', 'LC_ALL', 'TMPDIR', 'SHELL', 'PNPM_HOME', 'COREPACK_HOME', 'XDG_DATA_HOME', 'XDG_CACHE_HOME'] as const
 
 /** What to run for each mode: upstream's own scripts, as its local-instances guide describes them. */
-export function serverCommands(run: RunRecord, runFolder: string): { name: string; argv: string[]; env: NodeJS.ProcessEnv }[] {
+export function serverCommands(run: Pick<RunRecord, 'worktree' | 'mode' | 'ports'>, runFolder: string): { name: string; argv: string[]; env: NodeJS.ProcessEnv }[] {
   const inherited = Object.fromEntries(PASSED_ON.flatMap((name) => process.env[name] === undefined ? [] : [[name, process.env[name]]]))
   const env = {
     ...inherited,
+    // The route generator's default scratch folder is inside the checkout.
+    TSR_TMP_DIR: join(runFolder, 'router-tmp'),
+    // Several built Workshops can exhaust Linux's per-user inotify allowance. Opt in per launch.
+    ...(run.mode === 'built' && process.env['INFEROS_WORKSHOP_POLLING'] === '1'
+      ? { CHOKIDAR_USEPOLLING: 'true', CHOKIDAR_INTERVAL: '3000' } : {}),
     PUBLIC_BASE_URL: originOf(run.ports.workshop),
     CFOS_API_URL: originOf(run.ports.backend),
     // Wrangler finds other local Workers by name through this folder, and every worktree uses the same names.

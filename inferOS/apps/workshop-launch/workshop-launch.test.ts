@@ -3,7 +3,8 @@ import { spawn } from 'node:child_process'
 import { once } from 'node:events'
 import { readdirSync, readFileSync, readlinkSync } from 'node:fs'
 import { createServer } from 'node:net'
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
+import { serverCommands } from './commands.ts'
 import { z } from 'zod'
 import { createFixture, type Answer } from './fixture/repository.ts'
 import { identify, isRunning, ownedProcesses } from './processes.ts'
@@ -29,6 +30,18 @@ const start = (worktree: string, ...args: string[]) => call(worktree, 'start', '
 const status = async (worktree: string) => parse(await call(worktree, 'status', '--json'))
 const answers = (url: string) => fetch(url).then((reply) => reply.ok, () => false)
 
+it('limits optional file polling to the selected built run', () => {
+  const details = { worktree: '/sample', ports: { workshop: 8800, backend: 8801 } }
+  const environments = (mode: 'built' | 'hot') => serverCommands({ ...details, mode }, '/run').map(x => x.env)
+  try {
+    vi.stubEnv('INFEROS_WORKSHOP_POLLING', '1')
+    expect(environments('built')[0]).toMatchObject({ CHOKIDAR_USEPOLLING: 'true', CHOKIDAR_INTERVAL: '3000' })
+    for (const env of environments('hot')) expect(env).not.toHaveProperty('CHOKIDAR_USEPOLLING')
+    vi.stubEnv('INFEROS_WORKSHOP_POLLING', undefined)
+    expect(environments('built')[0]).not.toHaveProperty('CHOKIDAR_USEPOLLING')
+  } finally { vi.unstubAllEnvs() }
+})
+
 describe.skipIf(process.platform !== 'linux')('workshop launcher', { timeout: 90_000 }, () => {
   it.concurrent('runs two worktrees started at once, and stopping one leaves the other working', async () => {
     const [a, b] = [fixture.addWorktree(), fixture.addWorktree()]
@@ -48,9 +61,10 @@ describe.skipIf(process.platform !== 'linux')('workshop launcher', { timeout: 90
   })
 
   it.concurrent('gives each child its own addresses and nothing else from the shell', async () => {
-    const { url } = parse(await start(fixture.addWorktree()))
+    const { url, runId } = parse(await start(fixture.addWorktree()))
     const env = z.record(z.string(), z.string()).parse(await (await fetch(`${url}/environment`)).json())
     expect(env).toMatchObject({ PUBLIC_BASE_URL: url, CFOS_API_URL: url, pnpm_config_frozen_lockfile: 'true' })
+    expect(env['TSR_TMP_DIR']).toContain(runId + '/router-tmp')
     expect(env).not.toHaveProperty('INFEROS_WORKSHOP_STATE')
   })
 

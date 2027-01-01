@@ -32,6 +32,13 @@ node inferOS/apps/workshop-launch/demo.ts
   rechecks them with the lockfile frozen.
 - **Vite+ caching must work.** Some client sandboxes block it, and then the build fails.
 
+On Linux each extra Workshop can consume more file watchers. If a background watcher reports
+`EMFILE`, inspect the server logs as well as the health result. A server can answer requests
+even while its hot reload is degraded. For a built run, start it with
+`INFEROS_WORKSHOP_POLLING=1 node inferOS/apps/workshop-launch/cli.ts start` to ask Chokidar to
+check files every three seconds instead. This trades extra file reads for fewer inotify instances.
+It leaves the system limits and other worktrees unchanged. Stop the old run before changing modes.
+
 ## Options
 
 | Option | For | Meaning |
