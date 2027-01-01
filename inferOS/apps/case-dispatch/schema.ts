@@ -12,8 +12,13 @@ export const WORKFLOW = 'InferOS v2 · Prepare Slack bugs for reproduction'
 /** The longest time a host manifest may stay valid. */
 export const MAX_WINDOW_MS = 24 * 60 * 60_000
 
+const CREDENTIAL = /\b(?:xox[a-z]-|xapp-|lin_(?:api|oauth)_|gh[a-z]_|github_pat_|sk-|AKIA[A-Z0-9]{12}|eyJ[\w-]+\.)/
+const PRIVATE = /\S@\S+\.\w|:\/\/|<[!@#a-z/]|(?<![\w.])\/(?:home|Users|root|tmp|var)\//i
+/** A tripwire for text that leaves this process. It knows common shapes only, and does not replace a reader. */
+export const isPostable = (text: string) => !CREDENTIAL.test(text) && !PRIVATE.test(text)
+
 /** Short, without spaces or markup, so an ID can go into a thread without mentioning or linking anything. */
-const id = z.string().regex(/^[A-Za-z0-9][\w.-]{0,99}$/)
+const id = z.string().regex(/^[A-Za-z0-9][\w.-]{0,99}$/).refine((value) => !CREDENTIAL.test(value))
 const name = z.string().regex(/^[a-z][a-z0-9-]{1,63}$/)
 const caseId = z.string().regex(/^case-[a-z0-9-]{1,80}$/)
 const linearId = z.string().regex(/^FAC-[1-9]\d{0,6}$/)
@@ -157,3 +162,22 @@ export type RepairRequest = Pick<HostManifest,
 export type ReplayRequest = Pick<HostManifest,
   'caseId' | 'baseCommit' | 'candidateCommit' | 'testFingerprint' | 'fixtureFingerprint' | 'surface' | 'symptom'>
 export type ThreadStatus = { root: Root; text: string }
+
+/** One posted result of a repair, for one case, stage and revision. */
+export const followUpReceipt = z.strictObject({
+  schema: z.literal('case-dispatch.follow-up/1'),
+  liveProof: z.literal('not-claimed'),
+  ownerDecision: z.literal('not-recorded'),
+  caseId, linearId, root, job: id,
+  stage: z.enum(['verified', 'needs-review', 'paused', 'closed', 'reopened']),
+  candidateCommit: commit,
+  /** The merged commit, the repair or, without either, the faulty build. */
+  revision: commit,
+  /** The evidence run that decided the stage. */
+  runId: id,
+  statusReference: id,
+})
+export type FollowUpReceipt = z.infer<typeof followUpReceipt>
+
+/** What the thread shows for one post. */
+export const posted = z.strictObject({ root: origin.shape.root, text: z.string().max(40_000) })

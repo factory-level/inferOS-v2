@@ -41,6 +41,8 @@ const NEXT = {
   'replay-limit': 'Three replays started without a usable result. A person decides what happens next.',
   'job-uncertain': 'Check the repair queue, then deliver the event again. The same key is used.',
   'status-uncertain': 'Check the source thread, then deliver the event again. The same key is used.',
+  'status-mismatch': 'The thread does not show the saved text under the source post. A person corrects it. Nothing is sent again.',
+  'no-result': 'Record the repair or verification that is still missing, for the current commit. Then try again.',
 } as const
 
 export type Pending = { status: 'pending'; reason: keyof typeof NEXT; next: string }
@@ -55,12 +57,12 @@ export type DispatchResult =
 
 const sha256 = (text: string) => createHash('sha256').update(text).digest('hex')
 export const manifestDigest = (text: string) => `sha256:${sha256(text)}`
-const caseKey = (caseId: string) => `case/${caseId}`
-const pending = (reason: Pending['reason']): Pending => ({ status: 'pending', reason, next: NEXT[reason] })
-const refused = (...reasons: string[]): DispatchResult => ({ status: 'refused', reasons })
+export const caseKey = (caseId: string) => `case/${caseId}`
+export const pending = (reason: Pending['reason']): Pending => ({ status: 'pending', reason, next: NEXT[reason] })
+export const refused = (...reasons: string[]): { status: 'refused'; reasons: string[] } => ({ status: 'refused', reasons })
 
 /** Calls an effect and checks the answer. Null means unknown. The error is dropped, as it can quote private data. */
-async function ask<Schema extends z.ZodType>(schema: Schema, call: () => Promise<unknown>): Promise<z.output<Schema> | null> {
+export async function ask<Schema extends z.ZodType>(schema: Schema, call: () => Promise<unknown>): Promise<z.output<Schema> | null> {
   try {
     return schema.safeParse(await call()).data ?? null
   } catch {
@@ -77,6 +79,18 @@ function parseManifest({ text, pinnedDigest }: PinnedManifest): HostManifest | n
   }
 }
 
+/** The pinned manifest if it can be used now, or else the refusal. */
+export function admit(pinned: PinnedManifest, now: Date): HostManifest | ReturnType<typeof refused> {
+  const manifest = parseManifest(pinned)
+  if (!manifest) return refused('the host manifest is malformed or does not match its pin')
+  return isFresh(manifest, now) ? manifest : refused('the host manifest is not valid now')
+}
+
+/** Renewing the window or the operations keeps the work done so far. Changing anything else does not. */
+export function digestPins({ issuedAt: _issued, expiresAt: _expires, operations: _operations, ...pins }: HostManifest): string {
+  return sha256(JSON.stringify(pins))
+}
+
 function isFresh({ issuedAt, expiresAt }: HostManifest, now: Date): boolean {
   const [from, to] = [Date.parse(issuedAt), Date.parse(expiresAt)]
   return to - from <= MAX_WINDOW_MS && from <= now.getTime() && now.getTime() < to
@@ -86,9 +100,8 @@ function isFresh({ issuedAt, expiresAt }: HostManifest, now: Date): boolean {
 export async function dispatchCase(
   journal: Journal, pinned: PinnedManifest, eventInput: unknown, effects: Effects, now: () => Date,
 ): Promise<DispatchResult> {
-  const manifest = parseManifest(pinned)
-  if (!manifest) return refused('the host manifest is malformed or does not match its pin')
-  if (!isFresh(manifest, now())) return refused('the host manifest is not valid now')
+  const manifest = admit(pinned, now())
+  if ('status' in manifest) return manifest
   const parsed = dispatchEvent.safeParse(eventInput)
   if (!parsed.success) return refused(...parsed.error.issues.map(({ path, code }) => `${['event', ...path].join('.')}: ${code}`))
   const event = parsed.data
@@ -105,16 +118,15 @@ export async function dispatchCase(
   }
 }
 
-type Context = { journal: Journal; manifest: HostManifest; manifestDigest: string; effects: Effects; now: () => Date }
+type Authority = { journal: Journal; manifest: HostManifest; now: () => Date }
+type Context = Authority & { manifestDigest: string; effects: Effects }
 
 async function advance(context: Context, { issue }: DispatchEvent, handoff: Handoff): Promise<DispatchResult> {
   const { journal, manifest, effects } = context
   const { caseId, linearId, root } = manifest
   const ids = { linearId, root: rootKey(root), workflowRunId: handoff.workflowRunId }
   const links = Object.entries(ids).map(([kind, value]) => `link/${kind}/${value}`)
-  // Renewing the window or the operations keeps the work done so far. Changing anything else does not.
-  const { issuedAt: _issued, expiresAt: _expires, operations: _operations, ...pins } = manifest
-  const pinsDigest = sha256(JSON.stringify(pins))
+  const pinsDigest = digestPins(manifest)
 
   const stored = journal.get(caseKey(caseId), caseState)
   const owners = links.map((link) => journal.get(link, intent.shape.caseId))
@@ -184,7 +196,7 @@ async function advance(context: Context, { issue }: DispatchEvent, handoff: Hand
 }
 
 /** Checked right before every operation, because the one before it may have taken long. */
-function blocked({ manifest, now }: Context, operation: Operation): Pending | null {
+function blocked({ manifest, now }: Authority, operation: Operation): Pending | null {
   if (!isFresh(manifest, now())) return pending('manifest-expired')
   return manifest.operations.includes(operation) ? null : pending('not-permitted')
 }
@@ -210,8 +222,8 @@ async function reproduce(context: Context, state: CaseState): Promise<Replay | P
  * Records the intent, looks for an earlier result, and only then sends. After a crash the lookup finds
  * what was already accepted. If the lookup has no clear answer, nothing is sent.
  */
-async function writeOnce<Request>(
-  context: Context, operation: 'enqueue-repair' | 'post-status', outbox: Outbox<Request>, key: string, request: Request,
+export async function writeOnce<Request>(
+  context: Authority, operation: 'enqueue-repair' | 'post-status', outbox: Outbox<Request>, key: string, request: Request,
   /** Saved together with the intent. */
   alongside: () => Record<string, unknown> = () => ({}),
 ): Promise<string | Pending> {

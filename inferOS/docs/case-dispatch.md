@@ -1,8 +1,9 @@
 # Case dispatch
 
-The local step between the Linear handoff (FAC-571) and a repair (FAC-572). It takes one authorized
-handoff with real identifiers, has the bug replayed, requests at most one repair, posts one status in
-the source thread and keeps a receipt.
+The local steps around a repair. Before it, this takes one authorized Linear handoff (FAC-571) with real
+identifiers, has the bug replayed, requests at most one repair (FAC-572) and posts one status in the
+source thread. After it, this posts the [proof](repair-evidence.md) of that repair in the same thread
+(FAC-573). It keeps a receipt of both.
 
 **It is not connected to anything.** Slack, Linear, the browser and the repair queue are four functions
 that the caller supplies, and only stand-ins exist today. Nothing here polls, runs on a timer, starts a
@@ -20,6 +21,14 @@ It makes 12 deliveries to one journal, which it opens again each time, and print
 that each one added. Add `--json` for the full receipts. It exits with 0 if every step ends as written
 by hand in [`demo.ts`](../apps/case-dispatch/demo.ts), 1 if one does not, and 2 if it could not run.
 All data is made up, and `FAC-999…` issues are not real.
+
+```sh
+node inferOS/apps/case-dispatch/cli.ts trace
+```
+
+This follows one filing through 12 steps, from the source post to the merged revision: one job, a repair
+that the verifier rejects, one that passes, and one follow-up for each proven revision. The lost answer,
+the restart and the repeats add no job and no post. The repair, verifier and merge are made-up receipts.
 
 ## Interface
 
@@ -95,6 +104,33 @@ allows a request for a repair. **It is not the owner's approval.** Every job and
 
 The status is a fixed sentence with the case, issue and job IDs.
 
+## The follow-up
+
+```ts
+await followUp({ journal, ledger, pinned, head, thread, now })
+```
+
+`ledger` is the [repair evidence](repair-evidence.md) ledger, `head` is the commit that the pull request
+has now, and `pinned` is a current manifest with the same pins. `thread` is `sourceThread` with one more
+operation: `read(reference)` returns the `{ root, text }` that the thread shows now.
+
+| The evidence ledger says | Posted |
+| --- | --- |
+| `verified`, `needs-review`, `paused`, `closed`, `reopened` | One follow-up for each case, status and revision |
+| Anything else, or proof for another commit than `head` | Nothing: `pending`, `no-result` |
+
+- **Same job:** the case, issue, root post, job, owner, both builds, test and fixture must be the ones
+  that were pinned. The scope and budget may be smaller, never larger.
+- **Read back:** it is complete only when the thread shows the saved text under the source post. If not,
+  it stays `pending` and is not sent again.
+- **Same text:** the text is saved before it is sent, so a retry compares it with what was posted first.
+- **Private text:** a text with a link, address, mention, home folder or known kind of token is refused.
+  IDs that look like a token are refused everywhere. This knows common shapes only, so it does not replace
+  a reader.
+- **No authority:** a follow-up starts no repair or check, and says `ownerDecision: "not-recorded"`.
+
+A defect that the base also has gets no follow-up yet, because the manifest pins no healthy build for it.
+
 ## Crashes and repeats
 
 Deliver the same event again after any stop. It continues from the last saved step.
@@ -120,10 +156,13 @@ Each of these needs its own review:
 2. Real versions of the four effects, and access for them.
 3. A place for the manifest and its pin that reports and agents cannot write to.
 4. A worker that gets the owner's decision, then starts the repair once per key.
+5. Something that writes the evidence receipts from real runs. Today nothing turns the `result.json` of the
+   [Workshop journey](workshop-journey.md) into a verification, and nothing checks a commit in Git.
+6. A caller that reads `head` and the merge from the pull request, then asks for the follow-up.
 
 ## Not covered
 
-- It acknowledges a case only through the final status. It asks no question about missing details, and
+- It acknowledges a case only through the status after the replays. It asks no question about missing details, and
   nothing is posted for a pending case.
 - Exploratory findings need a root post in the channel, like any other report.
 - It cannot tell whether an effect is honest or reached a real service. Receipts say
@@ -131,5 +170,4 @@ Each of these needs its own review:
 - If a process dies while a post is still on its way, the next lookup can miss that post. Slack would
   then show the status twice. The queue's own key check prevents this for jobs.
 
-[Bug intake](bug-intake.md) and [repair evidence](repair-evidence.md) are separate and unchanged. They
-do not read these receipts.
+[Bug intake](bug-intake.md) is separate. It accepts only demo IDs and does not read these receipts.

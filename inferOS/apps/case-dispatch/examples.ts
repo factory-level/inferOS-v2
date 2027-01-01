@@ -2,6 +2,7 @@
 import { appendFileSync, existsSync, readFileSync } from 'node:fs'
 import { z } from 'zod'
 import { manifestDigest, type Effects, type Outbox, type PinnedManifest } from './dispatch.ts'
+import type { FollowUpThread } from './followup.ts'
 import { CHANNEL, LABEL, PROJECT, WORKFLOW, type DispatchEvent, type Handoff, type HostManifest, type Replay } from './schema.ts'
 
 export const NOW = new Date('2026-12-31T12:00:00Z')
@@ -67,20 +68,29 @@ type Call = z.infer<typeof call>
 export const readCalls = (path: string): Call[] => !existsSync(path) ? []
   : readFileSync(path, 'utf8').trimEnd().split('\n').map((line) => call.parse(JSON.parse(line)))
 
+const recorder = (path: string) => (kind: Call['kind'], key: string, request: unknown) => {
+  const reference = `${kind}-${readCalls(path).filter((entry) => entry.kind === kind).length + 1}`
+  appendFileSync(path, `${JSON.stringify({ kind, key, reference, request })}\n`)
+  return { reference }
+}
+
+const fakeOutbox = (path: string, kind: 'job' | 'status'): Outbox<unknown> => ({
+  async find(key) {
+    const earlier = readCalls(path).find((entry) => entry.kind === kind && entry.key === key)
+    return earlier ? { status: 'found', reference: earlier.reference } : { status: 'absent' }
+  },
+  async send(key, request) { return recorder(path)(kind, key, request) },
+})
+
+/** The source thread, which can also read back what it holds. */
+export const fakeThread = (path: string): FollowUpThread => ({
+  ...fakeOutbox(path, 'status'),
+  async read(reference) { return readCalls(path).find((entry) => entry.kind === 'status' && entry.reference === reference)?.request },
+})
+
 /** Stand-ins that keep their state in a file, so they outlive a dispatcher that stops or is killed. */
 export function fakeServices(path: string, { replay, event, handoff }: Example): Effects {
-  const record = (kind: Call['kind'], key: string, request: unknown) => {
-    const reference = `${kind}-${readCalls(path).filter((entry) => entry.kind === kind).length + 1}`
-    appendFileSync(path, `${JSON.stringify({ kind, key, reference, request })}\n`)
-    return { reference }
-  }
-  const outbox = (kind: 'job' | 'status'): Outbox<unknown> => ({
-    async find(key) {
-      const earlier = readCalls(path).find((entry) => entry.kind === kind && entry.key === key)
-      return earlier ? { status: 'found', reference: earlier.reference } : { status: 'absent' }
-    },
-    async send(key, request) { return record(kind, key, request) },
-  })
+  const record = recorder(path)
   return {
     async verifyOrigin(expected) {
       record('origin', '', expected)
@@ -92,7 +102,7 @@ export function fakeServices(path: string, { replay, event, handoff }: Example):
       record('replay', '', request)
       return replay
     },
-    repairQueue: outbox('job'),
-    sourceThread: outbox('status'),
+    repairQueue: fakeOutbox(path, 'job'),
+    sourceThread: fakeThread(path),
   }
 }
