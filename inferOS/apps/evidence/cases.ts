@@ -34,6 +34,7 @@ export interface Case {
 }
 
 const TOOLING = 'inferOS/tooling'
+const GUARD = 'inferOS/domains/drafts/guard.ts'
 const DRAFTS = 'inferOS/domains/drafts/save.ts'
 const LOST_REPLY = 'inferOS/apps/draft-fixture/lost-reply.ts'
 
@@ -365,8 +366,18 @@ const FOLLOW_UP_CASES: readonly Case[] = [
     args: stage('invariants'), exit: 0, shows: ['pass    invariants'],
   },
   {
-    id: 'A9-permission', claim: 'A9', kind: 'planted', title: 'The permission check is removed from the running save',
-    args: stage('invariants'), exit: 1, shows: ['FAIL    invariants', 'permission'],
+    id: 'A9-guard', claim: 'A9', kind: 'planted', title: 'The guard no longer notices a save without permission',
+    args: stage('invariants'), exit: 1, shows: ['FAIL    invariants', 'FAIL  permission.granted on sqlite'],
+    changes: [
+      { replace: GUARD, from: "if (granted !== request.draftId) return violate('permission.granted')", to: '' },
+      { replace: GUARD, from: "if (granted === undefined) violate('permission.granted')", to: '' },
+    ],
+    repaired: { shows: ['pass    invariants'] },
+  },
+  // The stage exits with 2 here, as if it could not run. It still blocks and names the rule.
+  {
+    id: 'A9-stopped', claim: 'A9', kind: 'planted', title: 'The save never asks for permission, so the guard stops it. The stage calls that no verdict',
+    args: stage('invariants'), exit: 2, shows: ['invariant permission.granted failed', 'DRAFT-004'],
     changes: [SKIP_PERMISSION], repaired: { shows: ['pass    invariants'] },
   },
   missing('A9', 'invariants', 'runtime-invariants/cli.ts'),
@@ -445,9 +456,12 @@ const FOLLOW_UP_CASES: readonly Case[] = [
     args: [PERFORMANCE, 'check'], exit: 0, shows: ['Decision: PASSED'],
   },
   {
-    id: 'P1-skips-permission', claim: 'P1', kind: 'planted', title: 'The save no longer asks for permission',
-    args: [PERFORMANCE, 'check'], exit: 1, shows: ['OVER, blocks', 'expected "not allowed", received "saved"'],
-    changes: [SKIP_PERMISSION], repaired: { shows: ['Decision: PASSED'] },
+    id: 'P1-extra-query', claim: 'P1', kind: 'planted', title: 'A save reads the draft twice',
+    args: [PERFORMANCE, 'check'], exit: 1, shows: ['sqlite/save | queries max', 'OVER, blocks', 'Decision: FAILED'],
+    changes: [{
+      replace: DRAFTS, from: '  const currentRevision = tx.findDraft(draftId)', to: '  tx.findDraft(draftId)\n  const currentRevision = tx.findDraft(draftId)',
+    }],
+    repaired: { shows: ['Decision: PASSED'] },
   },
   {
     id: 'P1-unavailable', claim: 'P1', kind: 'unavailable', title: 'The measured run is missing',

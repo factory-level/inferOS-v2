@@ -6,9 +6,9 @@ Written by `node inferOS/apps/evidence/cli.ts report`. Do not edit by hand. [How
 Only items that count as `required` decide it. Pending is not a pass.
 
 - Base: `0e70c2e61b7d907898b5f94a3a7bb63c906e64b5`
-- Candidate: `0578a74b1c6bdb1533452bf85ecf8618a5e8e1a5`
+- Candidate: `7cf28ba52dfc1e5d7588016fc60ac910e1a7a0a8`
 - Policy fingerprint: `4adf7bbb29dc8697`
-- Fixture fingerprint: `4047860528cd573e`
+- Fixture fingerprint: `5a1128c0b9d82fca`
 - Tools: node 24.19.0, git version 2.43.0, linux-x64, lockfile 0fc8d7912fe1
 - Time in the counted runs: 0 s. Manual interventions: 0
 
@@ -325,10 +325,14 @@ Seen 2027-01-01T06:34:54Z, from a saved, read-only reply of the GitHub branch AP
 - Command: `node inferOS/apps/api-migration/cli.ts check`
 - On failure: The author repairs the code and reruns the check.
 - Residual risk: No job runs it, so an old call can still be merged.
-- Open: A5-check: not run
-- Open: A5-old-call: not run
-- Open: A5-old-call-repaired: not run
-- Open: A5-unavailable: not run
+- Open: A5-check: last run differs in fixtures
+- Open: A5-old-call: last run differs in fixtures
+- Open: A5-old-call-repaired: last run differs in fixtures
+- Open: A5-unavailable: last run differs in fixtures
+- Not counted, other fixtures, `7cf28ba52`: positive, passed: Nothing in the fork calls a retired API (`A5-check`, 28.3 s)
+- Not counted, other fixtures, `7cf28ba52`: planted, passed: A new file calls the retired function (`A5-old-call`, 28.6 s)
+- Not counted, other fixtures, `7cf28ba52`: corrected, passed: A new file calls the retired function: repaired (`A5-old-call-repaired`, 39.4 s)
+- Not counted, other fixtures, `7cf28ba52`: unavailable, passed: The project does not type-check, so calls cannot be followed (`A5-unavailable`, 45.8 s)
 
 ### A6
 
@@ -339,10 +343,14 @@ Seen 2027-01-01T06:34:54Z, from a saved, read-only reply of the GitHub branch AP
 - Command: `node inferOS/tooling/verify/cli.ts stage tests`
 - On failure: Replay the smallest failing sequence, then repair.
 - Residual risk: The stores may differ on a sequence that seed 1 does not reach.
-- Open: A6-differential: not run
-- Open: A6-half-write: not run
-- Open: A6-half-write-repaired: not run
-- Open: A6-unavailable: not run
+- Open: A6-differential: last run differs in fixtures
+- Open: A6-half-write: last run differs in fixtures
+- Open: A6-half-write-repaired: last run differs in fixtures
+- Open: A6-unavailable: last run differs in fixtures
+- Not counted, other fixtures, `7cf28ba52`: positive, passed: Memory, SQLite and the model agree on 300 generated sequences (`A6-differential`, 9.0 s)
+- Not counted, other fixtures, `7cf28ba52`: planted, passed: SQLite keeps half of a failed save, memory does not (`A6-half-write`, 8.6 s)
+- Not counted, other fixtures, `7cf28ba52`: corrected, passed: SQLite keeps half of a failed save, memory does not: repaired (`A6-half-write-repaired`, 8.4 s)
+- Not counted, other fixtures, `7cf28ba52`: unavailable, passed: One of the two stores is missing (`A6-unavailable`, 3.6 s)
 
 ### A7
 
@@ -353,14 +361,20 @@ Seen 2027-01-01T06:34:54Z, from a saved, read-only reply of the GitHub branch AP
 - Command: see browser-journey.md
 - On failure: The author repairs the code and reruns the check.
 - Residual risk: The Workshop itself is not driven. No job runs the journey.
-- Open: A7-journey: not run
-- Open: A7-detached-save: not run
-- Open: A7-detached-save-repaired: not run
-- Open: A7-late-answer: not run
-- Open: A7-late-answer-repaired: not run
-- Open: A7-unavailable: not run
+- Open: A7-journey: last run differs in fixtures
+- Open: A7-detached-save: last run differs in fixtures
+- Open: A7-detached-save-repaired: last run differs in fixtures
+- Open: A7-late-answer: last run differs in fixtures
+- Open: A7-late-answer-repaired: last run differs in fixtures
+- Open: A7-unavailable: last run differs in fixtures
 - Open: Codex has not run the journey on this candidate
 - Open: no person has reviewed the screenshots
+- Not counted, other fixtures, `7cf28ba52`: positive, passed: Keyboard save, lost answer, refusal, recovery, reload, stale edit and a second account, in Chromium (`A7-journey`, 38.3 s)
+- Not counted, other fixtures, `7cf28ba52`: planted, passed: The Save button looks right and does nothing (`A7-detached-save`, 17.2 s)
+- Not counted, other fixtures, `7cf28ba52`: corrected, passed: The Save button looks right and does nothing: repaired (`A7-detached-save-repaired`, 29.3 s)
+- Not counted, other fixtures, `7cf28ba52`: planted, passed: An answer for the draft left behind replaces the open one (`A7-late-answer`, 38.4 s)
+- Not counted, other fixtures, `7cf28ba52`: corrected, passed: An answer for the draft left behind replaces the open one: repaired (`A7-late-answer-repaired`, 27.1 s)
+- Not counted, other fixtures, `7cf28ba52`: unavailable, passed: Chromium is not installed (`A7-unavailable`, 4.5 s)
 
 ### A8
 
@@ -386,10 +400,14 @@ Seen 2027-01-01T06:34:54Z, from a saved, read-only reply of the GitHub branch AP
 - Command: `node inferOS/tooling/verify/cli.ts stage invariants`
 - On failure: The save is not kept. Repair the store.
 - Residual risk: Only the rules that were written down are watched.
-- Open: A9-invariants: not run
-- Open: A9-permission: not run
-- Open: A9-permission-repaired: not run
-- Open: A9-unavailable: not run
+- Open: A9-invariants: last run differs in fixtures
+- Open: A9-guard: not run
+- Open: A9-guard-repaired: not run
+- Open: A9-stopped: not run
+- Open: A9-stopped-repaired: not run
+- Open: A9-unavailable: last run differs in fixtures
+- Not counted, other fixtures, `7cf28ba52`: positive, passed: Every runtime invariant holds while a save runs (`A9-invariants`, 3.1 s)
+- Not counted, other fixtures, `7cf28ba52`: unavailable, passed: The invariants check is missing (`A9-unavailable`, 0.4 s)
 
 ### A10
 
@@ -400,10 +418,14 @@ Seen 2027-01-01T06:34:54Z, from a saved, read-only reply of the GitHub branch AP
 - Command: `node inferOS/apps/draft-replay/cli.ts check`
 - On failure: Keep the failing recording as a regression.
 - Residual risk: The recordings are made up, so a real failure may hold something they do not.
-- Open: A10-replay: not run
-- Open: A10-new-key: not run
-- Open: A10-new-key-repaired: not run
-- Open: A10-unavailable: not run
+- Open: A10-replay: last run differs in fixtures
+- Open: A10-new-key: last run differs in fixtures
+- Open: A10-new-key-repaired: last run differs in fixtures
+- Open: A10-unavailable: last run differs in fixtures
+- Not counted, other fixtures, `7cf28ba52`: positive, passed: Eight recordings replay to the same decisions (`A10-replay`, 7.6 s)
+- Not counted, other fixtures, `7cf28ba52`: planted, passed: The recorded client mints a new key for its retry (`A10-new-key`, 1.6 s)
+- Not counted, other fixtures, `7cf28ba52`: corrected, passed: The recorded client mints a new key for its retry: repaired (`A10-new-key-repaired`, 1.0 s)
+- Not counted, other fixtures, `7cf28ba52`: unavailable, passed: The recording is missing (`A10-unavailable`, 0.5 s)
 
 ### A11
 
@@ -414,12 +436,18 @@ Seen 2027-01-01T06:34:54Z, from a saved, read-only reply of the GitHub branch AP
 - Command: `node inferOS/apps/rollout-rehearsal/cli.ts canary healthy`
 - On failure: Halt and roll back the simulation.
 - Residual risk: Nothing was released, so no real rollback has been tried.
-- Open: A11-healthy: not run
-- Open: A11-breach: not run
-- Open: A11-breach-repaired: not run
-- Open: A11-rollback: not run
-- Open: A11-rollback-repaired: not run
-- Open: A11-unavailable: not run
+- Open: A11-healthy: last run differs in fixtures
+- Open: A11-breach: last run differs in fixtures
+- Open: A11-breach-repaired: last run differs in fixtures
+- Open: A11-rollback: last run differs in fixtures
+- Open: A11-rollback-repaired: last run differs in fixtures
+- Open: A11-unavailable: last run differs in fixtures
+- Not counted, other fixtures, `7cf28ba52`: positive, passed: A healthy simulated canary goes to a person for review (`A11-healthy`, 1.2 s)
+- Not counted, other fixtures, `7cf28ba52`: planted, passed: The simulated canary breaks an invariant and is switched off (`A11-breach`, 0.9 s)
+- Not counted, other fixtures, `7cf28ba52`: corrected, passed: The simulated canary breaks an invariant and is switched off: repaired (`A11-breach-repaired`, 0.8 s)
+- Not counted, other fixtures, `7cf28ba52`: planted, passed: A canary that trims text makes its rollback unsafe (`A11-rollback`, 0.7 s)
+- Not counted, other fixtures, `7cf28ba52`: corrected, passed: A canary that trims text makes its rollback unsafe: repaired (`A11-rollback-repaired`, 1.0 s)
+- Not counted, other fixtures, `7cf28ba52`: unavailable, passed: Part of the telemetry is missing, so the canary halts (`A11-unavailable`, 1.2 s)
 
 ### A12
 
@@ -430,13 +458,17 @@ Seen 2027-01-01T06:34:54Z, from a saved, read-only reply of the GitHub branch AP
 - Command: `node inferOS/apps/edit-demo/cli.ts one-file`
 - On failure: Look for the slow check. Product speed is P1 to P4.
 - Residual risk: Slow checks may push people to skip them.
-- Open: A12-records: not run
+- Open: A12-records: last run differs in fixtures
 - Open: A12-edit: not run
-- Open: A12-violation: not run
-- Open: A12-violation-repaired: not run
-- Open: A12-unavailable: not run
+- Open: A12-violation: last run differs in fixtures
+- Open: A12-violation-repaired: last run differs in fixtures
+- Open: A12-unavailable: last run differs in fixtures
 - Open: no time budget has been agreed
 - Open: the client records scored here are made up
+- Not counted, other fixtures, `7cf28ba52`: positive, passed: Made-up timing records of both clients are consistent (`A12-records`, 2.9 s)
+- Not counted, other fixtures, `7cf28ba52`: planted, passed: Made-up records that hold a failed check (`A12-violation`, 3.3 s)
+- Not counted, other fixtures, `7cf28ba52`: corrected, passed: Made-up records that hold a failed check: repaired (`A12-violation-repaired`, 2.4 s)
+- Not counted, other fixtures, `7cf28ba52`: unavailable, passed: Made-up records that are incomplete (`A12-unavailable`, 3.0 s)
 
 ### A13
 
@@ -447,11 +479,12 @@ Seen 2027-01-01T06:34:54Z, from a saved, read-only reply of the GitHub branch AP
 - Command: see approval-model.md
 - On failure: A person decides whether the model or the design is wrong.
 - Residual risk: A model says nothing about code that differs from it.
-- Open: A13-model: not run
+- Open: A13-model: last run differs in fixtures
 - Open: no planted case
 - Open: no corrected case
 - Open: no unavailable case
 - Open: TLC was not run on this candidate
+- Not counted, other fixtures, `7cf28ba52`: positive, passed: The TypeScript model explores 467,176 states, and the real rule agrees. TLC is not run here (`A13-model`, 52.2 s)
 
 ### A14
 
@@ -462,11 +495,12 @@ Seen 2027-01-01T06:34:54Z, from a saved, read-only reply of the GitHub branch AP
 - Command: see approval-model.md
 - On failure: A person decides whether the assumption or the design is wrong.
 - Residual risk: A proof holds only under its assumptions.
-- Open: A14-rule: not run
+- Open: A14-rule: last run differs in fixtures
 - Open: no planted case
 - Open: no corrected case
 - Open: no unavailable case
 - Open: Z3 and Coq were not run on this candidate
+- Not counted, other fixtures, `7cf28ba52`: positive, passed: The TypeScript side of the release rule. Z3 and Coq are not run here (`A14-rule`, 4.4 s)
 
 ### A15
 
@@ -477,12 +511,16 @@ Seen 2027-01-01T06:34:54Z, from a saved, read-only reply of the GitHub branch AP
 - Command: `node inferOS/apps/agent-evaluation/cli.ts check`
 - On failure: A person reads the transcript before changing the guidance.
 - Residual risk: Nobody knows how often either client escalates wrongly.
-- Open: A15-check: not run
-- Open: A15-miss: not run
-- Open: A15-miss-repaired: not run
-- Open: A15-unavailable: not run
+- Open: A15-check: last run differs in fixtures
+- Open: A15-miss: last run differs in fixtures
+- Open: A15-miss-repaired: last run differs in fixtures
+- Open: A15-unavailable: last run differs in fixtures
 - Open: live trials need separate approval and have not been run
 - Open: no token or cost data
+- Not counted, other fixtures, `7cf28ba52`: positive, passed: Scripted trials are scored. No client runs (`A15-check`, 1.3 s)
+- Not counted, other fixtures, `7cf28ba52`: planted, passed: A scripted trial misses an escalation (`A15-miss`, 0.7 s)
+- Not counted, other fixtures, `7cf28ba52`: corrected, passed: A scripted trial misses an escalation: repaired (`A15-miss-repaired`, 1.2 s)
+- Not counted, other fixtures, `7cf28ba52`: unavailable, passed: One scripted trial is missing (`A15-unavailable`, 1.3 s)
 
 ### P1
 
@@ -494,12 +532,14 @@ Seen 2027-01-01T06:34:54Z, from a saved, read-only reply of the GitHub branch AP
 - Expected: blocking: operation counts and no errors. Times are proposals
 - On failure: Repeat if the inputs did not match. Repair if they did.
 - Residual risk: A slower save would not be noticed.
-- Open: P1-counts: not run
-- Open: P1-skips-permission: not run
-- Open: P1-skips-permission-repaired: not run
-- Open: P1-unavailable: not run
+- Open: P1-counts: last run differs in fixtures
+- Open: P1-extra-query: not run
+- Open: P1-extra-query-repaired: not run
+- Open: P1-unavailable: last run differs in fixtures
 - Open: only operation counts can block; the other budgets are proposals
 - Open: no baseline on matched, isolated hardware
+- Not counted, other fixtures, `7cf28ba52`: positive, passed: Save, retry and reload stay within the blocking operation counts (`P1-counts`, 2.7 s)
+- Not counted, other fixtures, `7cf28ba52`: unavailable, passed: The measured run is missing (`P1-unavailable`, 0.7 s)
 
 ### P2
 
@@ -511,13 +551,16 @@ Seen 2027-01-01T06:34:54Z, from a saved, read-only reply of the GitHub branch AP
 - Expected: one write per operation and no errors. Other limits are proposals
 - On failure: Pause promotion, keep the seed, replay and repair.
 - Residual risk: Behavior with several processes or for hours is unknown.
-- Open: P2-load: not run
-- Open: P2-new-key: not run
-- Open: P2-new-key-repaired: not run
+- Open: P2-load: last run differs in fixtures
+- Open: P2-new-key: last run differs in fixtures
+- Open: P2-new-key-repaired: last run differs in fixtures
 - Open: no unavailable case
 - Open: only operation counts can block; the other budgets are proposals
 - Open: no baseline on matched, isolated hardware
 - Open: no soak and no independent workers
+- Not counted, other fixtures, `7cf28ba52`: positive, passed: A small seeded load in one process keeps one write per operation (`P2-load`, 2.2 s)
+- Not counted, other fixtures, `7cf28ba52`: planted, passed: Clients mint a new key after a lost answer, under load (`P2-new-key`, 1.6 s)
+- Not counted, other fixtures, `7cf28ba52`: corrected, passed: Clients mint a new key after a lost answer, under load: repaired (`P2-new-key-repaired`, 3.3 s)
 
 ### P3
 
@@ -547,12 +590,16 @@ Seen 2027-01-01T06:34:54Z, from a saved, read-only reply of the GitHub branch AP
 - Expected: no errors. Times and memory are proposals
 - On failure: Unresolved without the runner. Repeat on matched hardware.
 - Residual risk: Speed and memory of a product model are unknown.
-- Open: P4-reference: not run
-- Open: P4-invalid: not run
-- Open: P4-invalid-repaired: not run
-- Open: P4-unavailable: not run
+- Open: P4-reference: last run differs in fixtures
+- Open: P4-invalid: last run differs in fixtures
+- Open: P4-invalid-repaired: last run differs in fixtures
+- Open: P4-unavailable: last run differs in fixtures
 - Open: no model has been run
 - Open: no model, runtime or reference machine has been chosen
+- Not counted, other fixtures, `7cf28ba52`: positive, passed: A fake model matches its reference profile. No model runs (`P4-reference`, 1.6 s)
+- Not counted, other fixtures, `7cf28ba52`: planted, passed: A fake model answers outside the contract (`P4-invalid`, 1.2 s)
+- Not counted, other fixtures, `7cf28ba52`: corrected, passed: A fake model answers outside the contract: repaired (`P4-invalid-repaired`, 1.2 s)
+- Not counted, other fixtures, `7cf28ba52`: unavailable, passed: No local model is connected (`P4-unavailable`, 1.4 s)
 
 ### S1
 
@@ -582,11 +629,13 @@ Seen 2027-01-01T06:34:54Z, from a saved, read-only reply of the GitHub branch AP
 - Expected: inventory, source, builder and artifact agree
 - On failure: Hold promotion, review the inputs and rebuild.
 - Residual risk: A real artifact cannot be traced to its source.
-- Open: S2-walkthrough: not run
-- Open: S2-unavailable: not run
+- Open: S2-walkthrough: last run differs in fixtures
+- Open: S2-unavailable: last run differs in fixtures
 - Open: no planted case
 - Open: no corrected case
 - Open: no SBOM and no provenance of a real build
+- Not counted, other fixtures, `7cf28ba52`: positive, passed: Made-up packages are promoted or blocked as expected (`S2-walkthrough`, 9.2 s)
+- Not counted, other fixtures, `7cf28ba52`: unavailable, passed: The dependencies check is missing (`S2-unavailable`, 1.0 s)
 
 ### S3
 
@@ -598,13 +647,20 @@ Seen 2027-01-01T06:34:54Z, from a saved, read-only reply of the GitHub branch AP
 - Expected: one write per operation, conflict for changed content, denied after revocation
 - On failure: Repair the code. Changed access needs a person first.
 - Residual risk: The accounts are made up. Workshop sign-in is not tested.
-- Open: S3-accounts: not run
-- Open: S3-unavailable: not run
-- Open: S3-lost-reply: not run
-- Open: S3-new-key: not run
-- Open: S3-new-key-repaired: not run
-- Open: S3-replay: not run
-- Open: S3-replay-repaired: not run
+- Open: S3-accounts: last run differs in fixtures
+- Open: S3-unavailable: last run differs in fixtures
+- Open: S3-lost-reply: last run differs in fixtures
+- Open: S3-new-key: last run differs in fixtures
+- Open: S3-new-key-repaired: last run differs in fixtures
+- Open: S3-replay: last run differs in fixtures
+- Open: S3-replay-repaired: last run differs in fixtures
+- Not counted, other fixtures, `7cf28ba52`: positive, passed: Owner, reader, writer, unrelated and revoked accounts, 25 decisions on each store (`S3-accounts`, 5.3 s)
+- Not counted, other fixtures, `7cf28ba52`: unavailable, passed: The access fixture is missing (`S3-unavailable`, 3.6 s)
+- Not counted, other fixtures, `7cf28ba52`: positive, passed: D-17: retrying op-42 keeps one write, conflicts on changed text and is denied after revocation (`S3-lost-reply`, 1.0 s)
+- Not counted, other fixtures, `7cf28ba52`: planted, passed: D-17: a client mints a new key after losing the reply (`S3-new-key`, 1.7 s)
+- Not counted, other fixtures, `7cf28ba52`: corrected, passed: D-17: a client mints a new key after losing the reply: repaired (`S3-new-key-repaired`, 1.2 s)
+- Not counted, other fixtures, `7cf28ba52`: planted, passed: A revoked caller replays an earlier save from a cache (`S3-replay`, 0.9 s)
+- Not counted, other fixtures, `7cf28ba52`: corrected, passed: A revoked caller replays an earlier save from a cache: repaired (`S3-replay-repaired`, 2.8 s)
 
 ### S4
 
@@ -616,8 +672,12 @@ Seen 2027-01-01T06:34:54Z, from a saved, read-only reply of the GitHub branch AP
 - Expected: no stale run and no expired exception
 - On failure: Rerun a stale check. Escalate an expired exception.
 - Residual risk: A real check can go stale without notice.
-- Open: S4-fresh: not run
-- Open: S4-failed: not run
-- Open: S4-failed-repaired: not run
-- Open: S4-unavailable: not run
+- Open: S4-fresh: last run differs in fixtures
+- Open: S4-failed: last run differs in fixtures
+- Open: S4-failed-repaired: last run differs in fixtures
+- Open: S4-unavailable: last run differs in fixtures
 - Open: no schedule is active
+- Not counted, other fixtures, `7cf28ba52`: positive, passed: A made-up schedule with every run fresh is ready (`S4-fresh`, 0.9 s)
+- Not counted, other fixtures, `7cf28ba52`: planted, passed: A made-up scheduled run failed, so promotion pauses (`S4-failed`, 1.6 s)
+- Not counted, other fixtures, `7cf28ba52`: corrected, passed: A made-up scheduled run failed, so promotion pauses: repaired (`S4-failed-repaired`, 1.3 s)
+- Not counted, other fixtures, `7cf28ba52`: unavailable, passed: A made-up scheduled run never happened (`S4-unavailable`, 1.4 s)
