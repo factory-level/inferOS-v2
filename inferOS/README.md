@@ -20,6 +20,7 @@ A layer may import anything further in, never further out. Only `infra/` and
 
 ## Develop
 
+- [Curated libraries](docs/curated-libraries.md) explains how to reuse a library or request review for a new use.
 - [Local development](docs/local-development.md): set up, run, test and compare with
   the reviewed baseline
 

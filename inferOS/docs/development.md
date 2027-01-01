@@ -12,6 +12,9 @@ follows the root [AGENTS.md](../../AGENTS.md).
 4. Keep edits inside `inferOS/`. If that is not enough, see
    [extension points](extension-points.md).
 
+Before choosing an external library, check [curated libraries](curated-libraries.md).
+Use the request there for new dependencies and changes to where a library runs.
+
 ## Checks
 
 Run these from the repo root. Each exits with 0 only if it passed.
