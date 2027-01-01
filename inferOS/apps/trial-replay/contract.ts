@@ -101,7 +101,7 @@ export interface Planner {
   next(view: { step: number; observation: Observation }, signal: AbortSignal): Promise<unknown>
 }
 
-const plannerSchema = z.discriminatedUnion('kind', [
+export const plannerSchema = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('scripted') }),
   z.strictObject({ kind: z.literal('model'), client: z.enum(['codex', 'claude-code']), model: name, effort: name }),
 ])
@@ -117,16 +117,25 @@ const trialSchema = z.strictObject({
 })
 export type Trial = z.infer<typeof trialSchema>
 
-const caseFields = {
+/** Where a case comes from. */
+export const referenceFields = {
   caseId: id,
   linearId: z.string().regex(/^[A-Z]{2,10}-\d+$/),
   /** Channel and timestamp only. Never the text of the thread. */
   slackThread: z.string().regex(/^[CG][A-Z0-9]{2,20}:\d+\.\d+$/).nullable(),
+  /** The agent whose change is being tried. Separate from whoever plans the trial. */
+  agentUnderTest: z.strictObject({ model: name, effort: name }).nullable(),
+}
+
+// Digests depend on the order of these fields.
+const caseFields = {
+  caseId: referenceFields.caseId,
+  linearId: referenceFields.linearId,
+  slackThread: referenceFields.slackThread,
   candidate: buildSchema,
   base: buildSchema,
   fixture: fixtureSchema,
-  /** The agent whose change is being tried. Separate from whoever plans the trial. */
-  agentUnderTest: z.strictObject({ model: name, effort: name }).nullable(),
+  agentUnderTest: referenceFields.agentUnderTest,
 }
 
 const sum = (numbers: readonly number[]) => numbers.reduce((total, next) => total + next, 0)

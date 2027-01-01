@@ -30,6 +30,8 @@ on the current commit of this worktree. It never chooses a model. Stop the serve
 `node inferOS/apps/workshop-launch/cli.ts stop --run <runId>` using the ID from startup. This leaves
 the sample accounts in that worktree's local state. Use disposable worktrees for repeatable trials.
 
+To run five roles on the same Workshop and reduce a failure, see [browser trials](browser-trials.md).
+
 The separate `self-check` uses stand-in pages. For an independent second instance follow the
 manual steps below.
 

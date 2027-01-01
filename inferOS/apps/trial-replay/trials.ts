@@ -4,6 +4,7 @@ import {
   type Failure, type Manifest, type Planner, type Trial, type TrialDriver,
 } from './contract.ts'
 import { planFor } from './roles.ts'
+import { runSideBySide, totalsOf } from './runner.ts'
 import { followList, newRecord, runSession, type SessionRecord } from './session.ts'
 
 export interface TrialResult extends SessionRecord, Trial {}
@@ -61,40 +62,25 @@ export interface TrialOptions {
 /** Throws when the manifest is invalid, before anything is opened. */
 export function startTrials(source: Manifest, driver: TrialDriver, options: TrialOptions = {}): TrialRun {
   const manifest = manifestSchema.parse(source)
-  const jobs = manifest.trials.map((trial, index) => {
-    const runId = `${manifest.caseId}-${trial.role}-${index + 1}`
-    return { trial, runId, abort: new AbortController(), record: newRecord(runId, { status: 'infrastructure_error', code: 'no_worker' }) }
-  })
+  const { candidate, fixture, limits: { workers, cleanupMs } } = manifest
+  const jobs = manifest.trials.map((trial, index) => ({ trial, runId: `${manifest.caseId}-${trial.role}-${index + 1}` }))
   const used = new Set<string>()
-  const waiting = [...jobs]
-
-  const work = async () => {
-    for (let job = waiting.shift(); job; job = waiting.shift()) {
-      job.record = await runSession({
-        driver, runId: job.runId, build: manifest.candidate, fixture: manifest.fixture, budget: job.trial.budget,
-        cleanupMs: manifest.limits.cleanupMs, planner: plannerFor(manifest, job.trial, options), strict: false,
-        signal: job.abort.signal, used,
-      })
-      // The old session may still be taking up room, so this worker does not open another one.
-      if (job.record.cleanup === 'failed') return
-    }
-  }
-  const done = (async () => {
-    const started = performance.now()
-    await Promise.all(Array.from({ length: manifest.limits.workers }, work))
-    for (const job of jobs) if (waiting.includes(job) && job.abort.signal.aborted) job.record.ending = { status: 'cancelled' }
-    const trials = jobs.map(({ trial, record }) => ({ ...trial, ...record }))
-    return summarize(manifest, trials, Math.round(performance.now() - started))
-  })()
-
+  const started = performance.now()
+  const { cancel, done } = runSideBySide(jobs, workers, async ({ trial, runId }, signal): Promise<TrialResult> => ({
+    ...trial,
+    ...await runSession({
+      driver, runId, build: candidate, fixture, budget: trial.budget, cleanupMs, planner: plannerFor(manifest, trial, options),
+      strict: false, signal, used,
+    }),
+  }), ({ trial, runId }, isCancelled) => ({
+    ...trial, ...newRecord(runId, isCancelled ? { status: 'cancelled' } : { status: 'infrastructure_error', code: 'no_worker' }),
+  }))
   return {
     runIds: jobs.map(({ runId }) => runId),
     cancel(runId) {
-      const job = jobs.find((entry) => entry.runId === runId)
-      if (!job) throw new Error('there is no trial with that run ID')
-      job.abort.abort()
+      if (cancel((job) => job.runId === runId) === 0) throw new Error('there is no trial with that run ID')
     },
-    done,
+    done: done.then((trials) => summarize(manifest, trials, Math.round(performance.now() - started))),
   }
 }
 
@@ -113,12 +99,8 @@ function plannerFor(manifest: Manifest, trial: Trial, { modelPlanner }: TrialOpt
 
 function summarize(manifest: Manifest, trials: TrialResult[], elapsedMs: number): TrialsReport {
   const findings = new Map<string, Finding>()
-  const actionsByKind: Record<string, number> = {}
   const { checks } = newRecord('', { status: 'completed' })
   for (const { ending, runId, actions, checks: own } of trials) {
-    for (const { action, outcome } of actions) {
-      if (outcome === 'performed') actionsByKind[action.kind] = (actionsByKind[action.kind] ?? 0) + 1
-    }
     checks['saved-value-survives-reload'] += own['saved-value-survives-reload']
     checks['one-write-per-save'] += own['one-write-per-save']
     checks['refused-after-revocation'] += own['refused-after-revocation']
@@ -131,8 +113,7 @@ function summarize(manifest: Manifest, trials: TrialResult[], elapsedMs: number)
     finding.evidence.push({ runId, signature: signatureOf(failure), failure, actions: actions.length })
     findings.set(symptom, finding)
   }
-  const modelTrials = trials.filter(({ planner }) => planner.kind === 'model')
-  const modelCalls = modelTrials.reduce((total, { plannerCalls }) => total + plannerCalls, 0)
+  const { actionsByKind, totals } = totalsOf(trials, elapsedMs)
   const { caseId, linearId, slackThread, candidate, agentUnderTest } = manifest
   return {
     schema: 'trial-report/v1', caseId, linearId, slackThread, candidate, agentUnderTest,
@@ -144,9 +125,6 @@ function summarize(manifest: Manifest, trials: TrialResult[], elapsedMs: number)
       rolesMissing: ROLES.filter((role) => !trials.some((trial) => trial.role === role && trial.actions.length > 0)),
       checks, actionsByKind,
     },
-    totals: {
-      actions: trials.reduce((total, { actions }) => total + actions.length, 0),
-      elapsedMs, modelCalls, modelCostUsd: modelCalls === 0 ? 0 : null,
-    },
+    totals,
   }
 }

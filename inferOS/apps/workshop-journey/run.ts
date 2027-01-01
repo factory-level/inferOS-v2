@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from 'node:crypto'
-import { existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs'
+import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { openGuarded, record, type Fault, type GuardedBrowser, type Playwright } from './browser.ts'
 import { CONTROLS, FIXTURE, JOURNEY_IDS, JOURNEYS, MAP_VERSION, type JourneyId } from './feature-map.ts'
@@ -7,6 +7,7 @@ import { DRIVE } from './journeys.ts'
 import type { Manifest } from './manifest.ts'
 import { countWrites, type FixtureState, type Observer } from './observer.ts'
 import { describeError, EXIT, Incomplete, Mismatch } from './outcome.ts'
+import { requireEmpty, saveJson } from './report.ts'
 
 /** A `stand-in` result tests the driver. It says nothing about the Workshop. */
 export type Surface = 'workshop' | 'stand-in'
@@ -56,7 +57,7 @@ const summarize = ({ value, head, revisions }: FixtureState): Observation => ({ 
 /** Runs every journey against one instance, writes the evidence and returns what happened. */
 export async function runJourneys(options: RunOptions): Promise<Result> {
   const { manifest, surface, fault, out } = options
-  if (existsSync(out) && readdirSync(out).length > 0) throw new Incomplete('the evidence folder is not empty')
+  requireEmpty(out)
   mkdirSync(out, { recursive: true })
   const startedAt = performance.now()
   const result: Result = {
@@ -65,7 +66,7 @@ export async function runJourneys(options: RunOptions): Promise<Result> {
   }
   // Written first, so the expected result cannot be fitted to what was observed.
   const plan = { mapVersion: MAP_VERSION, controls: CONTROLS, journeys: JOURNEYS, fixture: FIXTURE }
-  save(out, 'plan.json', {
+  saveJson(out, 'plan.json', {
     caseId: `workshop-journey@${MAP_VERSION}`, attemptId: result.attemptId, fault: fault ?? 'none', surface,
     digest: createHash('sha256').update(JSON.stringify(plan)).digest('hex'), ...plan,
   })
@@ -83,7 +84,7 @@ export async function runJourneys(options: RunOptions): Promise<Result> {
     if (result.status === 'passed') Object.assign(result, { status: 'incomplete', reason: 'the planted fault was not noticed' })
   }
   result.elapsedMs = Math.round(performance.now() - startedAt)
-  save(out, 'result.json', result)
+  saveJson(out, 'result.json', result)
   return result
 }
 
@@ -174,5 +175,3 @@ async function logged<T>(steps: StepResult[], journey: JourneyId, step: string, 
     throw error
   }
 }
-
-const save = (out: string, name: string, value: unknown) => writeFileSync(join(out, name), `${JSON.stringify(value, null, 2)}\n`)

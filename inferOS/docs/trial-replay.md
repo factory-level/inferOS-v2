@@ -8,6 +8,9 @@ drafts service and editor on an in-memory database, with made-up builds, text an
 no page and no Chromium. Its reports say `simulated: true` and `browserProof: false`. It shows that the
 runner and the reducer work, and nothing about Workshop.
 
+[Browser trials](browser-trials.md) use the same [`runner.ts`](../apps/trial-replay/runner.ts) and
+[`proof.ts`](../apps/trial-replay/proof.ts) in Chromium, with their own actions and rules.
+
 ## Run it
 
 From the repository root. Each command exits 0 for a pass, 1 if a case or step did not go as expected and 2
