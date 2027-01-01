@@ -136,6 +136,6 @@ export function settingGaps(settings: BranchSettings, expected: readonly string[
     ...expected.filter((name) => !settings.requiredChecks.includes(name)).map((name) => `not required: ${name}`),
     ...gap(settings.upToDateBeforeMerge, 'a branch may merge when it is behind'),
     ...gap(settings.appliesToAdmins, 'administrators can bypass the rules'),
-    ...gap(settings.pullRequestReviewRequired, 'no pull request review is required'),
+    ...gap(settings.pullRequestReviewRequired, 'a pull request can merge without a review'),
   ]
 }

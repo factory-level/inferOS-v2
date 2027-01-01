@@ -1,6 +1,6 @@
 {
   "base": "0e70c2e61b7d907898b5f94a3a7bb63c906e64b5",
-  "commit": "7cf28ba52dfc1e5d7588016fc60ac910e1a7a0a8",
+  "commit": "0f7d4b504d29cf74fff4bcbe86648393af3db52b",
   "policy": "4adf7bbb29dc8697",
   "fixtures": "5a1128c0b9d82fca",
   "tools": "node 24.19.0, git version 2.43.0, linux-x64, lockfile 0fc8d7912fe1"
