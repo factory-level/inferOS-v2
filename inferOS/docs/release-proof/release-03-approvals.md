@@ -6,7 +6,7 @@ and GitHub and Linear were not queried.
 **Result.** The model explorer, decision table, Z3 proof, contract and offline evaluation reproduce.
 
 - **Not reproduced:** TLC and Coq, which were not available. Their results are recorded from an earlier run.
-- **Not green:** the full test suite failed in both runs here. Part of the cause is a
+- **Not green:** the full test suite failed in all three runs here. Part of the cause is a
   [defect in the signature checker](#defect-in-the-signature-checker) that needs a maintainer's approval to fix.
 - **Not shown:** how a live client behaves, or that a person has approved anything.
 
@@ -14,7 +14,8 @@ and GitHub and Linear were not queried.
 
 | Evidence | Revision |
 |---|---|
-| Everything under "Reproduced" | `0578a74b1c6bdb1533452bf85ecf8618a5e8e1a5` |
+| Everything under "Reproduced", except full run 3 | `0578a74b1c6bdb1533452bf85ecf8618a5e8e1a5` |
+| Full run 3 | `7fb67111b280d3678532da1745b8817410596dd8`, which only adds this file |
 | TLC and Coq results | Recorded in [approval model](../approval-model.md), not rerun |
 | `m01-formal` at `23a49aac1e30` | Read only. Its model, rule, contract, signature checker and two approval documents are byte-identical to the revision above |
 | `m01-evaluations` at `9e88cba24645` | Read only. Only `cli.ts` of the evaluation differs: it now reads the revision through a shared helper |
@@ -33,7 +34,7 @@ This change adds only this file. Node was 24.19.0 and pnpm 11.17.0, installed of
 | `node inferOS/tooling/acceptance/cli.ts --domain change-approval domain` | exit 0 | 7 requirements, 0 violated |
 | `node inferOS/tooling/deep-interfaces/contract-cli.ts --domain change-approval domain` | exit 0 | 34 cases passed |
 | Both commands on each of the 8 broken rules | exit 1 | exit 1 for all 8, each naming the requirement it breaks |
-| Signature, label and request tests in `tooling/protected-files` | pass | passed on their own, with throwaway keys. Failed in both full runs, see below |
+| Signature, label and request tests in `tooling/protected-files` | pass | passed on their own, with throwaway keys. Some failed in each full run, see below |
 | `node inferOS/tooling/mutation-report/cli.ts` | every change noticed | exit 0. Approval rule: 132 detected, none survived |
 
 ### Failing and corrected cases
@@ -58,16 +59,18 @@ working checkout gave the same verdicts but no source revision, because the sand
 
 Types, strict types, import fences, lint, critical domains, client files and instructions passed.
 
-The full suite has 1,740 tests. The machine was heavily loaded by other work in both runs. Time limits
-and tests were not changed.
+The full suite has 1,740 tests. The machine was heavily loaded by other work in every run. Time limits
+and tests were not changed. Three attempts is the limit in the [fork guide](../../AGENTS.md#when-to-stop),
+so there was no fourth.
 
 | Run | Failed | Cause |
 |---|---|---|
 | 1, with lint and the mutation report alongside | 18 in 7 files | 15 timed out after 5 s. 3 in `approval.test.ts` got "incomplete" instead of a pass |
 | 2, four workers | 2, both in `approval.test.ts` | 1 timed out. 1 got `incomplete, ssh-keygen could not run` |
+| 3, four workers | 10 in 7 files | 9 timed out. 1 in `signature.test.ts` failed with `spawnSync ssh-keygen EPIPE` on `find-principals` |
 
-The other six files passed in run 2, and `approval.test.ts` passed in an earlier focused run. So each test
-has passed on this revision, but no single full run has.
+Run 2 passed every file but `approval.test.ts`, which passed in an earlier focused run. So each test has
+passed at `0578a74b1`, but no single full run has. Repeat the full run on an idle machine.
 
 ## Defect in the signature checker
 
@@ -85,8 +88,8 @@ A probe made the same calls with a throwaway key:
 
 - **Effect:** a valid approval is sometimes reported as incomplete. It fails closed: nothing is released
   by mistake. Once the job is required, it would block a merge until somebody reruns it.
-- **Evidence limit:** run 2 printed the message but not the error code, so the probe explains that failure
-  without proving it. In run 1 the message itself was not captured.
+- **Evidence:** run 3 shows this error and call directly. Run 2 printed the message without the code. The
+  three incomplete results in run 1 did not print a reason, so their cause is not established.
 - **Proposed fix:** send no input to `find-principals`, and add a test. `inferOS/tooling/` is protected, so
   nothing was changed.
 
