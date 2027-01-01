@@ -147,12 +147,14 @@ signs in separately from the browser.
 ## Evidence and privacy
 
 `plan.json` is written before the browser opens and pins the map, fixture, expected result and fault with a
-digest. `result.json` has the attempt, manifest, browser version, timings, steps, before and after
+digest. `result.json` has the attempt, manifest, browser version, start and end, timings, steps, before and after
 values, write count and second instance. `journey.webm`, one screenshot per journey and `failure.png`
 go beside them.
 
-- `candidateCommit` is the manifest's claim. The Workshop does not report its commit, so check that the
-  instance was started from it.
+- `candidateCommit` is the manifest's claim. The Workshop does not report its commit. `demo` asks the launcher
+  before and after the run and then records `"build": "launched"`. With `run` it stays `claimed`, so check that
+  the instance was started from that commit.
+- [Repair evidence](repair-evidence.md#use-a-real-browser-run) turns these results into a verification receipt.
 - The password comes from the environment and goes to the sign-in form and the CLI. It is never
   printed or stored. Recording starts after sign-in, and a failed sign-in leaves no picture.
 - There is no Playwright trace, because one holds tokens and request bodies. The step log replaces it, without

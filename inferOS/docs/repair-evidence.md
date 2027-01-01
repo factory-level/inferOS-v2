@@ -55,6 +55,32 @@ them again changes nothing.
 | 1 | Refused, `triage`, `needs-review`, `reopened` or `paused` |
 | 2 | Any other status, a malformed receipt, or the command could not run |
 
+## Use a real browser run
+
+The [Workshop journey](workshop-journey.md) can supply a `verification`. Give the case what `browser-case`
+prints: the two fingerprints, the expected result and the neighbors. Once the `fix` is recorded, run the
+journey's `demo --out <folder>` without a fault, in a clean worktree of each build: once on the faulty one,
+once on the healthy one and twice on the repair. Then run this from the root of the repository that has the commits:
+
+```sh
+node inferOS/apps/repair-evidence/cli.ts browser-case
+node inferOS/apps/repair-evidence/cli.ts browser --ledger repairs.sqlite --case <id> --run verify-1 \
+  --actor <id> --session <id> --worktree <id> --check m0=passed \
+  --faulty <folder> --healthy <folder> --repair <folder> --repair <folder> > verification.json
+node inferOS/apps/repair-evidence/cli.ts record --ledger repairs.sqlite < verification.json
+```
+
+It reads the changed files and trees from Git and runs the protected files check itself. It makes no receipt for:
+
+- a planted browser fault or stand-in pages
+- another commit, test or fixture, or a plan that does not match its digest
+- one run or workspace used twice
+- a repair that is not built on the failing test, or builds whose journey code differs
+
+A run without a verdict gives an `unavailable` receipt. A repair that still fails is recorded as failed. Only `demo` confirms the build with the launcher, so results of `run <manifest>` get no verdict.
+`--check` results, the actor and the cost are what the caller says. Another journey needs its own mapping in
+[`browser.ts`](../apps/repair-evidence/browser.ts).
+
 ## The receipts
 
 | `kind` | Written by | Shows |
@@ -114,8 +140,8 @@ decides what happens next.
 
 ## What it cannot tell
 
-- **Whether a receipt is true.** Nothing is signed, and commits are not looked up in Git. One writer
-  could invent both roles.
+- **Whether a receipt is true.** Nothing is signed, and only `browser` looks commits up in Git. One writer
+  could invent both roles, or edit a `result.json` before it is read.
 - **Whether the budget is the only one.** The count lives in the ledger file. A new file starts again,
   so keep one outside the worktrees.
 - **Whether a runner obeyed.** It refuses the next receipt, but cannot stop a client. Its record is
@@ -124,5 +150,5 @@ decides what happens next.
 - **Whether text is private.** It refuses links, paths, addresses, markup and long tokens. It cannot
   recognize a name or a customer's words, so read the handoff before you post it.
 
-Still open in FAC-572 and FAC-573: starting the repair and verifier sessions, the Chromium run on
-Workshop, posting to and reading back from Slack, and a run on a really merged commit.
+Still open in FAC-572 and FAC-573: starting the repair and verifier sessions, a Chromium run for a real
+reported bug, posting to and reading back from Slack, and a run on a really merged commit.

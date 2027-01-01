@@ -4,8 +4,8 @@ FAC-571, FAC-572, FAC-573 and FAC-574, on 1 January 2027, with Node 24.19.0, pnp
 lockfile.
 
 **None of the four issues is done.** The local rules work with stand-ins. No Slack post, Linear issue,
-repair job, client session, pull request or merge was real. One real Workshop ran in Chromium, but its
-result is not connected to a case.
+repair job, client session, pull request or merge was real. Real Chromium runs now verify a repair of a
+[planted defect](#chromium-evidence-on-412a2352d), not of a reported bug.
 
 ## Revisions
 
@@ -15,9 +15,10 @@ result is not connected to a case.
 | `bb4f7a2b996a1e68061ca5b2282acc10c5fd1cbe` | The case dispatcher and its document, byte-identical to the uncommitted files |
 | `6f2c61e61de86dda1caaadb5a3f40c45bd1f8bbd` | The follow-up and the `trace` command |
 | `12ab2e8d53c5f21b2261764834a3c03dfa0f9be2` | Test changes only: a time limit, and made-up tokens joined at run time |
+| `412a2352db251681ca768eb6c6dcf3ed8ff189fd` | On the follow-on branch: browser results become repair evidence |
 
-Later commits change only this file. Every changed file is in `inferOS/apps/case-dispatch/`, or is
-[case dispatch](../case-dispatch.md) or this file. No protected file or dependency changed.
+The commits between the last two change only this file, and later ones change only documents. Code changed in
+`inferOS/apps/case-dispatch/`, `repair-evidence/` and `workshop-journey/`. No protected file or dependency changed.
 
 ## From one report to one follow-up
 
@@ -26,7 +27,7 @@ Later commits change only this file. Every changed file is in `inferOS/apps/case
 | Report to case | `dispatch.ts` | One case per root post, issue and workflow run | A collector for Slack and Linear |
 | Case to job | `dispatch.ts`, `journal.ts` | One request per failure, after repeats, a lost answer and a killed process | A real queue, and the owner's decision |
 | Job to repair | `repair-evidence` | Failing test first, one budget, no reset under a new name | A client session that writes the receipts |
-| Repair to proof | `repair-evidence` | A separate read-only verifier, faulty and healthy controls, one exact commit | Receipts made from a real Chromium run |
+| Repair to proof | `repair-evidence` | A separate read-only verifier, faulty and healthy controls, one exact commit | A run for a reported bug, by a separate session |
 | Proof to thread | `followup.ts` (new) | One post per status and revision, read back, private text refused | Slack access, and who may post |
 
 Before this work, the last step did not exist, and nothing compared the evidence with the dispatched job.
@@ -70,6 +71,33 @@ worktree. Chromium was 159.0.8154.6, with no agent or model. The server was stop
 The API read the stored value and revisions separately from the page. **This is not repair proof:** the
 fault is switched on in the browser, so both runs used one build and no code was repaired. Recordings and
 pictures stayed on the host, and nobody has looked through them yet.
+
+## Chromium evidence, on `412a2352d`
+
+`repair-evidence browser` turns journey results into a verification receipt. See
+[how to use it](../repair-evidence.md#use-a-real-browser-run). To try it, one defect was planted in the source of
+the **Accept changes** button and repaired in another way than the original code. Each commit below was checked
+out in turn, clean, and its own Workshop was started from it. Chromium was 159.0.8154.6, without an agent or model.
+
+| Run | Commit | Expected and observed | SHA-256 of `result.json` |
+| --- | --- | --- | --- |
+| Before the repair | `5b69930ee` | Stops at `accept once`, 0 writes | `1aa1dd4da3297968980579feda0dc2b3796c5085af01d5ccf68d05fa6ffcdb58` |
+| Faulty | `53631716a` | Stops at `accept once`, 0 writes | `0bb37e5e4d5654e734368bce8c651521488e1117df16585db5003fe14cedd51f` |
+| Healthy | `412a2352d` | Passes, 1 write | `8467ed85ba852d7acf4ad85bdba3894b30237cde2886d4104613978bfd4125bc` |
+| Repaired, first | `a6a66831f` | Passes, 1 write | `1665b9e45cbf6ed7df11c518c505985640353feb7f113fe5767676ea96b52605` |
+| Repaired, second | `a6a66831f` | Passes, 1 write | `92062a1352a638276683489bd24140ddc84c4dec23bce1d2ada6b2d3de11805f` |
+
+The ledger accepted the receipt and reported `verified`, with 1 of 3 attempts and 7 of 30 minutes used. With the
+same files, the command refused the healthy and faulty runs swapped, one repair run given twice, and the unrepaired
+run as a replay. It also refused the older result above, which has no start time.
+
+What this does not show:
+
+- One script planted, repaired and verified the defect. The ledger's separate roles were only names here.
+- The case, before-test and fix receipts were written by that script. Only the verification was converted.
+- The failing checkpoint only pinned the browser test's fingerprint. The repair has no regression test of its own.
+- The trial commits are on no branch, so Git will remove them in time. The results stay on the host.
+- The handoff text still says that no real build or browser ran, because the case is marked `synthetic`.
 
 ## Checks
 
@@ -117,8 +145,9 @@ Every acceptance box in the four issues stays open. Grouped, with what each stil
 **FAC-573, verification and delivery: incomplete**
 
 - A verifier session in its own clean worktree, on separately built faulty, healthy and repaired commits.
-- A converter from `result.json` to a verification receipt. The `runner` field is free text today.
-- A check that the commits exist in Git and that the repair does not only undo a planted fault.
+- Signed results. The converter trusts the `result.json` it reads, and the caller's check results.
+- Mappings for other journeys. The converter knows only the save in the Workshop journey.
+- A check that the repair does not only undo a planted fault.
 - Real posts in the source thread, read back, with permalinks and links to evidence. Links are refused today.
 - A replay on a really merged commit, and a recurrence that reopens a real case.
 - A follow-up for a defect that the base also has. It needs a pinned healthy build.

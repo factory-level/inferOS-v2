@@ -156,8 +156,8 @@ Each of these needs its own review:
 2. Real versions of the four effects, and access for them.
 3. A place for the manifest and its pin that reports and agents cannot write to.
 4. A worker that gets the owner's decision, then starts the repair once per key.
-5. Something that writes the evidence receipts from real runs. Today nothing turns the `result.json` of the
-   [Workshop journey](workshop-journey.md) into a verification, and nothing checks a commit in Git.
+5. Clients that write the other evidence receipts from real work. Only a verification can be made from
+   [browser runs](repair-evidence.md#use-a-real-browser-run) today.
 6. A caller that reads `head` and the merge from the pull request, then asks for the follow-up.
 
 ## Not covered
