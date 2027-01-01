@@ -80,8 +80,10 @@ function connect() {
   socket = new WebSocket(`ws://${location.host}/api`)
   // Two copies, one for phones, as in the Workshop's top bar.
   const chip = (text) => root.querySelectorAll('#chip, #chip-phone').forEach((at) => { at.innerHTML = text && `<span role="status">${text}</span>` })
-  socket.onopen = () => chip('')
-  socket.onclose = () => { socket = undefined; chip('Reconnecting…'); setTimeout(connect, 300) }
+  // As in the Workshop, Accept stays disabled for a moment after the connection is back.
+  const block = (isBlocked) => root.querySelectorAll('#bar button').forEach((button) => { button.disabled = isBlocked })
+  socket.onopen = () => { chip(''); setTimeout(block, 800, false) }
+  socket.onclose = () => { socket = undefined; block(true); chip('Reconnecting…'); setTimeout(connect, 300) }
 }
 
 function route() {

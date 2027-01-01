@@ -179,7 +179,8 @@ function createScreen(page: Page, url: string, { timeout, settle }: { timeout: n
     async accept(how: 'click' | 'keyboard' | 'unanswered') {
       if (!await pending.isVisible()) return 'unavailable' as const
       const button = find(page, 'accept')
-      await (how === 'keyboard' ? button.press('Enter') : button.click())
+      // Accept is disabled for a moment after a reconnect. A click waits for that to end, but a key press would be lost.
+      await (how === 'keyboard' ? button.and(page.locator(':enabled')).press('Enter') : button.click())
       if (how === 'unanswered') isUnsure = true
       else isAccepted = await appears(find(page, 'accepted'), settle)
       return 'performed' as const

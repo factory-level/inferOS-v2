@@ -128,5 +128,6 @@ if (reduction.status === 'frozen') await replayCase(reduction.case, { provision,
 - Refusal after a revocation and a server restart. The journey has no control for either.
 - `commit` is the manifest's claim. The driver fingerprints only the served frontend, so a changed
   backend under the same commit goes unnoticed.
+- `compare` keeps no history. Only the library's `objectionsTo` refuses a result that was used before.
 - No model planner is included, and nothing reads Slack or checks who approved the manifests.
 - Budgets limit actions, time and browsers. Nothing measures memory or subscription use.
