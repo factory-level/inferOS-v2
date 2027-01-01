@@ -1,0 +1,8 @@
+:root { color-scheme: light dark; }
+body { font: 16px/1.5 system-ui, sans-serif; margin: 2rem auto; max-width: 42rem; padding: 0 1rem; }
+h1 { font-size: 1.5rem; line-height: 1.25; }
+label { display: block; font-weight: 600; margin-top: .75rem; }
+select, button { font: inherit; min-height: 2.25rem; max-width: 100%; }
+button { margin-top: 1rem; }
+fieldset { margin-top: 1.5rem; padding: .5rem 1rem 1rem; }
+:focus-visible { outline: 3px solid Highlight; outline-offset: 2px; }

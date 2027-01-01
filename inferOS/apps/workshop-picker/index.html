@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Agent picker demo (simulated)</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/demo.css">
+</head>
+<body>
+  <main>
+    <h1>Agent picker demo</h1>
+    <p>A scripted host answers the picker. Every account, model and counter here is made up.</p>
+    <label for="chat">Chat</label>
+    <select id="chat" autocomplete="off">
+      <option value="demo-garden">Garden</option>
+      <option value="demo-kitchen">Kitchen</option>
+    </select>
+    <p id="counter"></p>
+    <div id="picker"></div>
+    <fieldset>
+      <legend>Scripted host</legend>
+      <label for="situation">Situation</label>
+      <select id="situation" autocomplete="off">
+        <option value="normal">Both agents available</option>
+        <option value="codex-limit">Codex limit used up</option>
+        <option value="claude-offline">Claude Code unavailable</option>
+        <option value="model-withdrawn">demo-codex-latest withdrawn</option>
+      </select>
+      <label for="outcome">Next run</label>
+      <select id="outcome" autocomplete="off">
+        <option value="finish">Finishes</option>
+        <option value="sign-in">Needs sign-in</option>
+        <option value="no-answer">Gives no answer</option>
+      </select>
+      <button id="sign-in" type="button">Sign in as another account</button>
+    </fieldset>
+  </main>
+  <script type="module" src="/main.js"></script>
+</body>
+</html>

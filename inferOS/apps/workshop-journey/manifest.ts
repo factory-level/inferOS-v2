@@ -1,8 +1,8 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { z } from 'zod'
+import { loopbackOrigin } from '../../libs/workshop-run/origin.ts'
 import { Incomplete, parseJson } from './outcome.ts'
 
-const LOOPBACK = new Set(['localhost', '127.0.0.1', '[::1]'])
 const label = z.string().regex(/^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$/)
 
 const schema = z.object({
@@ -21,10 +21,7 @@ export type Manifest = z.infer<typeof schema>
 
 /** Only `http://<loopback>:<port>`, with no user, path or query. */
 export function isLoopbackOrigin(value: string): boolean {
-  if (!URL.canParse(value)) return false
-  const url = new URL(value)
-  return url.protocol === 'http:' && LOOPBACK.has(url.hostname) && url.port !== '' &&
-    (value === url.origin || value === `${url.origin}/`)
+  return loopbackOrigin(value, 'journey')
 }
 
 export function parseManifest(value: unknown): Manifest {
