@@ -1,0 +1,3 @@
+import { formatPrice } from '../../libs/menu-fixture/format-price.ts'
+
+export const menuLine = formatPrice(12, 'euros')

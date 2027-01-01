@@ -1,0 +1,2 @@
+/** Unrelated: a menu shows whole amounts. Only the name is the same. */
+export const formatPrice = (amount: number, unit: string): string => `${amount} ${unit}`

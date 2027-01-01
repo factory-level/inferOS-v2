@@ -1,0 +1,5 @@
+import * as every from '../../libs/money-fixture/all.ts'
+import * as legacy from '../../libs/money-fixture/format-price.ts'
+import * as money from '../../libs/money-fixture/index.ts'
+
+export const namespaced = [every.formatPrice(1), legacy.formatPrice(2), money.formatPrice(3), money.price(4, 'SEK')]

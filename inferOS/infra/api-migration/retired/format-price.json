@@ -1,0 +1,10 @@
+{
+  "reason": "Two positional arguments were easy to swap, so the amount and currency are now named.",
+  "legacy": { "file": "libs/money-fixture/format-price.ts", "name": "formatPrice" },
+  "replacement": {
+    "file": "libs/money-fixture/format-money.ts",
+    "name": "formatMoney",
+    "parameters": ["cents", "currency"]
+  },
+  "alsoRemove": ["libs/money-fixture/format-price.example.md"]
+}
