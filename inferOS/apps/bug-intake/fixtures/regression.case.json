@@ -1,0 +1,95 @@
+{
+  "schema": "bug-intake.case/1",
+  "synthetic": true,
+  "redacted": true,
+  "runId": "demo-intake-1",
+  "caseId": "demo-case-regression",
+  "post": {
+    "source": "slack",
+    "author": "person",
+    "mirrored": false,
+    "rootReference": "DEMOWORKSPACE/DEMOCHANNEL/1798700400.000100",
+    "messageReference": "DEMOWORKSPACE/DEMOCHANNEL/1798700400.000100",
+    "permalink": "https://slack.invalid/demo/regression",
+    "text": "[DEMO] My draft comes back empty when I save it again after an error."
+  },
+  "issue": {
+    "caseId": "demo-case-regression",
+    "linearId": "DEMO-101",
+    "creationEventId": "demo-event-regression",
+    "rootReference": "DEMOWORKSPACE/DEMOCHANNEL/1798700400.000100",
+    "sourcePermalink": "https://slack.invalid/demo/regression",
+    "title": "[DEMO] Draft body is lost after a retried save",
+    "project": "InferOS v2",
+    "labels": ["Bug"],
+    "details": {
+      "surface": "draft-editor",
+      "expected": "The saved body is unchanged after a retry.",
+      "symptom": "body-lost-after-retry",
+      "impact": "blocks-work",
+      "revision": "2222222222222222222222222222222222222222"
+    }
+  },
+  "handoff": {
+    "caseId": "demo-case-regression",
+    "linearId": "DEMO-101",
+    "rootReference": "DEMOWORKSPACE/DEMOCHANNEL/1798700400.000100",
+    "creationEventId": "demo-event-regression",
+    "workflowRunId": "demo-workflow-regression",
+    "workflow": "InferOS v2 · Prepare Slack bugs for reproduction",
+    "trigger": "issue-created"
+  },
+  "attempts": [
+    {
+      "caseId": "demo-case-regression",
+      "runId": "demo-run-regression-a",
+      "jobId": "demo-replay-regression-a",
+      "workflowRunId": "demo-workflow-regression",
+      "baseCommit": "1111111111111111111111111111111111111111",
+      "candidateCommit": "2222222222222222222222222222222222222222",
+      "owner": "demo-candidate-owner",
+      "scope": ["inferOS/apps/draft-screen"],
+      "testFingerprint": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "fixtureFingerprint": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "testedCommit": "2222222222222222222222222222222222222222",
+      "browser": "chromium",
+      "freshProfile": true,
+      "observation": { "kind": "symptom", "symptom": "body-lost-after-retry", "dataLoss": true },
+      "evidence": ["synthetic:regression/a.json"]
+    },
+    {
+      "caseId": "demo-case-regression",
+      "runId": "demo-run-regression-b",
+      "jobId": "demo-replay-regression-b",
+      "workflowRunId": "demo-workflow-regression",
+      "baseCommit": "1111111111111111111111111111111111111111",
+      "candidateCommit": "2222222222222222222222222222222222222222",
+      "owner": "demo-candidate-owner",
+      "scope": ["inferOS/apps/draft-screen"],
+      "testFingerprint": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "fixtureFingerprint": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "testedCommit": "2222222222222222222222222222222222222222",
+      "browser": "chromium",
+      "freshProfile": true,
+      "observation": { "kind": "symptom", "symptom": "body-lost-after-retry", "dataLoss": true },
+      "evidence": ["synthetic:regression/b.json"]
+    }
+  ],
+  "base": {
+    "caseId": "demo-case-regression",
+    "runId": "demo-run-regression-base",
+    "jobId": "demo-replay-regression-base",
+    "workflowRunId": "demo-workflow-regression",
+    "baseCommit": "1111111111111111111111111111111111111111",
+    "candidateCommit": "2222222222222222222222222222222222222222",
+    "owner": "demo-candidate-owner",
+    "scope": ["inferOS/apps/draft-screen"],
+    "testFingerprint": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "fixtureFingerprint": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "testedCommit": "1111111111111111111111111111111111111111",
+    "browser": "chromium",
+    "freshProfile": true,
+    "observation": { "kind": "no-symptom" },
+    "evidence": ["synthetic:regression/base.json"]
+  }
+}
