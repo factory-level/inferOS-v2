@@ -129,13 +129,20 @@ Every acceptance box in the four issues stays open. Grouped, with what each stil
 - One continuous run from a Slack post to the merged revision, without a hand-started step.
 - The five verifier roles in isolated trials.
 
-## Decisions for a person
+## Decisions
 
-1. Who approves each repair, and where that decision is recorded so that a worker can check it.
-2. Whether a dispatcher may read and post in the channel, with which identity and access.
-3. Where the host manifest and its pin live, out of reach of reports and agents.
-4. Which client, model and spend cap a repair may use.
-5. Whether a follow-up may contain links to evidence, and where that evidence is stored.
+**Decided by the maintainer on 1 January 2027:** this project has one maintainer, who approves each repair.
+No step may need a second reviewer.
+
+The rest keep what the code does today. These are defaults, not approvals, and none opens live access:
+
+| Question | Default until the maintainer changes it |
+| --- | --- |
+| Where a repair approval is recorded | Nowhere yet. Receipts say `not-recorded`, so no worker may start by itself |
+| Slack access | None. The dispatcher neither reads nor posts |
+| Host manifest and its pin | Supplied by the caller. A fixed place on the host is needed before going live |
+| Client, model and spend cap | None chosen. At most 3 attempts and 30 minutes |
+| Links in follow-ups | Refused. Evidence stays on the host |
 
 ## Limits
 
