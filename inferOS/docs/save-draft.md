@@ -31,7 +31,8 @@ A save returns `{ ok: true, revision }`, or `{ ok: false, error }` with one of t
 | `denied` | This caller may not save this draft. | Get permission, then retry with the same key. |
 
 Limits: IDs and keys are 1 to 128 characters, titles are 1 to 200 and not blank, and
-bodies are at most 100,000.
+bodies are at most 100,000. Text with half a character in it, such as an emoji cut in two, is
+refused. A database would store another character in its place, so two IDs could become one.
 
 ## Guarantees
 

@@ -27,9 +27,14 @@ After every step the test compares the reply, every draft and receipt, reads of 
 the committed revision count. An injected storage failure has an unknown reported count (`null`).
 The snapshots must still show a rollback. The stores also compare their decision traces.
 
-The owner reviewed the five handwritten cases in `critical`. They cover retry after a later save,
+The owner reviewed five of the handwritten cases in `critical`. They cover retry after a later save,
 changed content under one key, stale or malformed input, revocation and restoration, and storage
-failure with recovery. Both stores and the model must match those answers independently.
+failure with recovery. Two were added later and **still need the owner's review**: a lost answer that
+is asked for again after a restart, and text that cannot be stored as it is. Both stores and the model
+must match all these answers independently.
+
+In the written cases SQLite uses a file, and a `restart` step closes and opens it again. Generated
+sequences stay in memory and never restart.
 
 ### Run from the repository root
 

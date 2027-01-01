@@ -1,7 +1,9 @@
 import { z } from 'zod'
 import type { OperationTrace } from '../../libs/decision-trace/index.ts'
 
-const key = z.string().min(1).max(128)
+/** Half of a surrogate pair has no UTF-8 form, so a database would store another character instead. */
+const text = z.string().refine((value) => value.isWellFormed(), 'Contains half a character')
+const key = text.min(1).max(128)
 
 /** What a save accepts. Checked at run time too, because callers may hold untrusted data. */
 export const saveDraftInput = z.strictObject({
@@ -10,8 +12,8 @@ export const saveDraftInput = z.strictObject({
   expectedRevision: z.int().min(0),
   /** Identifies this save. Send the same key again to retry it safely. */
   operationKey: key,
-  title: z.string().max(200).regex(/\S/, 'Title cannot be blank'),
-  body: z.string().max(100_000),
+  title: text.max(200).regex(/\S/, 'Title cannot be blank'),
+  body: text.max(100_000),
 })
 
 export type SaveDraftInput = z.infer<typeof saveDraftInput>

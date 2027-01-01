@@ -16,7 +16,7 @@ interface Attempt extends DraftsOptions {
 
 /** Preserve invalid keys for the service's normal validation. Even a 128-character key must fit. */
 function scopedKey(account: string, key: string): string {
-  if (typeof key !== 'string' || key.length < 1 || key.length > 128) return key
+  if (typeof key !== 'string' || key.length < 1 || key.length > 128 || !key.isWellFormed()) return key
   return createHash('sha256').update(JSON.stringify([account, key])).digest('hex')
 }
 

@@ -55,6 +55,8 @@ export function createSqliteDraftStore(db: DatabaseSync): DraftStore {
   let queries = 0
   const tx: DraftTransaction = {
     findDraft(draftId) {
+      // SQLite would look for U+FFFD instead and could find the draft of somebody else.
+      if (!draftId.isWellFormed()) return undefined
       queries += 1
       return draft.optional().parse(findDraft.get(draftId))
     },

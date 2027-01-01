@@ -1,4 +1,7 @@
 // Memory, SQLite and a history of accepted saves. See docs/differential-tests.md.
+import { mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { isDeepStrictEqual } from 'node:util'
 import * as fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
@@ -12,12 +15,17 @@ import { createMemoryDraftStore, type MemoryDraftState } from './memory.ts'
 import { createSqliteDraftStore, openDraftDatabase } from './sqlite.ts'
 
 type Step =
-  /** `failAt` makes storage fail at that write of the save, or at its commit. */
-  | { kind: 'save'; input: SaveDraftInput; failAt?: 1 | 2 | 'commit' }
+  /**
+   * `failAt` makes storage fail at that write of the save, or at its commit. With `loseReply` the save
+   * goes through and only its answer is lost.
+   */
+  | { kind: 'save'; input: SaveDraftInput; failAt?: 1 | 2 | 'commit'; loseReply?: true }
   /** Sends `plan` with one of `malformed`. */
   | { kind: 'malformed'; name: string }
   /** Grants or revokes permission to save, from now on. */
   | { kind: 'permit'; allowed: boolean }
+  /** Starts the service again. SQLite closes its file and opens it again. Only in written cases. */
+  | { kind: 'restart' }
 
 const plan: SaveDraftInput = { draftId: 'D-17', expectedRevision: 0, operationKey: 'op-42', title: 'Plan', body: 'Synthetic' }
 const edit: SaveDraftInput = { ...plan, expectedRevision: 1, operationKey: 'op-43', title: 'Budget' }
@@ -31,10 +39,14 @@ const malformed: Record<string, Record<string, unknown>> = {
   'empty key': { operationKey: '' },
   'draft ID of 129': { draftId: 'x'.repeat(129) },
   'unknown field': { extra: true },
+  'half a character in the draft ID': { draftId: 'D-\ud800' },
+  'half a character in the key': { operationKey: 'op-\ud800' },
+  'half a character in the title': { title: 'Plan \ud83d' },
+  'half a character in the body': { body: '\ude00 Synthetic' },
 }
 
 /** Each participant gets its own copy of the same request, including the bad field. */
-function requestFor(step: Exclude<Step, { kind: 'permit' }>): SaveDraftInput {
+function requestFor(step: Extract<Step, { kind: 'save' | 'malformed' }>): SaveDraftInput {
   if (step.kind === 'save') return { ...step.input }
   const change = malformed[step.name]
   if (!change) throw new Error(`unknown malformed input: ${step.name}`)
@@ -52,19 +64,30 @@ const draftRow = z.strictObject({ draft_id: z.string(), revision: z.int(), title
 const operationRow = z.strictObject({ operation_key: z.string(), request: z.string(), revision: z.int() })
 const sorted = <T>(map: Map<string, T>) => [...map].toSorted(([a], [b]) => (a < b ? -1 : 1))
 
-const stores: Record<string, () => { store: DraftStore; stored: () => Stored; close: () => void }> = {
+/** `connect` is what a restarted service does. What was stored has to outlive it. */
+const stores: Record<string, (file?: string) => { connect: () => DraftStore; stored: () => Stored; close: () => void }> = {
   memory() {
     const state: MemoryDraftState = { drafts: new Map(), operations: new Map() }
     return {
-      store: createMemoryDraftStore(state),
+      // Stands for a store elsewhere, which keeps running.
+      connect: () => createMemoryDraftStore(state),
       stored: () => structuredClone({ drafts: sorted(state.drafts), operations: sorted(state.operations) }),
       close() {},
     }
   },
-  sqlite() {
-    const db = openDraftDatabase(':memory:')
+  sqlite(file) {
+    let db = openDraftDatabase(file ?? ':memory:')
+    let connected = false
     return {
-      store: createSqliteDraftStore(db),
+      connect() {
+        if (connected) {
+          if (file === undefined) throw new Error('only a database in a file can be opened again')
+          db.close()
+          db = openDraftDatabase(file)
+        }
+        connected = true
+        return createSqliteDraftStore(db)
+      },
       // Strict rows, so that a new column is noticed.
       stored: () => ({
         drafts: db.prepare('SELECT * FROM drafts ORDER BY draft_id').all().map((row) => {
@@ -83,13 +106,17 @@ const stores: Record<string, () => { store: DraftStore; stored: () => Stored; cl
 
 type Fault = (drafts: Drafts) => Drafts
 
-function participant(name: string, fault: Fault = (drafts) => drafts): Participant<Step> {
+/** What the caller sees instead of the answer. */
+const lost = { threw: 'connection lost' }
+
+function participant(name: string, fault: Fault = (drafts) => drafts, file?: string): Participant<Step> {
   const open = stores[name]
   if (open === undefined) throw new Error(`no store is called ${name}`)
-  const { store, stored, close } = open()
+  const { connect, stored, close } = open(file)
   let allowed = true
   let failAt: Extract<Step, { kind: 'save' }>['failAt']
-  const drafts = fault(createDrafts(failing(store, () => failAt), { maySave: () => allowed }))
+  const start = () => fault(createDrafts(failing(connect(), () => failAt), { maySave: () => allowed }))
+  let drafts = start()
 
   const { events, ...sink } = createMemorySink()
   let ids = 0
@@ -115,12 +142,16 @@ function participant(name: string, fault: Fault = (drafts) => drafts): Participa
       case 'permit':
         allowed = step.allowed
         return { reply: null, effects: { committed: 0, trace: [] } }
+      case 'restart':
+        drafts = start()
+        return { reply: null, effects: { committed: 0, trace: [] } }
       case 'malformed':
         return send(requestFor(step))
       case 'save':
         failAt = step.failAt
         try {
-          return await send(requestFor(step))
+          const seen = await send(requestFor(step))
+          return step.loseReply ? { ...seen, reply: lost } : seen
         } finally {
           failAt = undefined
         }
@@ -162,19 +193,21 @@ function failing(store: DraftStore, failAt: () => 1 | 2 | 'commit' | undefined):
   }
 }
 
-const implementations = (faults: Record<string, Fault> = {}) =>
-  Object.fromEntries(Object.keys(stores).map((name) => [name, () => participant(name, faults[name])]))
+const implementations = (faults: Record<string, Fault> = {}, file?: string) =>
+  Object.fromEntries(Object.keys(stores).map((name) => [name, () => participant(name, faults[name], file)]))
 
 // ---- Independent specification from docs/save-draft.md
 
 /** Each malformed example has one bad field. An unknown field is reported at the root. */
 function invalidPath({ draftId, operationKey, expectedRevision, title, body, ...extra }: SaveDraftInput): string | undefined {
-  const validId = (id: unknown) => typeof id === 'string' && id.length >= 1 && id.length <= 128
+  // Text that is not the same after a round trip through UTF-8 cannot be stored as it is.
+  const isStorable = (value: string) => Buffer.from(value).toString() === value
+  const validId = (id: unknown) => typeof id === 'string' && id.length >= 1 && id.length <= 128 && isStorable(id)
   if (!validId(draftId)) return 'draftId'
   if (!validId(operationKey)) return 'operationKey'
   if (!Number.isSafeInteger(expectedRevision) || expectedRevision < 0) return 'expectedRevision'
-  if (typeof title !== 'string' || title.trim() === '' || title.length > 200) return 'title'
-  if (typeof body !== 'string' || body.length > 100_000) return 'body'
+  if (typeof title !== 'string' || title.trim() === '' || title.length > 200 || !isStorable(title)) return 'title'
+  if (typeof body !== 'string' || body.length > 100_000 || !isStorable(body)) return 'body'
   return Object.keys(extra).length ? '' : undefined
 }
 
@@ -201,6 +234,8 @@ function openHistory(): Participant<Step> {
       allowed = step.allowed
       return null
     }
+    // Everything accepted is still accepted.
+    if (step.kind === 'restart') return null
     const request = requestFor(step)
     const path = invalidPath(request)
     if (path !== undefined) return { ok: false, error: { code: 'invalid_payload', issues: [{ path }] } }
@@ -220,7 +255,10 @@ function openHistory(): Participant<Step> {
       const before = accepted.length
       const reply = apply(step)
       const failed = typeof reply === 'object' && reply !== null && 'threw' in reply
-      return { reply, state: snapshot(), effects: { committed: failed ? null : accepted.length - before } }
+      return {
+        reply: step.kind === 'save' && step.loseReply ? lost : reply,
+        state: snapshot(), effects: { committed: failed ? null : accepted.length - before },
+      }
     },
     close() {},
   }
@@ -283,7 +321,7 @@ it('those steps reach every answer a save can give, and a retry on both sides of
     const answered = new Set<string>()
     for (const one of each) {
       const { reply, effects } = await memory.act(one)
-      if (one.kind === 'permit') continue
+      if (one.kind === 'permit' || one.kind === 'restart') continue
       const { committed } = z.object({ committed: z.int().nullable() }).parse(effects)
       const result = z.union([
         z.object({ ok: z.literal(true) }).transform(() => (committed === 1 ? 'saved' : 'replayed')),
@@ -329,7 +367,7 @@ const editStored = {
   operations: [['op-42', { request: plan, revision: 1 }], ['op-43', { request: edit, revision: 2 }]],
   loaded: [editDraft, undefined],
 }
-const save = (request: SaveDraftInput, failAt?: 1 | 2 | 'commit'): Step => ({ kind: 'save', input: request, ...(failAt && { failAt }) })
+const save = (request: SaveDraftInput, failAt?: 1 | 2 | 'commit'): Extract<Step, { kind: 'save' }> => ({ kind: 'save', input: request, ...(failAt && { failAt }) })
 const revision1 = { ok: true, revision: 1 }
 const refused = (code: string, details: object = {}) => ({ ok: false, error: { code, ...details } })
 const savesPlan: Expected = { send: save(plan), reply: revision1, committed: 1, state: planStored }
@@ -362,6 +400,24 @@ const critical: Record<string, Expected[]> = {
     { send: save({ ...plan, title: 'Budget' }), reply: refused('denied'), ...nothing },
     { send: { kind: 'permit', allowed: true }, reply: null, ...nothing },
     { send: save(plan), reply: revision1, ...nothing },
+  ],
+  'a lost answer can be asked for again after a restart and a later save': [
+    { send: { ...save(plan), loseReply: true }, reply: lost, committed: 1, state: planStored },
+    { send: { kind: 'restart' }, reply: null, ...nothing },
+    { send: save(edit), reply: { ok: true, revision: 2 }, committed: 1, state: editStored },
+    { send: { kind: 'restart' }, reply: null, committed: 0, state: editStored },
+    { send: { kind: 'permit', allowed: false }, reply: null, committed: 0, state: editStored },
+    { send: save(plan), reply: refused('denied'), committed: 0, state: editStored },
+    { send: { kind: 'permit', allowed: true }, reply: null, committed: 0, state: editStored },
+    { send: save({ ...plan, title: 'Budget' }), reply: refused('operation_conflict'), committed: 0, state: editStored },
+    { send: save(plan), reply: revision1, committed: 0, state: editStored },
+  ],
+  'text that cannot be stored as it is gets refused': [
+    savesPlan,
+    { send: { kind: 'malformed', name: 'half a character in the draft ID' }, reply: refused('invalid_payload', { issues: [{ path: 'draftId' }] }), ...nothing },
+    { send: { kind: 'malformed', name: 'half a character in the key' }, reply: refused('invalid_payload', { issues: [{ path: 'operationKey' }] }), ...nothing },
+    { send: { kind: 'malformed', name: 'half a character in the title' }, reply: refused('invalid_payload', { issues: [{ path: 'title' }] }), ...nothing },
+    { send: { kind: 'malformed', name: 'half a character in the body' }, reply: refused('invalid_payload', { issues: [{ path: 'body' }] }), ...nothing },
   ],
   'a save that storage interrupted keeps nothing and can be sent again': [
     { send: save(plan, 1), reply: { threw: 'disk full' }, committed: null, state: empty },
@@ -397,8 +453,8 @@ it('ignores only validation wording, and notices a missing message or an extra f
 })
 
 /** Plays back written answers, so that a mistake both stores share is still caught. */
-const against = (expected: Expected[], faults?: Record<string, Fault>): Comparison<Step> => ({
-  implementations: implementations(faults),
+const against = (expected: Expected[], faults?: Record<string, Fault>, file?: string): Comparison<Step> => ({
+  implementations: implementations(faults, file),
   reference: {
     open() {
       const answers = expected.values()
@@ -417,7 +473,12 @@ const against = (expected: Expected[], faults?: Record<string, Fault>): Comparis
 const sent = (expected: Expected[]) => expected.map(({ send }) => send)
 
 it.each(Object.entries(critical))('both stores give the written answers: %s', async (_name, expected) => {
-  expect(await compare(against(expected), sent(expected))).toBeUndefined()
+  const folder = mkdtempSync(join(tmpdir(), 'differential-'))
+  try {
+    expect(await compare(against(expected, {}, join(folder, 'drafts.sqlite')), sent(expected))).toBeUndefined()
+  } finally {
+    rmSync(folder, { recursive: true })
+  }
 })
 
 it.each(Object.entries(critical))('the history gives the written answers: %s', async (_name, expected) => {

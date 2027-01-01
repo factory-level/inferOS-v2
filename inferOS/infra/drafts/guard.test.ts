@@ -483,6 +483,32 @@ describe.each(Object.entries(stores))('on %s', (name, open) => {
     expect(of(trace).at(-1)?.counters).toMatchObject({ writes: 1, effects: 0 })
   })
 
+  // Half of a surrogate pair, such as an emoji cut in two. SQLite would store U+FFFD in its place.
+  it.each(['draftId', 'operationKey', 'title', 'body'] as const)('refuses half a character in %s, and keeps a whole one', async (field) => {
+    const { store, expectUnchanged } = await seeded()
+    const drafts = createDrafts(store, { maySave: allowAll })
+    for (const half of ['cut \ud83d', '\ude00 cut']) {
+      expect(await drafts.saveDraft({ ...second, [field]: half })).toEqual({
+        ok: false, error: { code: 'invalid_payload', issues: [{ path: field, message: 'Contains half a character' }] },
+      })
+    }
+    expectUnchanged()
+    const whole = { ...first, draftId: 'whole', operationKey: 'key-3', [field]: 'whole \ud83d\ude00' }
+    expect(await drafts.saveDraft(whole)).toEqual(saved(1))
+    expect(await drafts.loadDraft(whole.draftId)).toEqual({ draftId: whole.draftId, revision: 1, title: whole.title, body: whole.body })
+  })
+
+  it('does not let permission for one draft reach another whose ID is stored as the same text', async () => {
+    const { store, snapshot } = open()
+    const owned = { ...first, draftId: 'D-\ufffd' }
+    expect(await createDrafts(store, { maySave: allowAll }).saveDraft(owned)).toEqual(saved(1))
+    const before = snapshot()
+    const other = createDrafts(store, { maySave: (draftId) => draftId === 'D-\ud800' })
+    expect(await other.saveDraft({ ...second, draftId: 'D-\ud800' })).toMatchObject({ error: { code: 'invalid_payload' } })
+    expect(await other.loadDraft('D-\ud800')).toBeUndefined()
+    expect(snapshot()).toEqual(before)
+  })
+
   it('lets a load look up a key, and counts it', async () => {
     const { store } = await seeded()
     const { tracer, of } = traced()

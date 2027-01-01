@@ -175,6 +175,7 @@ describe.each(['memory', 'sqlite'] as const)('%s sessions', (adapter) => {
     expect(await owner.replay(input)).toEqual({ ok: true, revision: 2 })
     expect(await owner.replay({ ...input, body: 'other' })).toEqual({ ok: false, error: { code: 'operation_conflict' } })
     expect(await owner.saveDraft({ ...change, operationKey: key + 'x' })).toMatchObject({ error: { code: 'invalid_payload' } })
+    expect(await owner.saveDraft({ ...change, operationKey: 'cut \ud83d' })).toMatchObject({ error: { code: 'invalid_payload' } })
     expect(await owner.saveDraft(change)).toEqual({ ok: false, error: { code: 'stale_revision', currentRevision: 2 } })
     expect(await one.snapshot()).toStrictEqual(before)
   })
