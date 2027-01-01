@@ -165,12 +165,16 @@ function watchSave(observation: Observation, input: SaveDraftInput, options: Dra
       if (put || earlier) violate('save.once')
       const based = seen?.draftId === draft.draftId && seen.revision === request.expectedRevision
       if (!based || draft.revision !== request.expectedRevision + 1) violate('revision.next')
+      // Anything else would be confirmed as saved while the person's own words are lost.
+      if (draft.title !== request.title || draft.body !== request.body) violate('save.once')
       put = draft
       tx.putDraft(draft)
     },
     recordOperation(operation) {
       counters.writes += 1
-      const matches = operation.request.operationKey === request.operationKey && operation.revision === put?.revision
+      const isThisSave = operation.request.operationKey === request.operationKey
+        && contentOf(operation.request) === contentOf(request)
+      const matches = isThisSave && operation.revision === put?.revision
       if (!matches || recorded !== undefined) violate('save.once')
       recorded = operation.revision
       tx.recordOperation(operation)

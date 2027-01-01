@@ -61,7 +61,7 @@ means it may have been saved: storage failed or no answer arrived.
 ## Rules are checked while they run
 
 [`guard.ts`](../domains/drafts/guard.ts) watches the permission, every read and every write. It does not
-trust what the implementation reports. A bad save throws inside the transaction, so the store rolls it
+trust what the implementation reports, and what it stores has to be the text it was given. A bad save throws inside the transaction, so the store rolls it
 back, and a success is passed on only if its commit or replay was seen.
 
 It has two limits. It cannot tell when a store breaks its own promise to keep all or nothing; the

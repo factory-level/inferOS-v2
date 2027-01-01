@@ -98,6 +98,27 @@ const faults: Record<string, Fault> = {
     stoppedBy: ONCE, implement: savingThen((tx, input) => remember(tx, { ...input, operationKey: 'other' })),
   },
   'remembers another revision': { stoppedBy: ONCE, implement: savingThen((tx, input) => remember(tx, input, 1)) },
+  'remembers another text, so that an honest retry would be refused': {
+    stoppedBy: ONCE, implement: savingThen((tx, input) => remember(tx, { ...input, body: 'other' })),
+  },
+  'stores another title than it was given': {
+    stoppedBy: ONCE,
+    implement: saving((tx, input) => {
+      tx.findDraft(input.draftId)
+      put(tx, { ...input, title: 'Other' }, 2)
+      remember(tx, input)
+      return saved(2)
+    }),
+  },
+  'stores another body than it was given': {
+    stoppedBy: ONCE,
+    implement: saving((tx, input) => {
+      tx.findDraft(input.draftId)
+      put(tx, { ...input, body: 'other' }, 2)
+      remember(tx, input)
+      return saved(2)
+    }),
+  },
   'remembers a save it did not write': {
     stoppedBy: ONCE,
     implement: saving((tx, input) => {
