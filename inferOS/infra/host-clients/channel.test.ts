@@ -21,7 +21,7 @@ const selected = { client: 'claude', model: 'small', resolved: 'fixture', effort
 describe('local product actions', () => {
   it('passes a fixed child environment without inherited billing or service settings', () => {
     const env = childEnvironment('/scratch', { HOME: '/example', USER: 'tester', PATH: '/tools', API_KEY: 'fake', ACCOUNT: 'fake' })
-    expect(Object.keys(env).sort()).toEqual(['HOME', 'LANG', 'NO_COLOR', 'PATH', 'TMPDIR', 'USER'])
+    expect(Object.keys(env).toSorted()).toEqual(['HOME', 'LANG', 'NO_COLOR', 'PATH', 'TMPDIR', 'USER'])
     expect(env.TMPDIR).toBe('/scratch')
     expect(env.HOME).toBe('/example')
   })

@@ -24,6 +24,7 @@ export class ClientStopped extends Error {
   constructor(reason: 'timeout' | 'client stopped' | 'selection unavailable' | 'client mismatch' | 'unavailable' |
     'unexpected reply' | 'sign in on the host' | 'host tools enabled' | 'check plan limits' | 'unsupported request') {
     super(reason)
+    this.name = 'ClientStopped'
   }
 }
 
