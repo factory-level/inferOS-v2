@@ -1,7 +1,7 @@
 # Performance budgets and offline examples
 
 FAC-551 covers saving, retrying and reloading a draft. FAC-552 adds a small concurrency example. FAC-554
-tests local-model reports with a fake. They use synthetic inputs and local, disposable stores. The
+tests local-model reports with a fake. FAC-553 weighs and times the synthetic draft page. They use synthetic inputs and local, disposable stores. The
 [M0 inventory](baseline/README.md) and developer feedback time in FAC-537 are separate.
 
 **Factory Level maintainer** owns these budgets. A human must review changes to the limits or baseline.
@@ -13,7 +13,8 @@ node inferOS/apps/draft-performance/cli.ts check
 node inferOS/apps/draft-performance/cli.ts demo
 node inferOS/apps/draft-performance/cli.ts load --seed 17 --tasks 2
 node inferOS/apps/draft-performance/cli.ts model --fixture reference
-pnpm --filter @inferos/core test:run apps/draft-load apps/draft-performance apps/model-performance libs/performance-budget
+pnpm --filter @inferos/core test:run apps/draft-load apps/draft-performance apps/model-performance apps/screen-performance libs/performance-budget
+node inferOS/apps/screen-performance/cli.ts demo
 ```
 
 Exit 0 means the selected checks passed. Exit 1 means a correctness check or approved blocking limit failed.
@@ -153,7 +154,61 @@ latency, output counts, cancellation after the second token and one recovery req
 contain only a nonblank title of at most 200 characters. More than 64 output pieces fails the fixture.
 The report marks peak RAM and VRAM unavailable. No hardware or model resource limit has been reviewed.
 
+## Draft page in the browser
+
+Both budgets cover the [draft page](browser-journey.md) after an optimized Vite build, not the Workshop.
+Every limit in the [bundle](../apps/screen-performance/bundle.budget.json) and
+[browser](../apps/screen-performance/browser.budget.json) budgets is a proposal. A row that is over says
+`OVER, proposed` and does not fail the command until a maintainer makes it blocking.
+
+```sh
+node inferOS/apps/screen-performance/cli.ts bundle                     # sizes of the page, seconds
+node inferOS/apps/screen-performance/cli.ts bundle --fault oversized   # 24 KiB that nothing uses
+node inferOS/apps/screen-performance/cli.ts demo                       # names the module that grew, then the corrected page
+```
+
+Sizes depend on the code and the locked bundler alone, so they suit a pull request. `bundle --out` saves a
+record for the `compare` command above. Compressed bytes are calculated. The fixture server sends plain files.
+
+The browser run needs the Chromium from [local development](local-development.md). It takes about half a
+minute, opens one page at a time and stops after 90 seconds. It is no load test.
+
+```sh
+out=$(mktemp -d)/browser
+(cd packages/workshop-frontend && node --input-type=module -e "
+import { chromium } from 'playwright'
+import { run } from '../../inferOS/apps/screen-performance/browser.ts'
+process.exitCode = await run(chromium, process.argv.slice(1))" -- --out "$out")
+```
+
+Add `--fault delayed` for a page that waits 1.5 seconds, or `--fault unreachable-save` for one whose Save
+button the keyboard cannot reach. The second fails with exit 1, however fast the page is.
+
+- **Each of 20 journeys** starts with a new database and browser context. It opens the page, types and
+  saves with the keyboard, checks the stored revision through a second connection and reloads. Four
+  browser starts each discard one warm-up journey.
+- **`usableMs`** ends when the fields and Save accept input. **`confirmMs`** runs from the click that the
+  keyboard causes on Save until `Saved.` is in the page. Both use the page's own clock.
+- **`reload`** is warm only in the browser process, because the server forbids caching.
+- **The folder** holds `run.json`, a screenshot and a Playwright trace of one more journey, which is not
+  measured. Traces contain local paths, so keep them out of Git.
+
+These are lab times. Without `--isolated`, a baseline and a quiet machine the run exits 2. Before a
+time may block: agree the limits, capture both revisions on the same dedicated machine, and repeat a run that is
+over once. Only two runs over the limit count as a regression.
+
+To weigh the Workshop itself, build it and read the folder. This has no budget, so it exits 2. `initial`
+is what `index.html` links. The first route can load some `lazy` scripts right away.
+
+```sh
+pnpm exec vp run --no-cache -F @gadgets/workshop-frontend build:assets
+node inferOS/apps/screen-performance/cli.ts folder --dist packages/workshop-frontend/dist
+```
+
 ## Remaining sign-off work
+
+- A maintainer needs to agree the page limits, choose a budget for the Workshop and decide whether
+  FAC-553 also needs a Workshop journey in the browser.
 
 - A maintainer needs to review a real baseline, establish noise limits and repeat the comparison on the
   clean merged FAC-549 revision. Retain the exact command, revisions, owner, trigger, elapsed time, traces,

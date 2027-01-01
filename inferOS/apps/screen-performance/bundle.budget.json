@@ -1,0 +1,17 @@
+{
+  "schema": "performance-budget/v1",
+  "version": 1,
+  "owner": "Factory Level maintainer",
+  "workload": {"name": "screen-bundle", "version": 1},
+  "noise": {"requireIsolated": false, "maxLoadPerCpu": 0, "maxSpread": 0},
+  "minimumSamples": {"max": 1, "median": 20, "p95": 200, "p99": 1000},
+  "rules": [
+    {"operations": ["initial"], "metric": "jsBytes", "statistic": "max", "unit": "B", "depends": "code", "better": "lower", "limit": 8192, "allowedChange": {"by": "percent", "value": 10, "proposed": true}, "gate": "proposed"},
+    {"operations": ["initial"], "metric": "jsGzipBytes", "statistic": "max", "unit": "B", "depends": "code", "better": "lower", "limit": 3072, "allowedChange": {"by": "percent", "value": 10, "proposed": true}, "gate": "proposed"},
+    {"operations": ["initial"], "metric": "cssBytes", "statistic": "max", "unit": "B", "depends": "code", "better": "lower", "limit": 2048, "allowedChange": {"by": "percent", "value": 10, "proposed": true}, "gate": "proposed"},
+    {"operations": ["initial"], "metric": "cssGzipBytes", "statistic": "max", "unit": "B", "depends": "code", "better": "lower", "limit": 1024, "allowedChange": {"by": "percent", "value": 10, "proposed": true}, "gate": "proposed"},
+    {"operations": ["initial"], "metric": "htmlGzipBytes", "statistic": "max", "unit": "B", "depends": "code", "better": "lower", "limit": 2048, "allowedChange": {"by": "percent", "value": 10, "proposed": true}, "gate": "proposed"},
+    {"operations": ["initial"], "metric": "files", "statistic": "max", "unit": "", "depends": "code", "better": "lower", "limit": 2, "allowedChange": {"by": "amount", "value": 0, "proposed": true}, "gate": "proposed"},
+    {"operations": ["lazy"], "metric": "jsGzipBytes", "statistic": "max", "unit": "B", "depends": "code", "better": "lower", "limit": 0, "allowedChange": {"by": "amount", "value": 0, "proposed": true}, "gate": "proposed"}
+  ]
+}

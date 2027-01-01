@@ -29,7 +29,7 @@ export function formatJudgement({ verdict, rows, broken }: Judgement, candidate:
     '|---|---|---|',
     ...candidate.operations.map(({ operation, attempts }) =>
       `| ${operation} | ${baseline?.operations.find((item) => item.operation === operation)?.attempts ?? '–'} | ${attempts} |`),
-    ...observations(candidate, broken),
+    ...observations(candidate, baseline, broken),
     '',
     '| Operation | Metric | Baseline | Candidate | Difference | Limit | Allowed change | Result |',
     '|---|---|---|---|---|---|---|---|',
@@ -45,7 +45,8 @@ const nameRevision = ({ revision: { commit, clean } }: RunRecord): string =>
   `${commit}${clean ? '' : ' with uncommitted changes'}`
 
 /** Descriptive values for the two tiny fixtures. No timings from a shared machine decide a gate. */
-function observations({ workload, operations, reason }: RunRecord, broken: string[]): string[] {
+function observations({ workload, operations, reason }: RunRecord, baseline: RunRecord | undefined, broken: string[]): string[] {
+  if (workload.name === 'screen-bundle') return changedModules(operations, baseline?.operations)
   if (workload.name === 'local-model' && operations.length > 0) {
     return [
       '', '| Request | Output tokens, min–max | Recovery request ms |', '|---|---|---|',
@@ -76,6 +77,18 @@ function observations({ workload, operations, reason }: RunRecord, broken: strin
       return `| ${[operation, attempts, ...samples].join(' | ')} |`
     }),
   ]
+}
+
+/** Names the modules behind a change in size. Without a baseline, lists them all. */
+function changedModules(candidate: RunRecord['operations'], baseline: RunRecord['operations'] = []): string[] {
+  const sizes = (operations: RunRecord['operations']) => new Map(operations.flatMap(({ operation, metrics }) =>
+    (operation.startsWith('module ') ? [[operation.slice('module '.length), metrics['renderedBytes']?.[0]?.[0] ?? 0] as const] : [])))
+  const [now, before] = [sizes(candidate), sizes(baseline)]
+  const changes = [...new Set([...now.keys(), ...before.keys()])]
+    .map((path) => ({ path, from: before.get(path) ?? 0, to: now.get(path) ?? 0 })).filter(({ from, to }) => from !== to)
+    .toSorted((a, b) => Math.abs(b.to - b.from) - Math.abs(a.to - a.from))
+  return ['', '| Changed module | Baseline bytes | Candidate bytes, before minifying |', '|---|---|---|',
+    ...changes.map(({ path, from, to }) => `| ${path} | ${from} | ${to} |`), ...(changes.length === 0 ? ['| none | – | – |'] : [])]
 }
 
 function formatRow(row: Row): string {

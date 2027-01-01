@@ -99,7 +99,9 @@ async function main(): Promise<number> {
       const candidate = readRun(values.candidate)
       const policy = candidate.workload.name === 'drafts' ? (await import('./measure.ts')).budget
         : candidate.workload.name === 'draft-load' ? (await import('../draft-load/load.ts')).budget
-        : candidate.workload.name === 'local-model' ? (await import('../model-performance/measure-model.ts')).budget : undefined
+        : candidate.workload.name === 'local-model' ? (await import('../model-performance/measure-model.ts')).budget
+        : candidate.workload.name === 'screen-bundle' ? (await import('../screen-performance/budgets.ts')).bundleBudget
+        : candidate.workload.name === 'screen-browser' ? (await import('../screen-performance/budgets.ts')).browserBudget : undefined
       if (!policy) throw new Error('unknown workload')
       return report(candidate, values.baseline === undefined ? undefined : readRun(values.baseline), 'all', policy)
     }
