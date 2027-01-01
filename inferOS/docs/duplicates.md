@@ -120,7 +120,8 @@ functions, so it was not done.
 ## Choices
 
 **Model:** [`jina-embeddings-v2-base-code`](https://huggingface.co/jinaai/jina-embeddings-v2-base-code),
-quantized, Apache-2.0. It runs on this device and sends no code anywhere. Its maker
+quantized, Apache-2.0. It runs on this device. ONNX Runtime, which runs it, contacts Microsoft for
+telemetry unless `ORT_DISABLE_TELEMETRY` is 1, which the check sets for itself. Its maker
 marks it deprecated in favour of newer models, but IBM's newer
 `granite-embedding-small-english-r2`, also quantized, could barely tell the labelled
 copies from the lookalikes: it ranked a copy above a lookalike 52% of the time, against
