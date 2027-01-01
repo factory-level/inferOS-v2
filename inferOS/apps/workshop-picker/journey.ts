@@ -23,6 +23,7 @@ export interface JourneyPage {
   getByRole(role: 'radio' | 'combobox' | 'button' | 'status' | 'alert', options?: { name: string | RegExp }): Locator
   getByText(text: string): Locator
   evaluate(script: string): Promise<unknown>
+  setViewportSize(size: { width: number; height: number }): Promise<void>
   screenshot(options: { path: string; fullPage: boolean }): Promise<unknown>
   on(event: 'pageerror', run: (error: Error) => void): unknown
   on(event: 'console', run: (message: { type(): string; text(): string }) => void): unknown
@@ -132,6 +133,63 @@ export async function runJourney(page: JourneyPage, folder: string): Promise<str
     await warns('Sign in to the agent on this computer')
     await page.getByText('No counter in this chat yet.').waitFor()
     done('shows a used-up limit and a clean sign-in failure')
+
+    const nextRun = page.getByRole('combobox', { name: 'Next run' })
+    const counter = (text: string) => page.getByText(text).waitFor()
+    await nextRun.selectOption('finish')
+    await create.focus()
+    await press('Enter')
+    await says('Running.')
+    await press('Tab', 'Tab', 'Tab')
+    assert.equal(await focused(), 'Stop run')
+    await press('Enter')
+    await warns('The run was stopped.')
+    await counter('No counter in this chat yet.')
+    await press('Tab')
+    assert.equal(await focused(), 'Resume run')
+    await shot('stopped')
+    await press('Enter')
+    await says('Running.')
+    assert.equal(await focused(), 'Stop run')
+    await says('Run finished.')
+    await counter('Counter: 0')
+    done('stops a run and resumes it from the keyboard, and keeps focus when Resume goes')
+
+    await nextRun.selectOption('ignores-stop')
+    await edit.focus()
+    await press('Enter')
+    await says('Running.')
+    await page.getByRole('button', { name: 'Stop run' }).focus()
+    await press('Enter')
+    await warns('The run could not be stopped')
+    await counter('Counter: 1')
+    done('says so when a run cannot be stopped')
+
+    const situation = page.getByRole('combobox', { name: 'Situation' })
+    await nextRun.selectOption('cannot-reconnect')
+    await situation.selectOption('host-lost')
+    await warns('The picker lost its connection')
+    await create.focus()
+    await press('Enter')
+    assert.equal(await focused(), 'Reconnect agents')
+    await press('Enter')
+    await says('Reconnecting to the agents.')
+    await warns('Could not reconnect.')
+    await nextRun.selectOption('finish')
+    await page.getByRole('button', { name: 'Reconnect agents' }).focus()
+    await press('Enter', 'Enter')
+    await says('Reconnected. Run finished.')
+    assert.equal(await focused(), 'Reconnect agents')
+    await counter('Counter: 1')
+    done('reconnects after one failure, and runs nothing again')
+
+    await effort.selectOption('low')
+    await page.getByText('the next run starts a new session').waitFor()
+    await page.setViewportSize({ width: 320, height: 900 })
+    assert.equal(await page.evaluate('document.documentElement.scrollWidth <= innerWidth'), true)
+    await shot('compact')
+    await page.setViewportSize({ width: 1280, height: 720 })
+    done('fits a 320-pixel page and warns that a new effort starts a new session')
 
     await page.getByRole('button', { name: 'Sign in as another account' }).focus()
     await press('Enter')

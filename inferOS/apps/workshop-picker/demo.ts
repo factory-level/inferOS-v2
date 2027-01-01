@@ -1,4 +1,4 @@
-import type { Binding, Catalog, PickerRequest } from './selection.ts'
+import type { Binding, Catalog, PickerControl, PickerRequest, RunLimits } from './selection.ts'
 import type { Failure } from './session.ts'
 import type { PickerContainer, PickerOptions, ProviderPicker } from './picker.ts'
 
@@ -20,6 +20,7 @@ export interface DemoStorage {
 }
 
 const STORED = 'inferos-picker-demo-default'
+const LIMITS: RunLimits = { maxTurns: 2, timeoutMs: 90_000 }
 const FAILED: Readonly<Record<string, Failure>> = { 'sign-in': 'sign-in-required', 'no-answer': 'no-answer' }
 
 function catalogsFor(situation: string): Catalog[] {
@@ -63,7 +64,8 @@ export function startDemo(
       origin, runId: 'demo-run', owner: 'demo-owner', workspace: 'demo-workspace',
       conversation: chat.value, accountGeneration: generation,
     }
-    return { binding, catalogs: catalogsFor(situation.value) }
+    // No catalogs is not a valid state, so the picker locks as it would if the host went away.
+    return { binding, catalogs: situation.value === 'host-lost' ? [] : catalogsFor(situation.value) }
   }
   const showCounter = () => {
     const value = counters.get(chat.value)
@@ -72,14 +74,15 @@ export function startDemo(
 
   const stored = storage.getItem(STORED)
   const savedDefault: unknown = stored === null ? undefined : JSON.parse(stored)
-  const picker = mount(find('picker'), { ...host(), simulated: true, savedDefault })
+  const picker = mount(find('picker'), { ...host(), simulated: true, savedDefault, limits: LIMITS })
 
-  const run = ({ requestId, binding, selection, action }: PickerRequest) => {
-    if (!picker.claim(requestId)) return
+  const started = new Map<string, { request: PickerRequest; timer: ReturnType<typeof setTimeout> }>()
+  const work = (request: PickerRequest) => {
+    const { requestId, binding, selection, action } = request
     const resolved = catalogsFor('').find(({ client }) => client === selection.client)
       ?.choices.find(({ id }) => id === selection.model)?.resolved
     const code = FAILED[outcome.value]
-    setTimeout(() => {
+    const timer = setTimeout(() => {
       if (code !== undefined) {
         picker.report(requestId, { state: 'failed', code })
         return
@@ -88,11 +91,38 @@ export function startDemo(
       picker.report(requestId, { state: 'done', ...(resolved !== undefined && { resolved }) })
       showCounter()
     }, runTime)
+    started.set(requestId, { request, timer })
   }
 
   const refresh = () => {
-    picker.update(host())
+    try {
+      picker.update(host())
+    } catch {
+      // The picker shows that it is locked.
+    }
     showCounter()
+  }
+
+  const obey = ({ requestId, action }: PickerControl) => {
+    if (action === 'reconnect') {
+      setTimeout(() => {
+        if (outcome.value !== 'cannot-reconnect') situation.value = 'normal'
+        refresh()
+      }, runTime)
+      return
+    }
+    const known = started.get(requestId)
+    if (known === undefined) return
+    if (action === 'resume') {
+      picker.report(requestId, { state: 'running' })
+      work(known.request)
+    } else if (outcome.value === 'ignores-stop') {
+      picker.report(requestId, { state: 'running', stopFailed: true })
+    } else {
+      clearTimeout(known.timer)
+      // In this demo only Codex can go on with a stopped session.
+      picker.report(requestId, { state: 'failed', code: 'stopped', resumable: known.request.selection.client === 'codex' })
+    }
   }
   chat.addEventListener('change', refresh)
   situation.addEventListener('change', refresh)
@@ -102,7 +132,9 @@ export function startDemo(
   })
   setInterval(() => {
     const request = picker.read()
-    if (request !== null) run(request)
+    if (request !== null && picker.claim(request.requestId)) work(request)
+    const control = picker.readControl()
+    if (control !== null) obey(control)
     const saved = picker.savedDefault()
     if (saved !== null) storage.setItem(STORED, JSON.stringify(saved))
   }, 100)

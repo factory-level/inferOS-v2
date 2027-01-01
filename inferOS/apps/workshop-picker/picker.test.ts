@@ -73,6 +73,7 @@ function open(options = {}) {
       set('effort', 'high')
     },
     status: () => byAttribute('role', 'status').textContent,
+    shows: (label: string) => !find(label, (element) => nodeOf(element).tag === 'button' && element.textContent === label).hidden,
     alert: () => byAttribute('role', 'alert').textContent,
     text: () => all().filter(({ hidden }) => !hidden).map(({ textContent }) => textContent).join('\n'),
   }
@@ -152,6 +153,7 @@ it('stops working once removed', () => {
   expect(page.removed).toBe(1)
   expect(picker.read()).toBeNull()
   expect(picker.claim(id)).toBe(false)
+  expect(picker.readControl()).toBeNull()
   expect(() => picker.update(hostState())).toThrow('removed')
 })
 
@@ -160,4 +162,81 @@ it('bundles to one expression with no module syntax', () => {
   expect(script).not.toMatch(/^\s*(import|export)\b/m)
   expect(script.startsWith('(() => {')).toBe(true)
   expect(script.endsWith('})()')).toBe(true)
+})
+
+it('stops a run, then resumes it only when the host allows that', () => {
+  const { choose, press, picker, shows, status, alert, text } = open()
+  choose()
+  press('Stop run')
+  expect(alert()).toBe('Nothing is running in this chat.')
+  expect(picker.readControl()).toBeNull()
+  expect(alert()).toBe('Nothing is running in this chat.')
+  press('Create test counter')
+  const id = picker.read()?.requestId ?? ''
+  picker.claim(id)
+  press('Stop run')
+  expect(status()).toBe('Waiting for the host to stop the run.')
+  expect(picker.readControl()).toEqual({ requestId: id, action: 'stop' })
+  expect(picker.readControl()).toBeNull()
+  expect(status()).toBe('Stopping. Work already done is not undone.')
+  picker.report(id, { state: 'running', stopFailed: true })
+  expect(alert()).toContain('could not be stopped')
+  press('Stop run')
+  picker.readControl()
+  expect(shows('Resume run')).toBe(false)
+  picker.report(id, { state: 'failed', code: 'stopped', resumable: true })
+  expect(alert()).toContain('The run was stopped.')
+  expect(shows('Resume run')).toBe(true)
+  press('Resume run')
+  expect(picker.readControl()).toEqual({ requestId: id, action: 'resume' })
+  expect(shows('Resume run')).toBe(false)
+  expect(text()).toContain('Create counter: resuming')
+  picker.report(id, { state: 'running' })
+  expect(status()).toContain('Running.')
+})
+
+it('reconnects from a locked picker', () => {
+  const { press, picker, alert, status, page } = open()
+  expect(() => picker.update({ binding, catalogs: [] })).toThrow('catalogs')
+  press('Create test counter')
+  // The fake page knows an element by its ID or value, and this button has neither.
+  expect(page.focused).toBe('')
+  press('Reconnect agents')
+  expect(alert()).toBe('')
+  expect(status()).toContain('Reconnecting')
+  expect(picker.readControl()?.action).toBe('reconnect')
+  expect(() => picker.update({ binding, catalogs: [] })).toThrow('catalogs')
+  expect(alert()).toContain('Could not reconnect.')
+  press('Reconnect agents')
+  picker.readControl()
+  picker.update(hostState())
+  expect(status()).toBe('Reconnected. Choose an agent.')
+})
+
+it('shows limits only as the host reports them', () => {
+  expect(open().text().match(/^Not reported$/gm)).toHaveLength(2)
+  const { text } = open({ limits: { maxTurns: 1, timeoutMs: 90_000 } })
+  expect(text()).toContain('Up to 1 turn\n')
+  expect(text()).toContain('Up to 1 minute 30 seconds')
+  expect(open({ limits: { maxTurns: 2, timeoutMs: 45_000 } }).text()).toContain('Up to 45 seconds')
+  expect(() => open({ limits: { maxTurns: -1, timeoutMs: 1 } })).toThrow('limits.maxTurns')
+})
+
+it('names subscription sign-in in live mode until sign-in is unavailable', () => {
+  const { choose, press, picker, text, set } = open({ simulated: false })
+  expect(text()).toContain('Live mode, subscription sign-in only.')
+  choose()
+  expect(text()).toMatch(/^Subscription$/m)
+  press('Create test counter')
+  const id = picker.read()?.requestId ?? ''
+  picker.claim(id)
+  picker.report(id, { state: 'failed', code: 'sign-in-required' })
+  set('effort', 'low')
+  expect(text()).toContain('Unavailable. Sign in on this computer.')
+  picker.update(hostState({ accountGeneration: 2 }))
+  choose()
+  expect(text()).toMatch(/^Subscription$/m)
+  picker.update(hostState({}, [{ ...codex, availability: 'unavailable' }, claude]))
+  expect(text()).not.toMatch(/^Subscription$/m)
+  expect(text()).toContain('may cost extra')
 })

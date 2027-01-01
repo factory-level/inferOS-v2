@@ -5,6 +5,8 @@ export const CLIENTS = ['codex', 'claude'] as const
 export type Client = (typeof CLIENTS)[number]
 export const ACTIONS = ['create', 'edit'] as const
 export type CounterAction = (typeof ACTIONS)[number]
+export const CONTROLS = ['stop', 'reconnect', 'resume'] as const
+export type ControlAction = (typeof CONTROLS)[number]
 
 /** Where a request belongs. The host decides every field. `accountGeneration` changes on each sign-in. */
 export interface Binding {
@@ -53,6 +55,21 @@ export interface PickerRequest {
   action: CounterAction
   /** True unless the last run of this chat used the same client and account. */
   startsNewSession: boolean
+}
+
+/**
+ * One press of Stop, Resume or Reconnect. For `stop` and `resume`, `requestId` is the run's own ID. A
+ * `reconnect` is about the host and not one run, so it has an ID of its own.
+ */
+export interface PickerControl {
+  requestId: string
+  action: ControlAction
+}
+
+/** The most the host will allow. The picker shows these and the host enforces them. */
+export interface RunLimits {
+  maxTurns: number
+  timeoutMs: number
 }
 
 export interface SavedDefault {
@@ -146,6 +163,18 @@ export function readSavedDefault(value: unknown): SavedDefault {
   return { origin, owner, accountGeneration, selection: readSelection(selection) }
 }
 
+const isLimit = (value: unknown): value is number => typeof value === 'number' && Number.isSafeInteger(value) && value > 0
+
+/** `undefined` if the host reports no limits. It throws instead of showing a limit that makes no sense. */
+export function readLimits(value: unknown): RunLimits | undefined {
+  if (value === undefined || value === null) return undefined
+  if (!isRecord(value)) throw invalid('limits')
+  const { maxTurns, timeoutMs } = value
+  if (!isLimit(maxTurns)) throw invalid('limits.maxTurns')
+  if (!isLimit(timeoutMs)) throw invalid('limits.timeoutMs')
+  return { maxTurns, timeoutMs }
+}
+
 export const findModel = (catalogs: Catalog[], { client, model }: Choice): ModelChoice | undefined =>
   catalogs.find((catalog) => catalog.client === client)?.choices.find(({ id }) => id === model)
 
@@ -163,6 +192,9 @@ export function checkChoice(catalogs: Catalog[], choice: Choice): Selection | Pr
   if (effort === '') return 'no-effort'
   return found.efforts.includes(effort) ? { client, model, effort } : 'effort-unsupported'
 }
+
+export const sameSelection = (a: Choice, b: Choice): boolean =>
+  a.client === b.client && a.model === b.model && a.effort === b.effort
 
 export const sameBinding = (a: Binding, b: Binding): boolean =>
   a.origin === b.origin && a.runId === b.runId && a.owner === b.owner && a.workspace === b.workspace
@@ -183,4 +215,17 @@ export function acceptRequest(value: unknown, host: HostState): PickerRequest {
   const selection = checkChoice(host.catalogs, readSelection(value['selection']))
   if (typeof selection === 'string') throw new Error(`workshop-picker: the selection was refused: ${selection}`)
   return { requestId, binding, selection, action, startsNewSession }
+}
+
+/**
+ * For the host, outside the page: checks the shape of what `readControl()` returned. The host must still
+ * match a `stop` or `resume` to a run that it started itself.
+ */
+export function acceptControl(value: unknown): PickerControl {
+  if (!isRecord(value)) throw invalid('control')
+  const { requestId, action } = value
+  if (!isName(requestId)) throw invalid('control.requestId')
+  const known = CONTROLS.find((each) => each === action)
+  if (known === undefined) throw invalid('control.action')
+  return { requestId, action: known }
 }

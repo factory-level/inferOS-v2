@@ -182,3 +182,157 @@ it('refuses a resolved name that is not one line, and keeps the run as it was', 
   expect(() => session.report('r-1', { state: 'done', resolved: 'a\nb' })).toThrow('not a name')
   expect(session.view()?.run?.state).toBe('running')
 })
+
+/** A chat whose first run, `r-1`, the host has started. */
+function running() {
+  const session = open()
+  choose(session)
+  session.ask('create')
+  session.claim('r-1')
+  return session
+}
+
+it('hands over a stop once, and settles it only when the run ends', () => {
+  const session = running()
+  expect(session.readControl()).toBeNull()
+  expect(session.control('stop')).toBe('asked')
+  expect(session.control('stop')).toBe('asked')
+  expect(session.view()).toMatchObject({ canStop: false, run: { control: { action: 'stop', claimed: false } } })
+  expect(session.readControl()).toEqual({ requestId: 'r-1', action: 'stop' })
+  expect(session.readControl()).toBeNull()
+  // Progress that was already on its way does not mean the stop failed.
+  expect(session.report('r-1', { state: 'running' })).toBe(true)
+  expect(session.view()?.run?.control).toEqual({ action: 'stop', claimed: true })
+  expect(session.ask('edit')).toBe('busy')
+  expect(session.report('r-1', { state: 'failed', code: 'stopped' })).toBe(true)
+  expect(session.view()).toMatchObject({ canStop: false, canResume: false, run: { state: 'failed', code: 'stopped' } })
+  expect(session.view()?.run?.control).toBeUndefined()
+  expect(session.control('stop')).toBe('unavailable')
+  expect(session.control('resume')).toBe('unavailable')
+  expect(session.readControl()).toBeNull()
+})
+
+it('can stop again after a stop that failed', () => {
+  const session = running()
+  session.control('stop')
+  session.readControl()
+  session.report('r-1', { state: 'running', stopFailed: true })
+  expect(session.view()).toMatchObject({ canStop: true, run: { state: 'running', stopFailed: true } })
+  session.control('stop')
+  expect(session.view()?.run?.stopFailed).toBe(false)
+  expect(session.readControl()).toEqual({ requestId: 'r-1', action: 'stop' })
+  session.report('r-1', { state: 'done' })
+  expect(session.view()).toMatchObject({ notice: 'finished-first', run: { state: 'done' } })
+})
+
+it('drops a stop that the host had not read when the run ended', () => {
+  const session = running()
+  session.control('stop')
+  session.report('r-1', { state: 'done' })
+  expect(session.readControl()).toBeNull()
+})
+
+it('cancels an unclaimed request without telling the host', () => {
+  const session = open()
+  choose(session)
+  session.ask('create')
+  expect(session.control('stop')).toBe('asked')
+  expect(session.view()).toMatchObject({ notice: 'cancelled', run: undefined })
+  expect(session.readControl()).toBeNull()
+  expect(session.claim('r-1')).toBe(false)
+})
+
+it('still hands over a stop after the chat changes or the host state breaks', () => {
+  const session = running()
+  session.control('stop')
+  session.update(hostState({ conversation: 'chat-2' }))
+  expect(() => session.update(null)).toThrow('host state')
+  expect(session.readControl()).toEqual({ requestId: 'r-1', action: 'stop' })
+})
+
+it('resumes the same run with its settings, only if the host says it can', () => {
+  const session = running()
+  session.report('r-1', { state: 'failed', code: 'stopped', resumable: true })
+  expect(session.view()?.canResume).toBe(true)
+  expect(session.control('resume')).toBe('asked')
+  // Until the host takes it, it is not a new request.
+  expect(session.read()).toBeNull()
+  expect(session.ask('edit')).toBe('busy')
+  expect(session.readControl()).toEqual({ requestId: 'r-1', action: 'resume' })
+  expect(session.readControl()).toBeNull()
+  expect(session.view()).toMatchObject({ canResume: false, canStop: true, run: { state: 'running', request: { selection: pick } } })
+  session.report('r-1', { state: 'running' })
+  expect(session.view()?.run?.control).toBeUndefined()
+  session.report('r-1', { state: 'failed', code: 'no-answer' })
+  expect(session.view()).toMatchObject({ canResume: false, run: { state: 'failed', code: 'no-answer' } })
+})
+
+it.each([
+  ['model', (session: ReturnType<typeof open>) => session.choose({ model: 'c-mini' })],
+  ['effort', (session: ReturnType<typeof open>) => session.choose({ effort: 'low' })],
+  ['run', (session: ReturnType<typeof open>) => session.update(hostState({ runId: 'run-2' }))],
+  ['account', (session: ReturnType<typeof open>) => session.update(hostState({ accountGeneration: 2 }))],
+  ['catalog', (session: ReturnType<typeof open>) => session.update(hostState({}, [{ ...codex, exhausted: true }, claude]))],
+])('withdraws an unread resume when the %s changes', (_name, changeIt) => {
+  const session = running()
+  session.report('r-1', { state: 'failed', code: 'stopped', resumable: true })
+  session.control('resume')
+  changeIt(session)
+  expect(session.readControl()).toBeNull()
+  expect(session.view()?.canResume).toBe(false)
+  expect(session.control('resume')).toBe('unavailable')
+})
+
+it('reconnects once and keeps the run in progress', () => {
+  const session = running()
+  expect(session.control('reconnect')).toBe('asked')
+  expect(session.control('reconnect')).toBe('asked')
+  // An update before the host has read the press does not answer it.
+  session.update(hostState())
+  expect(session.reconnection()).toEqual({ state: 'asked' })
+  expect(session.readControl()).toEqual({ requestId: 'r-2', action: 'reconnect' })
+  expect(session.readControl()).toBeNull()
+  expect(session.control('reconnect')).toBe('asked')
+  expect(session.readControl()).toBeNull()
+  session.update(hostState())
+  expect(session.reconnection()).toEqual({ state: 'idle' })
+  expect(session.view()).toMatchObject({ notice: 'reconnected', run: { state: 'running', request: { requestId: 'r-1' } } })
+  expect(session.read()).toBeNull()
+  expect(session.claim('r-1')).toBe(false)
+  expect(session.report('r-1', { state: 'done' })).toBe(true)
+  expect(session.view()?.notice).toBeUndefined()
+})
+
+it('shows a reconnect that failed, and recovers from a locked picker', () => {
+  const session = open()
+  expect(() => session.update(null)).toThrow('host state')
+  session.control('reconnect')
+  session.readControl()
+  expect(() => session.update(null)).toThrow('host state')
+  expect(session.reconnection()).toEqual({ state: 'failed', code: 'unavailable' })
+  session.control('reconnect')
+  expect(session.report('r-2', { state: 'done' })).toBe(false)
+  expect(session.readControl()).toEqual({ requestId: 'r-2', action: 'reconnect' })
+  expect(session.report('r-2', { state: 'failed', code: 'sign-in-required' })).toBe(true)
+  expect(session.reconnection()).toEqual({ state: 'failed', code: 'sign-in-required' })
+  session.update(hostState())
+  expect(session.view()?.notice).toBe('reconnected')
+})
+
+it('starts a new session after a change of model or effort', () => {
+  const session = running()
+  session.report('r-1', { state: 'done' })
+  const next = (change: { model?: string; effort: string }) => {
+    session.choose(change)
+    const leaves = session.view()?.leavesSession
+    session.ask('edit')
+    const request = session.read()
+    session.claim(request?.requestId ?? '')
+    session.report(request?.requestId ?? '', { state: 'done' })
+    return [leaves, request?.startsNewSession]
+  }
+  expect(next({ effort: 'high' })).toEqual([false, false])
+  expect(next({ effort: 'low' })).toEqual([true, true])
+  expect(next({ model: 'c-mini', effort: 'low' })).toEqual([true, true])
+  expect(next({ effort: 'low' })).toEqual([false, false])
+})

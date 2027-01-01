@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 import { binding, claude, codex, hostState } from './fixture.ts'
-import { acceptRequest, checkChoice, readHostState, readSavedDefault } from './selection.ts'
+import { acceptControl, acceptRequest, checkChoice, readHostState, readLimits, readSavedDefault } from './selection.ts'
 
 it('copies only the known fields of the host state', () => {
   const read = readHostState({
@@ -65,4 +65,19 @@ it('checks a request again for the host, against its own binding and catalogs', 
 it('refuses a malformed saved default', () => {
   expect(() => readSavedDefault({ origin: 'o', owner: 'w', accountGeneration: 1, selection: { ...pick, client: 'x' } })).toThrow('selection')
   expect(() => readSavedDefault('x')).toThrow('saved default')
+})
+
+it('accepts only whole, positive limits', () => {
+  expect(readLimits(undefined)).toBeUndefined()
+  expect(readLimits({ maxTurns: 2, timeoutMs: 90_000, plan: 'x' })).toEqual({ maxTurns: 2, timeoutMs: 90_000 })
+  for (const limits of [{ maxTurns: 0, timeoutMs: 1 }, { maxTurns: 1.5, timeoutMs: 1 }, { maxTurns: 1 }, { maxTurns: 1, timeoutMs: Infinity }, 5]) {
+    expect(() => readLimits(limits)).toThrow('limits')
+  }
+})
+
+it('checks a control again for the host', () => {
+  expect(acceptControl({ requestId: 'r-1', action: 'stop', extra: 1 })).toEqual({ requestId: 'r-1', action: 'stop' })
+  expect(() => acceptControl({ requestId: 'r-1', action: 'delete' })).toThrow('control.action')
+  expect(() => acceptControl({ requestId: '', action: 'stop' })).toThrow('control.requestId')
+  expect(() => acceptControl(null)).toThrow('control')
 })

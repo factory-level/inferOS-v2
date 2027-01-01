@@ -26,12 +26,15 @@
         <option value="codex-limit">Codex limit used up</option>
         <option value="claude-offline">Claude Code unavailable</option>
         <option value="model-withdrawn">demo-codex-latest withdrawn</option>
+        <option value="host-lost">Host connection lost</option>
       </select>
       <label for="outcome">Next run</label>
       <select id="outcome" autocomplete="off">
         <option value="finish">Finishes</option>
         <option value="sign-in">Needs sign-in</option>
         <option value="no-answer">Gives no answer</option>
+        <option value="ignores-stop">Ignores Stop</option>
+        <option value="cannot-reconnect">Cannot reconnect</option>
       </select>
       <button id="sign-in" type="button">Sign in as another account</button>
     </fieldset>
