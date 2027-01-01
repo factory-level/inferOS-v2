@@ -6,7 +6,7 @@ import { browserEnvironment, staysOnInstance } from './browser.ts'
 import { CONTROLS, FIXTURE, JOURNEYS } from './feature-map.ts'
 import { main } from './main.ts'
 import { parseManifest, type Manifest } from './manifest.ts'
-import { checkOneSave, cliFailure, cliObserver, listGadgets, type FixtureState, type RunCli } from './observer.ts'
+import { checkOneSave, cliFailure, cliObserver, listGadgets, workshopCli, type FixtureState, type RunCli } from './observer.ts'
 import { describeError, Incomplete } from './outcome.ts'
 import { runJourneys } from './run.ts'
 import { seedFixture } from './seed.ts'
@@ -182,6 +182,29 @@ describe('the Workshop CLI', () => {
     expect(calls[1]).toEqual(['open-workspace', MANIFEST.workspace, 'create-gadget', FIXTURE.gadgetTitle, '--binding-name', 'JOURNEY', 'list-bindings'])
     expect(calls[3]).toEqual(['open-workspace', MANIFEST.workspace, 'new-chat', FIXTURE.chatMessage, 'null', 'review'])
     await expect(seedFixture(MANIFEST, fakeCli(stored).run)).rejects.toThrow('not empty')
+  })
+})
+
+describe('the list of Gadgets, from a CLI process', () => {
+  const line = JSON.stringify({ event: 'entry', args: { summary: { id: 1, type: 'gadget', title: 'T', commitId: oid('1') } } })
+  /** A stand-in for the CLI that prints these lines, then waits out its budget unless it is interrupted. */
+  const standIn = (lines: string[], budgetEnds: string) => {
+    const entry = join(folder, 'cli.mjs')
+    writeFileSync(entry, `process.on('SIGINT', () => process.exit(130))
+process.stdout.write(${JSON.stringify(lines.map((text) => `${text}\n`).join(''))})
+setTimeout(() => { ${budgetEnds} }, 3000)`)
+    return workshopCli(MANIFEST, 'synthetic-password', entry)
+  }
+
+  it('ends once the list is complete, without waiting out the budget', async () => {
+    const run = standIn([line, JSON.stringify({ event: 'ready', args: {} })], "console.error('waited'); process.exit(1)")
+    expect(await listGadgets(run, 'W1')).toEqual([{ id: 1, title: 'T', head: oid('1') }])
+  })
+
+  it('has no verdict when the budget ends first', async () => {
+    const run = standIn([line], "console.error('timed out after 8s.'); process.exit(1)")
+    await expect(listGadgets(run, 'W1')).rejects.toThrow(
+      new Incomplete('the Workshop CLI could not finish: subscribe-to-workpieces (deadline before subscription or reply)'))
   })
 })
 

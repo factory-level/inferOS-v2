@@ -27,23 +27,34 @@ export interface FixtureState {
 export type RunCli = (args: string[]) => Promise<string>
 
 const REPO = join(import.meta.dirname, '../../..')
+const CLI = join(REPO, 'packages/api-cli/src/bin.ts')
 
 /** The password the CLI signs in with. The driver passes it on and never records it. */
 export const PASSWORD_VARIABLE = 'CFOS_API_PASSWORD'
 
 /** Runs this checkout's `cf-os api` as the manifest's owner, with only the variables it needs. */
-export function workshopCli({ url, owner }: Pick<Manifest, 'url' | 'owner'>, password: string): RunCli {
+export function workshopCli({ url, owner }: Pick<Manifest, 'url' | 'owner'>, password: string, entry = CLI): RunCli {
   const env = { PATH: process.env['PATH'], HOME: process.env['HOME'], [PASSWORD_VARIABLE]: password }
-  const entry = join(REPO, 'packages/api-cli/src/bin.ts')
   return (args) => new Promise((resolve, reject) => {
     const signIn = args[0] === 'create-account' ? [] : ['--username', owner]
-    execFile(process.execPath, [entry, 'api', '--url', url, ...signIn, ...args],
+    let printed = ''
+    let listed = false
+    const child = execFile(process.execPath, [entry, 'api', '--url', url, ...signIn, ...args],
       { cwd: REPO, env, timeout: 60_000, maxBuffer: 16 * 1024 * 1024 },
       (error, stdout, stderr) => {
         // The CLI's own message may quote arguments or answers, so only the command is named.
-        if (error) reject(new Incomplete(`the Workshop CLI could not finish: ${commandName(args)} (${cliFailure(error, stderr)})`))
+        // 130 is how the CLI ends when it is interrupted, which happens here only after a complete list.
+        if (error && !(listed && error.code === 130)) reject(new Incomplete(`the Workshop CLI could not finish: ${commandName(args)} (${cliFailure(error, stderr)})`))
         else resolve(stdout)
       })
+    if (args[2] !== 'subscribe-to-workpieces') return
+    child.stdout?.on('data', (chunk) => {
+      printed += String(chunk)
+      // `ready` follows an entry for every known Gadget. Waiting longer would only watch for later changes.
+      if (listed || !/^\{"event":"ready".*\n/m.test(printed)) return
+      listed = true
+      child.kill('SIGINT')
+    })
   })
 }
 
@@ -84,7 +95,7 @@ export function readAnswer<T>(schema: z.ZodType<T>, text: string, what: string):
 /** The permanent Gadgets in a workspace, from the CLI's event lines. */
 export async function listGadgets(run: RunCli, workspace: string): Promise<{ id: number; title: string; head: string }[]> {
   // This limit starts before the CLI authenticates, including while multiple instances reload.
-  // The CLI still has to report a complete list. Nothing here repeats a write or a model turn.
+  // The read ends as soon as the CLI reports a complete list. Nothing here repeats a write or a model turn.
   const lines = (await run(['open-workspace', workspace, 'subscribe-to-workpieces', '--timeout', '8']))
     .split('\n').filter((line) => line !== '').map((line) => readAnswer(event, line, 'gadgets'))
   // Without `ready`, the list may be cut short and a count would prove nothing.

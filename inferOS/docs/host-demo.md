@@ -101,7 +101,8 @@ before sharing. Keep raw client streams, browser storage, account details and pr
 
 ## Reproduce a slow final read
 
-A read of the Gadget list has 8 seconds, counted from before the CLI connects and signs in. To see why
+A read of the Gadget list has 8 seconds, counted from before the CLI connects and signs in.
+It ends as soon as the list is complete. To see why
 3 was too few, run this with the `counter-demo-codex` Workshop from above. It holds back each API connection
 in a small loopback proxy. The browser is not slowed, and nothing is sent to a provider.
 
