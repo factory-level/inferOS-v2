@@ -3,11 +3,12 @@
 Connects the [launcher](workshop-launch.md) to trials, for FAC-561 and FAC-562. Each attempt gets its own Git
 worktree, install, build, server and browser profile, so several can run at the same commit.
 
-**Tested so far:** only simulations, with no real worktree, install or Workshop. See [limits](#limits).
+**Tested so far:** [real Workshops](#prove-it), up to three at once, on one Linux machine. See [limits](#limits).
 
 ## Run it
 
-You need Linux, and network access for the first install. Run these from a checkout:
+You need Linux, and network access for the first install of each lockfile. `pnpm` must not depend on your
+home folder, because each attempt has its own; the one Corepack installs is fine. Run these from a checkout:
 
 ```sh
 node inferOS/apps/workshop-trial/cli.ts start                  # the checked-out commit; refuses uncommitted work
@@ -44,7 +45,7 @@ await trials.stop(attempt.attemptId)
 | Source, `node_modules`, build, Wrangler state | its worktree, made by the [task tool](agent-worktrees.md) as `trial-<id>` |
 | Home, settings, caches, temporary files, browser profile | `<tmp>/inferos-trial-<id>` |
 | Ports, server logs | the launcher's, shared with ordinary runs so that ports never clash |
-| Downloaded packages | `packages/` in the state folder, shared by attempts and apart from your own |
+| Downloaded packages, and which lockfiles pnpm has checked | `packages/` in the state folder, shared by attempts and apart from your own |
 
 Packages are copied into each worktree, not linked, so an edit in one cannot reach another. Installs and
 servers inherit only `PATH` and the language. A new worktree with a `.dev.vars` or `.env` is refused.
@@ -56,19 +57,41 @@ servers inherit only `PATH` and the language. A new worktree with a `.dev.vars` 
   removes a worktree. The private folder must be the same one that was made. Otherwise the attempt is
   `held`: nothing more is removed, and `list` says why. Fix that, then run `stop` or `recover`.
 - **Source edits** are saved on branch `trial-<id>`, named in `keptBranch`. Ignored files are deleted.
+- **Build scratch.** The route generator can leave files in `.tanstack/tmp`. Alone and unchanged they are
+  removed. Beside an edit, or once changed, they are saved on the branch with everything else.
 - **Time.** `timeoutMs` covers the whole start. Each cleanup command gets `teardownMs`, 5 minutes by default.
-- **Evidence.** `list` keeps the outcome, reason, commit and log hashes for 14 days. `stop` deletes the logs
-  themselves. The launcher keeps the logs of a start that failed.
+- **Evidence.** `list` keeps the outcome, reason, commit, launcher run and log hashes for 14 days. `stop`
+  deletes the logs themselves. After a failed or killed start they stay in the launcher's `runs/<runId>`,
+  and nothing removes them by itself.
 
 Outcomes are `stopped`, `cancelled`, `timed_out`, `resource_failure`, `setup_failed` and `interrupted`. None
 of them judges the product.
 
 State is in `workshop-trials` beside the launcher's state. Use one state folder per repository.
 
+## Prove it
+
+```sh
+pnpm exec vitest run --root inferOS apps/workshop-trial   # real Git, processes and launcher, stand-in server: 1 minute
+```
+
+For real Workshops, commit your work first, then name a clean checkout by its full path and a second commit.
+It takes about 20 minutes, 2 GB of disk for each attempt and up to three Workshops of memory:
+
+```sh
+pnpm -C packages/workshop-frontend exec node --input-type=module -e "import { prove } from '../../inferOS/apps/workshop-trial/proof.ts'; process.exitCode = await prove(...process.argv.slice(1), () => import('playwright')); process.exit()" <checkout> <other commit>
+```
+
+It uses the same account name with another value in each of three Workshops, then checks sign-in, browser
+profiles, a revoked grant, a restart, kept edits, a killed start, a reset and what is left. It exits 0 only if
+everything held. The [release proof](release-proof/release-08-isolation.md) has the last result.
+
 ## Limits
 
-- **No real run yet.** Still to show with real Workshops: two instances with the same names and different
-  values, reload, revoked grants, restart, and start and reset costs.
+- **A restart ends an attempt.** The data survives it, but the new server is another run, so `use` refuses it and
+  `stop` holds the attempt. Stop that server with the launcher first.
+- **File watchers.** At startup the Gatekeeper configurator watchers still take inotify instances, which all your
+  programs share. When none are left they stop, with `EMFILE` in the server log. The Workshop still answers.
 - **No queue or budget.** Limit concurrency in the caller. [Trial state](trial-state.md) has both for its
   synthetic process.
 - **No scripted model or fake services.** No keys are passed on, so live calls should fail, but the network

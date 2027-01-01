@@ -38,6 +38,7 @@ even while its hot reload is degraded. For a built run, start it with
 `INFEROS_WORKSHOP_POLLING=1 node inferOS/apps/workshop-launch/cli.ts start` to ask Chokidar to
 check files every three seconds instead. This trades extra file reads for fewer inotify instances.
 It leaves the system limits and other worktrees unchanged. Stop the old run before changing modes.
+The Gatekeeper configurator watchers in `scripts/` do not use Chokidar, so this does not cover them.
 
 ## Options
 
@@ -99,7 +100,8 @@ stays in the worktree's `packages/*/.wrangler/state`.
   reads that file, and its own addresses win over it.
 - A browser keeps cookies per host, not per port, so the `cfos-ui` cookie is shared by all
   local instances. Sign-in is not: it is kept per port.
-- Wrangler picks its own debugging port. Two servers that choose at the same moment could
-  collide. That start then fails and cleans up, so run it again.
+- Wrangler picks its own debugging port, up to a minute before it uses it, so servers started
+  together can collide. `start` notices this and starts its server again, up to three tries
+  in all. Setting the port instead needs an option in upstream's `scripts/`.
 - A worktree started in one sandbox shows as `unknown` in another.
 - If `start` itself is killed with SIGKILL, its server may live on. `stop` ends it.
