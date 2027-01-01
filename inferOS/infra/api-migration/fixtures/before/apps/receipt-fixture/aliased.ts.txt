@@ -1,0 +1,4 @@
+import { formatPrice as show } from '../../libs/money-fixture/format-price.ts';
+
+export const aliased = show(300, 'GBP');
+export const nested = show(show(100).length, show(200, 'CHF'));

@@ -1,0 +1,2 @@
+export { formatMoney } from './format-money.ts'
+export { formatMoney as price } from './format-money.ts'

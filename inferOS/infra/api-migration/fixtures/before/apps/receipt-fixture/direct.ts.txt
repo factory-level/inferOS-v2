@@ -1,0 +1,9 @@
+import { formatPrice } from '../../libs/money-fixture/format-price.ts'
+
+// formatPrice(1, 'EUR') in a comment stays as it is.
+const cents = 1250
+export const direct = [
+  formatPrice(cents, 'EUR'),
+  formatPrice(/* tax included */ cents + 1),
+  "formatPrice(1, 'EUR') in a string stays too",
+]
