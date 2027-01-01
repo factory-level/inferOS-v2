@@ -82,6 +82,7 @@ tests. Those entry points belong to separate work and need verification on
 the combined candidate. The rehearsal invokes none of them.
 
 FAC-553, FAC-554 and FAC-555 need browser, model and approved report sources.
+[Security evidence](security-evidence.md) feeds these rules from FAC-555 and FAC-556 records.
 The existing [verification pipeline](verification.md) documents related checks.
 A maintainer still needs to approve owners, limits and any operational changes.
 This example has no scheduler, resource enforcement, persistent evidence store,

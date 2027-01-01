@@ -108,6 +108,8 @@ The following retention periods await a maintainer's decision.
 
 Nothing enforces this yet.
 
+[Security evidence](security-evidence.md) shows how such a record expires and is replaced after a fix.
+
 ## What is not proven
 
 - **Build identity.** The SBOM and provenance describe synthetic bytes. A trusted builder must still
