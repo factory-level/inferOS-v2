@@ -140,16 +140,25 @@ The maintainer asked for good defaults for the rest. These were chosen for the l
 | Question | Default | Why |
 | --- | --- | --- |
 | Where a repair approval is recorded | A statement signed with the maintainer's key, as in [change approval](../change-approval.md). It names the case, job, target commit, scope and budget | An agent cannot make one without the passphrase, and no second account is needed |
-| Slack identity (**deferred**) | Later, one bot of its own, in the one channel. It reads posts there and replies in the source thread only | It can be withdrawn without touching a person's account |
+| Slack identity (**connection deferred**) | Reuse the InferOps Project Manager bot from the inferops repo, and reply in the source thread only | Its four declared scopes fit: read mentions, read channels and their history, and post. No new app is needed |
 | Host manifest | A folder on the host, outside the worktrees and denied to agents, with the pin in a second such place | A report or an agent cannot widen its own scope |
 | Repair client | Claude Code with `claude-opus-5-6`, on the subscription. Stop if it is unavailable, never fall back | The model is explicit, and no API key is billed |
 | Verifier client | Codex, in its own session and clean worktree, read-only | A different client is less likely to share the repairer's mistake |
 | Budget | 3 attempts, 30 minutes, and 5 USD where the client reports a cost | The existing limits, and the cap in the evidence examples |
 | Evidence links | Stay refused. A follow-up may name evidence by its SHA-256, and files stay on the host | Nothing private is published by accident |
 
-**The maintainer deferred the Slack bot on 1 January 2027.** Until it exists, follow-ups go only to the
-stand-in thread, and every live Slack requirement above stays open. FAC-571, FAC-573 and FAC-574 cannot
-close without it. The offline work does not need it.
+**The maintainer deferred a new Slack bot on 1 January 2027 and suggested reusing one from inferops.** It is
+not connected. Until it is, follow-ups go only to the stand-in thread, and the live Slack requirements above
+stay open. The inferops SRE bot is not a fit: it can also read private channels and direct messages, upload
+files and post in any public channel.
+
+The choice comes from declarations in an October 2026 checkout of inferops, not from Slack. Before connecting:
+
+- Confirm that the bot is installed in the same workspace, with only those four scopes, and add it to the channel.
+- Make sure its own inferops agent ignores this channel, or both could answer the same post.
+- Give the dispatcher the token from the host's secret store, outside every agent's reach. The token is shared,
+  so replacing or withdrawing it affects inferops too.
+- Accept that replies appear under the name InferOps Project Manager.
 
 The signing key still needs the maintainer. No agent should create it. An approval claim that works for anything but a merge also has to be built first.
 
