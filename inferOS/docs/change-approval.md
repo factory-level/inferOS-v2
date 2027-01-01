@@ -149,5 +149,7 @@ node inferOS/tooling/acceptance/cli.ts --domain change-approval domain
 node inferOS/tooling/acceptance/cli.ts --domain change-approval bad-waives-checks   # exits 1
 ```
 
+The [approval model](approval-model.md) explores revocation, retries and crashes around this rule.
+
 It is a [critical domain](critical-domains.md), so its requirements, broken implementations and mutation
 tests are registered. They use made-up names and check no real signature.
