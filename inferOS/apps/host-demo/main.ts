@@ -7,7 +7,7 @@ import { signIn } from '../workshop-journey/journeys.ts'
 import { readAnswer } from '../workshop-journey/observer.ts'
 import { describeError, EXIT, Incomplete, Mismatch } from '../workshop-journey/outcome.ts'
 import { demoTarget, newFixtureSpace } from '../workshop-journey/prepare.ts'
-import { exercise, problem } from './exercise.ts'
+import { exercise, problem, type Stage } from './exercise.ts'
 import { LIMIT_MS } from './panel.ts'
 import { providers, requireDevelopment, type Mode } from './providers.ts'
 
@@ -53,6 +53,7 @@ export async function demonstrate(options: Options, playwright: Playwright,
   const started = performance.now()
   const events: { elapsedMs: number; step: string }[] = []
   const elapsed = () => Math.round(performance.now() - started)
+  const verified: Stage[] = []
   const event = (step: string) => events.push({ elapsedMs: elapsed(), step })
   const { runId, candidateCommit, worktreeId } = initial
   const plan = {
@@ -82,12 +83,20 @@ export async function demonstrate(options: Options, playwright: Playwright,
       await page.goto(manifest.url + '/workspace/' + manifest.workspace + '?chat=' + chat)
       await page.getByText(message, { exact: true }).waitFor()
       event('signed in to fresh chat')
-      const proof = await record(page, join(out, 'counter.webm'), () =>
-        exercise({ ...options, page, openTab: browser.openTab, space, adapters, chat, signal, current, event }))
-      if (browser.blocked.size || signal.aborted) throw new Incomplete('the origin or time limit was exceeded')
       const modelSource = mode === 'scripted' ? 'fixture' : choice.client === 'claude' ? 'assistant messages' : 'thread/start'
+      const proof = await record(page, join(out, 'counter.webm'), () =>
+        exercise({
+          ...options, page, openTab: browser.openTab, space, adapters, chat, signal, current, event,
+          checkpoint(stage, receipt, client, seen) {
+            save('saved-' + stage + '.json', {
+              ...plan, status: 'saved', stage, receipt, seen, client, modelSource, elapsedMs: elapsed(),
+            })
+            verified.push(stage)
+          },
+        }))
+      if (browser.blocked.size || signal.aborted) throw new Incomplete('the origin or time limit was exceeded')
       const result = {
-        ...plan, ...proof, modelSource, limitReachedAtSelection: selected.exhausted, paidExtras: selected.paidExtras,
+        ...plan, ...proof, verified, modelSource, limitReachedAtSelection: selected.exhausted, paidExtras: selected.paidExtras,
         browser: browser.version, elapsedMs: elapsed(), events, blockedOrigins: browser.blocked.size, status: 'passed',
       }
       save('result.json', result)
@@ -97,7 +106,8 @@ export async function demonstrate(options: Options, playwright: Playwright,
     }
   } catch (error) {
     const status = error instanceof Mismatch ? 'failed' : 'incomplete'
-    save('failure.json', { ...plan, status, elapsedMs: elapsed(), events, problem: problem(error), reason: describeError(error) })
+    const finalRead = verified.includes('reload') ? 'verified' : 'unverified'
+    save('failure.json', { ...plan, status, verified, finalRead, elapsedMs: elapsed(), events, problem: problem(error), reason: describeError(error) })
     throw error
   }
 }

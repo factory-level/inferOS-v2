@@ -6,13 +6,27 @@ import { browserEnvironment, staysOnInstance } from './browser.ts'
 import { CONTROLS, FIXTURE, JOURNEYS } from './feature-map.ts'
 import { main } from './main.ts'
 import { parseManifest, type Manifest } from './manifest.ts'
-import { checkOneSave, cliObserver, type FixtureState, type RunCli } from './observer.ts'
+import { checkOneSave, cliFailure, cliObserver, listGadgets, type FixtureState, type RunCli } from './observer.ts'
 import { describeError, Incomplete } from './outcome.ts'
 import { runJourneys } from './run.ts'
 import { seedFixture } from './seed.ts'
 import { startStandIn } from './stand-in.ts'
 
 const oid = (digit: string) => digit.repeat(40)
+
+it('allows time for sign-in and still rejects an unfinished read without sending a second command', async () => {
+  const read = vi.fn(async (_args: string[]) => '')
+  await expect(listGadgets(read, 'sample')).rejects.toThrow('did not finish')
+  expect(read.mock.calls).toEqual([[['open-workspace', 'sample', 'subscribe-to-workpieces', '--timeout', '8']]])
+})
+
+it('diagnoses an unavailable read without retaining private text', () => {
+  expect(cliFailure({}, 'private timed out after 8s.')).toEqual('deadline before subscription or reply')
+  expect(cliFailure({}, 'EMFILE private')).toEqual('host resources')
+  expect(cliFailure({ killed: true }, 'private')).toEqual('process interrupted')
+  expect(cliFailure({ code: 'ERR_CHILD_PROCESS_STDIO_MAXBUFFER' }, 'private')).toEqual('output limit')
+  expect(cliFailure({}, 'private')).toEqual('command failed')
+})
 const MANIFEST: Manifest = {
   runId: 'run-1', worktreeId: 'healthy', owner: 'journey-owner', workspace: 'a'.repeat(64),
   url: 'http://localhost:8790', candidateCommit: oid('c'),

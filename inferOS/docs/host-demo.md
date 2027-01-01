@@ -82,11 +82,36 @@ lists timings, which client reported the model, click results and API receipts. 
 model on thread creation. Claude Code also reports it in assistant messages. Neither observation
 measures billing. A simulated result is marked `scripted`. Treat a missing result as incomplete.
 
+Each stored revision has its own proof, written as soon as its API read agrees.
+
+| File | Proves |
+|---|---|
+| `saved-create.json` | The first counter is stored as one new revision |
+| `saved-edit.json` | The edit is stored as one more revision |
+| `saved-reload.json` | After the browser reloaded, the API still holds that edit and the page shows it |
+
+If a later step fails, the files already written stand. `failure.json` lists them under `verified`, and
+`finalRead` stays `unverified` until the last one exists. Only `result.json` also covers the refusal.
+
 Exit 0 means both turns, clicks, reads, replay and refusal passed. Exit 1 means the observed result
 disagreed. Exit 2 means the driver could not establish an answer. See `failure.json` when present.
 Do not retry an interrupted save in the same workspace. First inspect the recorded head.
 The output contains screenshots and recordings of the synthetic chat and counter. Review them
 before sharing. Keep raw client streams, browser storage, account details and private logs local.
+
+## Reproduce a slow final read
+
+A read of the Gadget list has 8 seconds, counted from before the CLI connects and signs in. To see why
+3 was too few, run this with the `counter-demo-codex` Workshop from above. It holds back each API connection
+in a small loopback proxy. The browser is not slowed, and nothing is sent to a provider.
+
+```sh
+WORKSHOP_ENVIRONMENT=development pnpm -C packages/workshop-frontend exec node --input-type=module -e "import { main } from '../../inferOS/apps/host-demo/slow-read.ts'; process.exitCode = await main(process.argv.slice(1), () => import('playwright'))" -- "$proof/slow"
+```
+
+Expect exit 0 and three lines. With a 4 second delay, a 3 second read fails, an 8 second read passes and
+the whole demo passes. With a 12 second delay after the edit, the demo is incomplete: both saves stand and the
+final read is unverified.
 
 For the deterministic tests run
 `pnpm --filter @inferos/core test:run apps/host-demo apps/host-bridge apps/workshop-counter apps/workshop-picker infra/host-clients`.

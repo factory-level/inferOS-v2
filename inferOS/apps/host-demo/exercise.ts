@@ -21,6 +21,10 @@ type Panel = Awaited<ReturnType<typeof showPicker>>
 type Space = Awaited<ReturnType<typeof newFixtureSpace>>
 type Adapters = Awaited<ReturnType<typeof providers>>
 
+/** Each is proved by its own API read. `reload` is the only one made after the browser loaded the edit again. */
+export type Stage = Action | 'reload'
+type Seen = Awaited<ReturnType<typeof exerciseGadget>>
+
 export interface Exercise {
   page: Page
   openTab(): Promise<Page>
@@ -36,6 +40,8 @@ export interface Exercise {
   interrupt: boolean
   current: () => Promise<void>
   event: (text: string) => void
+  /** Called once a stage is proved. `seen` is what the browser showed, for the stage that compares the two. */
+  checkpoint: (stage: Stage, receipt: Receipt, client: ProductTurn['selected'], seen?: Seen) => void
 }
 
 export function problem(error: unknown): Failure {
@@ -51,13 +57,13 @@ export function problem(error: unknown): Failure {
 async function waitForTurn(panel: Panel, link: Link, id: string, action: Action, signal: AbortSignal) {
   const cancel = () => link.stop()
   signal.addEventListener('abort', cancel, { once: true })
-  let finished = false
-  const answer = link.perform(action).finally(() => { finished = true })
+  const answer = link.perform(action)
   // Observe rejection immediately, including when a page closes during a tool call.
-  const settled = answer.catch(() => undefined)
+  const settled = answer.then(() => true, () => true)
+  let finished = false
   try {
-    while (!finished) {
-      await Promise.race([settled, pause(250)])
+    for (;;) {
+      finished = await Promise.race([settled, pause(250, false)])
       if (finished) break
       const control = await panel.control()
       if (control?.action === 'stop' && control.requestId === id) link.stop()
@@ -81,7 +87,7 @@ export async function exerciseGadget(page: Page, design: Counter) {
   await frame.getByText('0', { exact: true }).waitFor()
   await frame.getByRole('button', { name: design.label, exact: true }).click()
   await frame.getByText(String(design.increment), { exact: true }).waitFor()
-  return { beforeClick: 0, afterClick: design.increment }
+  return { title: design.title, label: design.label, beforeClick: 0, afterClick: design.increment }
 }
 
 /** Workspace identity and the current run are rechecked outside the browser, including before each write. */
@@ -140,6 +146,8 @@ export async function exercise(options: Exercise) {
       if (!link) throw new Incomplete('the provider did not open a session')
       const design = await waitForTurn(picker, link, requestId, action, signal)
       if (!saved || !isDeepStrictEqual(saved.design, design)) throw new Mismatch('the saved counter differs from the proposal')
+      // Keep the independently read log and file result even if a later browser step cannot finish.
+      options.checkpoint(action, saved, turn.selected)
       const repeated = await link.perform(action)
       if (!isDeepStrictEqual(design, repeated) || receipts.length !== (action === 'create' ? 1 : 2)) {
         throw new Mismatch('a repeated request did not return its first answer')
@@ -200,6 +208,7 @@ export async function exercise(options: Exercise) {
     if (!saved || !turn || !link) throw new Incomplete('the counter has no completed turns')
     const stored = await storage.observe()
     if (!isDeepStrictEqual(stored, saved) || stored.revisions !== 3) throw new Mismatch('reload did not preserve the stored revision')
+    options.checkpoint('reload', stored, turn.selected, second)
     event('verified second click after reload')
     link.revoke()
     storage.revoke()

@@ -39,12 +39,21 @@ export function workshopCli({ url, owner }: Pick<Manifest, 'url' | 'owner'>, pas
     const signIn = args[0] === 'create-account' ? [] : ['--username', owner]
     execFile(process.execPath, [entry, 'api', '--url', url, ...signIn, ...args],
       { cwd: REPO, env, timeout: 60_000, maxBuffer: 16 * 1024 * 1024 },
-      (error, stdout) => {
+      (error, stdout, stderr) => {
         // The CLI's own message may quote arguments or answers, so only the command is named.
-        if (error) reject(new Incomplete(`the Workshop CLI could not finish: ${commandName(args)}`))
+        if (error) reject(new Incomplete(`the Workshop CLI could not finish: ${commandName(args)} (${cliFailure(error, stderr)})`))
         else resolve(stdout)
       })
   })
+}
+
+/** Keep diagnostic categories, never the text of an error or the command arguments. */
+export function cliFailure(error: { killed?: boolean; code?: string | number | null }, stderr: string) {
+  if (error.killed) return 'process interrupted'
+  if (error.code === 'ERR_CHILD_PROCESS_STDIO_MAXBUFFER') return 'output limit'
+  if (/timed out after [\d.]+s\./.test(stderr)) return 'deadline before subscription or reply'
+  if (/\b(?:EMFILE|ENFILE|ENOMEM|EAGAIN|ENOSPC)\b/.test(stderr)) return 'host resources'
+  return 'command failed'
 }
 
 /** The last command in the chain, without its arguments. */
@@ -74,7 +83,9 @@ export function readAnswer<T>(schema: z.ZodType<T>, text: string, what: string):
 
 /** The permanent Gadgets in a workspace, from the CLI's event lines. */
 export async function listGadgets(run: RunCli, workspace: string): Promise<{ id: number; title: string; head: string }[]> {
-  const lines = (await run(['open-workspace', workspace, 'subscribe-to-workpieces', '--timeout', '3']))
+  // This limit starts before the CLI authenticates, including while multiple instances reload.
+  // The CLI still has to report a complete list. Nothing here repeats a write or a model turn.
+  const lines = (await run(['open-workspace', workspace, 'subscribe-to-workpieces', '--timeout', '8']))
     .split('\n').filter((line) => line !== '').map((line) => readAnswer(event, line, 'gadgets'))
   // Without `ready`, the list may be cut short and a count would prove nothing.
   if (!lines.some((line) => line.event === 'ready')) throw new Incomplete('the list of Gadgets did not finish')
