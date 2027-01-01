@@ -101,6 +101,13 @@ What this does not show:
 
 ## Checks
 
+**On `e66c3e760`, with the browser evidence:** every required check exits with 0. The whole suite passed on its first
+run, 2,261 tests with `--maxWorkers=3`. The mutation report noticed 82 of 82 changes. The protected files and duplicate
+checks since `a37192f83`, `demo`, `trace` and `repair-evidence demo` pass too. Later commits change only this file.
+The converter's 31 tests failed against an empty version before it was written.
+
+**On the earlier `12ab2e8d5`:**
+
 The [required checks](../development.md#checks) all exit with 0 on `12ab2e8d5`: types, strict types, import
 fences, lint, critical domains, mutation report (82 of 82 changes noticed), client files and instructions.
 So do the duplicate check since `a37192f83` and both `case-dispatch` commands.
