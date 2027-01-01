@@ -1,0 +1,27 @@
+; Every scope is one identifier denoting the action, target and reviewed content.
+; The caller supplies authenticated, complete evidence and an atomic operation claim.
+(set-logic QF_LIA)
+(set-option :timeout 5000)
+(declare-const requested Int)
+(declare-const reviewed Int)
+(declare-const current Int)
+(declare-const human Bool)
+(declare-const active Bool)
+(declare-const approved Bool)
+(declare-const unused Bool)
+(declare-const checks-present Bool)
+(declare-const all-passed Bool)
+(define-fun signed () Bool
+  (and human active approved (= requested reviewed) unused checks-present all-passed))
+(define-fun grant () Bool (and signed (= reviewed current)))
+(define-fun safe () Bool (and human active (= requested current) checks-present all-passed))
+(push)
+(assert grant)
+(check-sat)
+(assert (not safe))
+(check-sat)
+(pop)
+; Omitting the current-scope check admits an obsolete decision.
+(assert (and signed (not safe) (= requested 1) (= current 2)))
+(check-sat)
+(get-value (requested reviewed current))
