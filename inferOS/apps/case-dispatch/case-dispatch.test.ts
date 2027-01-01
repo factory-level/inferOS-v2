@@ -299,7 +299,8 @@ describe('failures and restarts', () => {
     expect(kinds().filter((entry) => entry !== 'origin')).toEqual(['replay', 'job', 'status'])
   })
 
-  it.each(['replay', 'job', 'status'])('continues after the process is killed during the %s', async (step) => {
+  // Starting Node can take seconds on a busy machine. The child stops after 20.
+  it.each(['replay', 'job', 'status'])('continues after the process is killed during the %s', { timeout: 30_000 }, async (step) => {
     const source = example('regression', 1)
     const load = (file: string) => `await import(${JSON.stringify(pathToFileURL(join(import.meta.dirname, file)).href)})`
     const child = spawnSync(process.execPath, ['--input-type=module', '--eval', `

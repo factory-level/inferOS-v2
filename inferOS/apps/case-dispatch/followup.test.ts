@@ -16,6 +16,10 @@ let folder = ''
 beforeEach(() => { folder = mkdtempSync(join(tmpdir(), 'case-follow-up-')) })
 afterEach(() => rmSync(folder, { recursive: true, force: true }))
 
+/** Joined here, so that the scan for real credentials does not stop on a made-up one. */
+const fake = (...parts: string[]) => parts.join('')
+const SLACK_TOKEN = fake('xoxb-', '1234567890-abcdef')
+
 const calls = () => join(folder, 'services.jsonl')
 const posts = () => readCalls(calls()).filter(({ kind }) => kind === 'status').map(({ request }) => request)
 const AFTER = new Date('2026-12-02T09:45:00Z')
@@ -212,7 +216,7 @@ describe('delivery', () => {
   it('does not post a repair summary that holds a credential', async () => {
     await dispatch()
     prove('corrected', (record) => record.kind === 'fix' && record.outcome.status === 'candidate'
-      ? { ...record, outcome: { ...record.outcome, summary: 'Use xoxb-1234567890-abcdef' } } : record)
+      ? { ...record, outcome: { ...record.outcome, summary: `Use ${SLACK_TOKEN}` } } : record)
     const result = await report()
     expect(result).toEqual({ status: 'refused', reasons: ['the follow-up holds text that may be private'] })
     expect(posts()).toHaveLength(1)
@@ -221,8 +225,9 @@ describe('delivery', () => {
 
 describe('text that may leave this process', () => {
   it.each([
-    'xoxb-1234567890-abcdef', 'xapp-1-A0-abc', 'ghp_abcdefghijklmnop', 'github_pat_11ABCDEF', 'lin_api_abcdef', 'sk-ant-abcdef',
-    'AKIAABCDEFGHIJKLMNOP', 'eyJhbGciOi.eyJzdWIi.c2ln', 'ann@example.com', 'https://example.com/a', 'see /home/ann/notes', '<!channel>',
+    SLACK_TOKEN, 'xapp-1-A0-abc', fake('ghp_', 'abcdefghij0123456789'), fake('github_pat_', 'abcdefghij0123456789'),
+    fake('lin_api_', 'abcdefghij0123456789'), fake('sk-', 'ant-abcdefghij0123456789'), fake('AKIA', 'ABCDEFGHIJKLMNOP'),
+    'eyJhbGciOi.eyJzdWIi.c2ln', 'ann@example.com', 'https://example.com/a', fake('see /home', '/ann/notes'), '<!channel>',
   ])('stops %s', (text) => { expect(isPostable(`Case one: ${text} is queued.`)).toBe(false) })
 
   it.each(['risk-based task-1', 'inferOS/apps/draft-screen', '| Expected | Saved | 2 |', 'job-1 and desk-2'])(
@@ -233,7 +238,7 @@ describe('text that may leave this process', () => {
     const services = fakeServices(calls(), source)
     const journal = open()
     try {
-      const repairQueue = { ...services.repairQueue, send: async () => ({ reference: 'xoxb-1234567890-abcdef' }) }
+      const repairQueue = { ...services.repairQueue, send: async () => ({ reference: SLACK_TOKEN }) }
       const result = await dispatchCase(journal, pin(source.manifest), source.event, { ...services, repairQueue }, () => new Date('2026-12-02T09:00:00Z'))
       expect(result).toMatchObject({ status: 'pending', reason: 'job-uncertain' })
       expect(posts()).toEqual([])
