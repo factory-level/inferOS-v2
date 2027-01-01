@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { createMemorySink } from '../../infra/decision-trace/sinks.ts'
 import { createSqliteDrafts, openDraftDatabase } from '../../infra/drafts/sqlite.ts'
-import { createTracer, type DecisionEvent, type TraceSink } from '../../libs/decision-trace/index.ts'
+import { createTracer, hasCompleteSequence, type DecisionEvent, type TraceSink } from '../../libs/decision-trace/index.ts'
 import { createIds, createVirtualClock } from '../../libs/replay/index.ts'
 import {
   findHaltReasons, p95, pathFor, readFlag, rolloutPlan, type FlagState, type HaltReason, type Path, type PathMetrics, type RolloutPlan,
@@ -39,6 +39,8 @@ export interface CanaryRecord {
 }
 
 export async function rehearseCanary(scenario: Scenario, plan: RolloutPlan = readPlan()): Promise<CanaryRecord> {
+  rolloutPlan.parse(plan)
+  if (plan.windowMs % ROUND_MS !== 0) throw new Error('The rehearsal uses whole seconds for its observation window.')
   const clock = createVirtualClock()
   const wait = (ms: number) => clock.advanceTo(clock.now() + ms)
   const db = openDraftDatabase(':memory:')
@@ -122,15 +124,15 @@ function loseOutcomes(sink: TraceSink, nth: number): TraceSink {
   }
 }
 
-function measure(sent: readonly { path: Path; id: string }[], events: readonly DecisionEvent[]): Record<Path, PathMetrics> {
+/** Check every sent request, including those for which the collector saw nothing. */
+export function measure(sent: readonly { path: Path; id: string }[], events: readonly DecisionEvent[]): Record<Path, PathMetrics> {
   const byId = Map.groupBy(events, ({ correlationId }) => correlationId)
   const of = (path: Path): PathMetrics => {
     const requests = sent.filter((request) => request.path === path).map(({ id }) => {
       const own = byId.get(id) ?? []
       const find = (name: DecisionEvent['event']) => own.find(({ event }) => event === name)
       return {
-        // Events are numbered without gaps, so the last number says how many there should be.
-        isComplete: find('operation.outcome') !== undefined && own.at(-1)?.event === 'outcome.visible' && own.at(-1)?.sequence === own.length,
+        isComplete: find('operation.outcome') !== undefined && own.at(-1)?.event === 'outcome.visible' && hasCompleteSequence(own),
         status: find('operation.outcome')?.status,
         isBroken: find('invariant.failed') !== undefined,
         latencyMs: find('outcome.visible')?.latencyMs,

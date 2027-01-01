@@ -32,6 +32,8 @@ node inferOS/apps/rollout-rehearsal/cli.ts rollback trims-text
 ## The plan
 
 [`plan.json`](../apps/rollout-rehearsal/plan.json) is fixed before the run, and the record repeats it.
+The rehearsal handles one complete round per virtual second. It refuses fractional rounds before
+the first request. A complete trace runs from event one to the visible result with no gaps or repeats.
 
 | Guard | Halts when |
 |---|---|

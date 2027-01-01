@@ -252,6 +252,11 @@ export class OperationTrace {
   }
 }
 
+/** For one operation, in sequence order. A repeated event cannot fill a gap. */
+export function hasCompleteSequence(events: readonly DecisionEvent[]): boolean {
+  return events.every(({ sequence }, index) => sequence === index + 1)
+}
+
 /**
  * How the operation ended, going by its events. `unknown` when events are missing, repeated or say
  * so themselves: a trace that was lost is never a success.
@@ -260,6 +265,5 @@ export function outcomeOf(events: readonly DecisionEvent[], id: string): Status 
   const own = events.filter((event) => event.correlationId === id).toSorted((a, b) => a.sequence - b.sequence)
   if (own.some(({ event }) => event === 'invariant.failed')) return 'failed'
   const [outcome, ...others] = own.filter(({ event }) => event === 'operation.outcome')
-  const complete = own.every(({ sequence }, index) => sequence === index + 1)
-  return outcome !== undefined && others.length === 0 && complete ? outcome.status : 'unknown'
+  return outcome !== undefined && others.length === 0 && hasCompleteSequence(own) ? outcome.status : 'unknown'
 }

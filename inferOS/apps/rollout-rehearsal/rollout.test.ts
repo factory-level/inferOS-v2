@@ -6,7 +6,7 @@ import { openDraftDatabase } from '../../infra/drafts/sqlite.ts'
 import { createTracer } from '../../libs/decision-trace/index.ts'
 import { createIds } from '../../libs/replay/index.ts'
 import { pathFor, readFlag, type HaltReason, type Path } from '../../libs/rollout/index.ts'
-import { readPlan, rehearseCanary } from './canary.ts'
+import { measure, readPlan, rehearseCanary } from './canary.ts'
 import { openPath, SCENARIOS, type Scenario } from './paths.ts'
 import { rehearseRollback } from './rollback.ts'
 
@@ -52,6 +52,28 @@ describe('both paths', () => {
 })
 
 describe('the canary', () => {
+  it('does not let a duplicated event hide the loss of another event', async () => {
+    const db = openDraftDatabase(':memory:')
+    try {
+      const sink = createMemorySink()
+      const trace = createTracer({ now: () => 0, newId: createIds(), sink }).begin('draft.save')
+      const requests = [{ path: 'candidate', id: trace.correlationId }] as const
+      await openPath('candidate', db, { maySave: () => true })(first, trace)
+      expect(measure(requests, sink.events).candidate.traced).toBe(1)
+      const broken = sink.events.map((event) => event.sequence === 3 ? { ...event, sequence: 2 } : event)
+      expect(measure(requests, broken).candidate.traced).toBe(0)
+    } finally {
+      db.close()
+    }
+  })
+
+  it('refuses a window that ends partway through a simulated round', async () => {
+    for (const windowMs of [1, 1500]) {
+      await expect(rehearseCanary('healthy', { ...readPlan(), windowMs, minimumRequests: 1 }))
+        .rejects.toThrow('whole seconds')
+    }
+  })
+
   it('recommends a review after the whole window, and raises nothing by itself', async () => {
     const plan = readPlan()
     const record = await rehearseCanary('healthy')
