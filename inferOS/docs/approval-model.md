@@ -69,8 +69,10 @@ that the real rule refuses at the final recheck. Worker order can vary between p
 - Every caller gets an answer, **if** the person and the check answer, callers keep running and a crash
   is cleaned up. Without an answer the request waits, and is never released.
 
-Each of the 13 conditions is needed: without any one of them, the search finds a broken promise. On
-every reachable state, the real `decideRelease` releases exactly what the model releases.
+Removing any one of the 13 conditions gives a counterexample. For each reachable combination of
+evidence, the test compares both revisions using the canonical operation ID for each. Under that
+mapping, the real `decideRelease` and the model agree. A separate test shows that two IDs for one
+revision can spend one decision twice. The caller must enforce the mapping.
 
 ## What it assumes
 
@@ -122,11 +124,35 @@ Coq checks the implication for an arbitrary scope type. The assumptions report m
 `Closed under the global context`. The theorem assumes authenticated facts and complete scope
 identifiers. It says nothing about the implementation of signatures, atomic claims or CI delivery.
 Keep both statements, the table and the retained traces in sync when a scope field changes.
-The proof tools stay outside edit hooks. Adopting a required job is a separate maintainer decision.
+The proof tools stay outside edit hooks.
+
+### Proposed required CI job
+
+On 1 January 2027 UTC the owner asked for a future required job to be proposed for human review.
+This proposal leaves workflows and branch protection unchanged.
+
+1. A maintainer reviews a pinned runner image, verifies the tool versions and JAR digest above,
+   and owns updates. Run the checker from a trusted base with read-only access, no signing
+   authority and disposable working directories.
+2. Check the candidate model on pull requests and the merged revision. Require the intact
+   model to finish with the documented bounds, the disposable weakened copy to violate
+   `RevocationHolds`, and the TypeScript comparison and retained traces to pass. Require all
+   three solver answers and a closed Coq proof. Report the exact revision, tool versions, time,
+   state counts and sanitized counterexample. Missing inputs, timeouts or unknown answers hold
+   the decision. A crash in the negative example does not establish a counterexample.
+3. First measure the job alongside the existing checks. Have a maintainer review runtime,
+   false failures, rerun behavior after a change and how the job will be required on every
+   applicable revision before making it mandatory.
+
+The two local TLC runs took 54 and 4 seconds. Those times exclude the TypeScript run, solver,
+Coq, setup, queueing and review. The main maintenance cost is keeping the model, scope mapping,
+decision table, proofs and 13 negative cases consistent. A change to scope or claim semantics
+requires a fresh comparison and human review of changed bounds and expected results. Runner
+cost and maintenance hours have not yet been measured.
 
 ## Who decides what
 
 - **Blocks a merge:** a failing test here, because these tests run with all others.
-- **Needs a person:** whether TLC becomes a required check, which jar and hash to trust, and what to do
+- **Needs a person:** adoption of the proposed job, which jar and hash to trust, and what to do
   about the [approval job](change-approval.md), which does not run again when somebody signs a rejection
   after it passed. That is the missing recheck above, in practice.
