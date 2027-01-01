@@ -105,6 +105,17 @@ const faults: Record<string, Fault> = {
     }),
     implement: saving((tx, input) => saved(tx.findOperation(input.operationKey)?.revision ?? 0)),
   },
+  'catches a wrong-key lookup after writing both records and tries to commit': {
+    stoppedBy: ['replay.same_request', 'persistence', 'DRAFT-002'],
+    implement: savingThen((tx, input) => {
+      remember(tx, input)
+      try {
+        tx.findOperation(first.operationKey)
+      } catch {
+        // Returning an otherwise valid receipt must still roll back both writes.
+      }
+    }),
+  },
   'swallows the second write failure inside the transaction': {
     stoppedBy: ONCE, failStore: (store) => failOnWrite(store, 2),
     implement: savingThen((tx, input) => {
