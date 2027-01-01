@@ -67,8 +67,8 @@ function readObjects(root: string, names: string[]): { id: string; text: string 
   })
 }
 
-/** A package that is not installed, or does not state its license as text, has no entry. */
-function readInstalledFacts(store: string): Map<string, PackageFacts> {
+/** Inspect the local store only. Use readRevision to bind facts to a specific lockfile. */
+export function readInstalledFacts(store: string): Map<string, PackageFacts> {
   const facts = new Map<string, PackageFacts>()
   for (const folder of readdirSync(store)) {
     const [, scope = '', name] = /^(@[^+@]+\+)?([^@+]+)@/.exec(folder) ?? []
