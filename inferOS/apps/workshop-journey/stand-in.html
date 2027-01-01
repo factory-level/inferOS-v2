@@ -1,0 +1,96 @@
+<!doctype html>
+<!-- A stand-in with the map's control names, for testing the driver. It is not the Workshop. -->
+<html lang="en">
+<title>Stand-in</title>
+<div id="root"></div>
+<script type="module">
+const root = document.querySelector('#root')
+const call = async (path, body) => (await fetch(path, { method: 'POST', body: JSON.stringify(body ?? {}) })).json()
+const draw = (html) => { root.innerHTML = html }
+const on = (selector, event, handler) => root.querySelector(selector).addEventListener(event, handler)
+const escape = (text) => text.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`)
+
+function signIn(error = '') {
+  draw(`<form><label>Username <input id="user"></label><label>Password <input id="pass" type="password"></label>
+    <p>${error}</p><button>Sign in</button></form>`)
+  root.querySelector('#user').focus()
+  on('form', 'submit', async (event) => {
+    event.preventDefault()
+    const input = { user: root.querySelector('#user').value, password: root.querySelector('#pass').value }
+    if (!(await call('/sign-in', input)).ok) return root.querySelector('p').replaceChildren('Invalid username or password')
+    sessionStorage.setItem('in', 'yes')
+    draw('<button>Next</button>')
+    on('button', 'click', () => { draw("<button>Let's build</button>"); on('button', 'click', route) })
+  })
+}
+
+function home() {
+  draw(`<h1>What are we working on?</h1><textarea role="combobox" placeholder="Start a new conversation…"></textarea>
+    <button aria-label="Select model">No agent</button>`)
+  on('textarea', 'keydown', async (event) => {
+    if (event.key !== 'Enter') return
+    event.preventDefault()
+    const { id } = await call('/new', { text: event.target.value })
+    history.pushState({}, '', `/workspace/${id}`)
+    route()
+  })
+}
+
+async function workspace(id) {
+  const state = await call('/read', { id })
+  if (!state.title) {
+    draw('<h1 tabindex="-1">Nothing found at this link</h1><button>Go to workspaces</button>')
+    root.querySelector('h1').focus()
+    return on('button', 'click', () => { history.pushState({}, '', '/workspaces'); route() })
+  }
+  draw(`<span>${escape(state.title)}</span><button aria-label="Rename workspace">✎</button>
+    <div id="log">${state.messages.map((text) => `<p>${escape(text)}</p>`).join('')}</div>
+    <textarea role="combobox" placeholder="Ask a follow-up…"></textarea><button aria-label="Select model">No agent</button>
+    <button aria-label="Send message">↑</button><div id="chip"></div><div id="chip-phone" style="display:none"></div><div id="bar"></div>
+    ${state.file ? '<button id="code">Code</button><div id="pane"><iframe title="Gadget UI" sandbox="allow-scripts"></iframe></div>' : ''}`)
+  on('[aria-label="Rename workspace"]', 'click', () => {
+    root.querySelector('span').outerHTML = `<input value="${escape(state.title)}">`
+    root.querySelector('[aria-label="Rename workspace"]').remove()
+    root.querySelector('input').focus()
+    on('input', 'keydown', async (event) => {
+      if (event.key === 'Enter') { await call('/rename', { id, title: event.target.value }); workspace(id) }
+    })
+  })
+  on('[aria-label="Send message"]', 'click', async () => {
+    await call('/say', { id, text: root.querySelector('textarea').value })
+    workspace(id)
+  })
+  connect()
+  if (!state.file) return
+  root.querySelector('iframe').srcdoc = `<body><script type="module">${state.file.replace('export default', 'const gadget =')}; gadget.main()<\/script>`
+  on('#code', 'click', () => {
+    root.querySelector('#pane').innerHTML = '<button id="file">client.js</button><div role="textbox" contenteditable="true"></div>'
+    on('#file', 'click', () => root.querySelector('[role=textbox]').replaceChildren(state.file))
+    on('[role=textbox]', 'input', async (event) => {
+      await call('/draft', { id, text: event.target.textContent })
+      root.querySelector('#bar').innerHTML = '<span>Pending changes</span><button>Accept changes</button>'
+      on('#bar button', 'click', async () => { await call('/accept', { id }); root.querySelector('#bar').innerHTML = '<p>Changes accepted</p>' })
+    })
+  })
+}
+
+let socket
+function connect() {
+  if (socket) return
+  socket = new WebSocket(`ws://${location.host}/api`)
+  // Two copies, one for phones, as in the Workshop's top bar.
+  const chip = (text) => root.querySelectorAll('#chip, #chip-phone').forEach((at) => { at.innerHTML = text && `<span role="status">${text}</span>` })
+  socket.onopen = () => chip('')
+  socket.onclose = () => { socket = undefined; chip('Reconnecting…'); setTimeout(connect, 300) }
+}
+
+function route() {
+  const id = /^\/workspace\/([^/]+)/.exec(location.pathname)?.[1]
+  if (!sessionStorage.getItem('in')) signIn()
+  else if (id) workspace(id)
+  else if (location.pathname === '/workspaces') draw('<h1>Workspaces</h1>')
+  else home()
+}
+route()
+</script>
+</html>

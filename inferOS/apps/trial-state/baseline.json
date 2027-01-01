@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "name": "two-people-one-key",
+  "records": {
+    "ada/garden/marker": "baseline",
+    "ada/garden/title": "Synthetic workspace"
+  },
+  "grants": { "calendar": true, "model": true },
+  "services": { "calendar": "fake calendar accepted", "model": "scripted reply" }
+}
