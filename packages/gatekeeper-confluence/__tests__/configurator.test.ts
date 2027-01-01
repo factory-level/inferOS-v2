@@ -22,6 +22,8 @@ const route = (pattern: RegExp, handler: Handler | unknown) =>
   routes.unshift([pattern, typeof handler === "function" ? handler as Handler : () => json(handler)]);
 
 beforeEach(() => {
+  // Listings leave the year off this year's dates, and the fixtures are dated 2026.
+  vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-11-01T00:00:00Z") });
   routes = [];
   requests = [];
   vi.stubGlobal("fetch", async (input: string | URL, init: RequestInit = {}) => {
@@ -32,7 +34,10 @@ beforeEach(() => {
     return match ? match[1](url, init) : json({ message: "Not found" }, 404);
   });
 });
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.useRealTimers();
+});
 
 function ui(account: Partial<ConfiguratorAccount> = {}) {
   return new ConfluenceConfiguratorUI({
