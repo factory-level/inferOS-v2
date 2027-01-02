@@ -15,6 +15,23 @@ follows the root [AGENTS.md](../../AGENTS.md).
 Before choosing an external library, check [curated libraries](curated-libraries.md).
 Use the request there for new dependencies and changes to where a library runs.
 
+## Run Workshop in a worktree
+
+On Linux, start the [local Workshop](workshop-launch.md) from an installed worktree.
+Use a separate browser profile per run. The launcher chooses ports and checks the server.
+
+```sh
+node inferOS/apps/workshop-launch/cli.ts start
+node inferOS/apps/workshop-launch/cli.ts status
+node inferOS/apps/workshop-launch/cli.ts list --redact --json
+node inferOS/apps/workshop-launch/cli.ts run -- pnpm cf-os api --username dev whoami
+node inferOS/apps/workshop-launch/cli.ts stop
+```
+
+The CLI read assumes you created the local user `dev` and set its throwaway `CFOS_API_PASSWORD`.
+Use the [browser journey](workshop-journey.md) for a disposable account and a recorded save.
+The [run contract](workshop-run.md) describes permissions and limits for isolated trials.
+
 ## Checks
 
 Run these from the repo root. Each exits with 0 only if it passed.

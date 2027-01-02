@@ -340,6 +340,17 @@
         "1e4cb741ab0203ea42e95d71c53dbbc2e32be562ae0c8fc83f5311a549bcbe1e"
       ],
       "reason": "Two implementations broken on purpose, each with its own fault. Sharing code would tie one proof to the other."
+    },
+    {
+      "functions": [
+        "inferOS/libs/rollout/index.ts#bucketOf",
+        "packages/workshop-backend/src/git-chunked-blob.ts#utf8ByteLength"
+      ],
+      "fingerprints": [
+        "94ad332280af76f4475431b92e9e2f6d3f9bf73b100ef956514f18cc599989e7",
+        "2dae7298de6cb06fda7c7d9137068099b8e25e75f4cdb323ae562162e98c9b99"
+      ],
+      "reason": "bucketOf assigns a stable canary cohort by mixing Unicode code points. utf8ByteLength counts encoded bytes for blob storage. Equal byte lengths can map to different cohorts, so neither function can replace the other."
     }
   ]
 }
